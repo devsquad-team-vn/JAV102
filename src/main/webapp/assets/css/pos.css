@@ -1,97 +1,187 @@
-/* PolyCoffee Staff POS Workspace (100vh Touch Terminal Layout) */
+/* PolyCoffee × Dashboard V22 Botanical Emerald POS Workspace v202608 */
 body.pos-body {
     height: 100vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    background-color: #F4EDE5;
+    background-color: #EEF3F0;
 }
 
 .pos-topbar {
-    height: 60px;
-    min-height: 60px;
-    background: linear-gradient(90deg, var(--pc-espresso-dark) 0%, var(--pc-espresso) 60%, #58382E 100%);
+    height: 62px;
+    min-height: 62px;
+    background: #092620;
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 18px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    border-bottom: 1px solid rgba(110, 231, 183, 0.14);
+    box-shadow: 0 4px 16px rgba(6, 27, 23, 0.22);
     z-index: 20;
+}
+
+.pos-mode-switch {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 3px;
+    border-radius: 999px;
+    gap: 3px;
+}
+.pos-mode-btn {
+    border-radius: 999px !important;
+    padding: 4px 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #CFE3DC;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+.pos-mode-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+.pos-mode-btn.active {
+    background: var(--pc-caramel);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(224, 122, 61, 0.42);
+}
+.pos-shift-pill {
+    background: rgba(110, 231, 183, 0.14);
+    border: 1px solid rgba(110, 231, 183, 0.34);
+    color: #7CE7C6;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.pos-shift-pill:hover {
+    background: rgba(110, 231, 183, 0.24);
+    color: #fff;
 }
 
 .pos-workspace {
     flex: 1;
     display: flex;
     overflow: hidden;
+    gap: 12px;
+    padding: 12px;
 }
 
-/* Column 1: Vertical Categories */
+/* Column 1: Floating Vertical Categories */
 .pos-categories {
-    width: 175px;
-    min-width: 175px;
+    width: 184px;
+    min-width: 184px;
     background: #fff;
-    border-right: 1px solid var(--pc-border);
+    border: 1px solid var(--pc-border);
+    border-radius: 22px;
     padding: 12px 10px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    box-shadow: var(--pc-shadow-sm);
 }
 .pos-cat-btn {
     text-align: left;
-    padding: 10px 12px;
-    border-radius: 10px;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: 13px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--pc-espresso);
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.87rem;
     text-decoration: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    transition: all 0.15s ease;
+    gap: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .pos-cat-btn:hover {
-    background: var(--pc-cream);
+    background: var(--pc-mint-tint);
+    border-color: var(--pc-border);
 }
 .pos-cat-btn.active {
     background: var(--pc-espresso);
     color: #fff;
-    box-shadow: 0 4px 10px rgba(62, 39, 35, 0.22);
+    box-shadow: 0 4px 12px rgba(9, 38, 32, 0.24);
 }
 
-/* Column 2: Search + Drink Touch Grid */
+/* Column 2: Search + Tag Filter + Touch Bento Grid */
 .pos-menu-panel {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: 14px 16px;
+    padding: 2px;
 }
+.pos-badge-filter {
+    display: inline-flex;
+    background: #fff;
+    border: 1px solid var(--pc-border);
+    padding: 3px;
+    border-radius: 999px;
+    gap: 2px;
+    box-shadow: var(--pc-shadow-sm);
+}
+.pos-badge-tab {
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    color: var(--pc-muted);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.pos-badge-tab.active {
+    background: var(--pc-espresso);
+    color: #fff;
+}
+
 .pos-drink-grid {
     flex: 1;
     overflow-y: auto;
-    padding-right: 4px;
+    overflow-x: hidden;
+    padding: 2px 4px 12px 0;
 }
+#posDrinkGridRow {
+    --bs-gutter-x: 0.85rem;
+    --bs-gutter-y: 0.85rem;
+    margin-left: 0;
+    margin-right: 0;
+}
+
 .pos-drink-card {
     background: #fff;
     border: 1px solid var(--pc-border);
-    border-radius: 14px;
+    border-radius: 22px;
     padding: 10px;
     cursor: pointer;
-    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
+    box-shadow: var(--pc-shadow-sm);
 }
 .pos-drink-card:hover {
     transform: translateY(-2px);
-    border-color: var(--pc-caramel);
-    box-shadow: 0 6px 16px rgba(62, 39, 35, 0.1);
+    border-color: var(--pc-teal);
+    box-shadow: 0 12px 24px rgba(9, 38, 32, 0.1);
+}
+.pos-drink-card:active {
+    transform: scale(0.985);
 }
 .pos-drink-card.sold-out {
     opacity: 0.55;
@@ -99,39 +189,79 @@ body.pos-body {
     filter: grayscale(40%);
 }
 .pos-drink-img {
-    height: 98px;
-    border-radius: 10px;
-    background: #F6EFE7;
+    height: 124px;
+    border-radius: 14px;
+    background: #E7F0EB;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    margin-bottom: 8px;
+    position: relative;
+    margin-bottom: 10px;
 }
 .pos-drink-img img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.25s ease;
+}
+.pos-drink-card:hover .pos-drink-img img {
+    transform: scale(1.05);
+}
+.pos-drink-title {
+    font-weight: 700;
+    color: var(--pc-espresso);
+    font-size: 0.9rem;
+    line-height: 1.25rem;
+    min-height: 2.5rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.pos-quick-add-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: var(--pc-espresso);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+    box-shadow: 0 3px 8px rgba(9, 38, 32, 0.22);
+}
+.pos-quick-add-btn:hover {
+    background: var(--pc-caramel);
+    transform: scale(1.06);
 }
 
-/* Column 3: Right Order & Payment Panel */
+/* Column 3: Floating Receipt & Payment Dock */
 .pos-order-panel {
-    width: 420px;
-    min-width: 400px;
+    width: 416px;
+    min-width: 390px;
     background: #fff;
-    border-left: 1px solid var(--pc-border);
+    border: 1px solid var(--pc-border);
+    border-radius: 22px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    box-shadow: var(--pc-shadow-md);
 }
 .pos-order-tabs {
     display: flex;
     gap: 6px;
     padding: 10px 12px;
-    background: #FAF5EE;
+    background: #F4F8F6;
     border-bottom: 1px solid var(--pc-border);
     overflow-x: auto;
     align-items: center;
+}
+.pos-order-tabs .btn {
+    border-radius: 999px;
 }
 .pos-order-items {
     flex: 1;
@@ -139,20 +269,37 @@ body.pos-body {
     padding: 10px 14px;
 }
 .pos-checkout-footer {
-    border-top: 1px solid var(--pc-border);
-    background: #FCF9F5;
+    border-top: 1px solid var(--pc-border-strong);
+    background: #F4F8F6;
     padding: 12px 14px;
 }
 .cash-preset-btn {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 6px;
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 10px;
 }
+
+/* Online Dispatch Cards */
+.online-order-card {
+    border-radius: 22px;
+    border-top: 4px solid var(--pc-border-strong);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.online-order-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--pc-shadow-md);
+}
+.online-order-card[data-status="PENDING_CONFIRM"] { border-top-color: #E07A3D; }
+.online-order-card[data-status="PREPARING"] { border-top-color: #0D9488; }
+.online-order-card[data-status="READY"] { border-top-color: #10B981; }
+.online-order-card[data-status="COMPLETED"] { border-top-color: #092620; }
+.online-order-card[data-status="CANCELLED"] { border-top-color: #C83E3B; }
 
 @media (max-width: 1100px) {
     body.pos-body { height: auto; overflow: auto; }
-    .pos-workspace { flex-direction: column; }
-    .pos-categories { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--pc-border); }
-    .pos-order-panel { width: 100%; min-width: 0; border-left: none; border-top: 1px solid var(--pc-border); }
+    .pos-workspace { flex-direction: column; padding: 10px; }
+    .pos-categories { width: 100%; flex-direction: row; overflow-x: auto; }
+    .pos-order-panel { width: 100%; min-width: 0; }
 }

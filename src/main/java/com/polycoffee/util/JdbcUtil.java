@@ -5,25 +5,18 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 
 /**
  * Lop tien ich ket noi va thuc thi truy van JDBC cho he thong PolyCoffee.
- * Cai dat theo chuan Slide 3 & Lab 3 - JAV102.
+ * Doc thong tin ket noi bao mat qua AppConfig (ENV / application-local.properties / application.properties).
  *
  * @author Quang (Nhóm PolyCoffee - JAV102)
  */
 public class JdbcUtil {
     static String driver = "com.microsoft.sqlserver.jdbc.SQLServerDriver";
-    static String dburl = resolveConfig("POLYCOFFEE_DB_URL",
-            "jdbc:sqlserver://localhost:1433;database=polycoffee3;encrypt=true;trustServerCertificate=true;");
-    static String username = resolveConfig("POLYCOFFEE_DB_USER", "sa");
-    static String password = resolveConfig("POLYCOFFEE_DB_PASSWORD", "...");
-
-    private static String resolveConfig(String envKey, String fallback) {
-        String val = System.getenv(envKey);
-        return (val != null && !val.isBlank()) ? val.trim() : fallback;
-    }
+    static String dburl = AppConfig.getDbUrl();
+    static String username = AppConfig.getDbUser();
+    static String password = AppConfig.getDbPassword();
 
     static {
         try {
@@ -37,7 +30,7 @@ public class JdbcUtil {
      * Mo ket noi moi toi CSDL SQL Server polycoffee.
      */
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(dburl, username, password);
+        return DriverManager.getConnection(AppConfig.getDbUrl(), AppConfig.getDbUser(), AppConfig.getDbPassword());
     }
 
     /**
@@ -45,7 +38,7 @@ public class JdbcUtil {
      */
     public static PreparedStatement createPreStmt(String sql, Object... values) throws SQLException {
         Connection connection = getConnection();
-        PreparedStatement stmt = null;
+        PreparedStatement stmt;
         if (sql.trim().startsWith("{")) {
             stmt = connection.prepareCall(sql);
         } else {

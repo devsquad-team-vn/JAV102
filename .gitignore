@@ -1,4 +1,4 @@
-target/
+﻿target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -37,3 +37,7 @@ build/
 desktop.ini
 Thumbs.db
 .tmp.driveupload/
+
+### Local secrets & config ###
+application-local.properties
+**/application-local.properties

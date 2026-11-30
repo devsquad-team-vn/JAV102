@@ -1,4 +1,4 @@
-/* PolyCoffee Customer Portal Styles */
+/* PolyCoffee × Dashboard V22 Botanical Emerald Customer Portal v202608 */
 body.portal-body {
     min-height: 100vh;
     display: flex;
@@ -6,75 +6,249 @@ body.portal-body {
     background-color: var(--pc-cream);
 }
 
+/* Top Member Perks Strip */
+.portal-promo-bar {
+    background: #071E19;
+    color: #E7F3EE;
+    font-size: 0.77rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-bottom: 1px solid rgba(110, 231, 183, 0.14);
+    letter-spacing: 0.01em;
+}
+.portal-promo-bar .promo-highlight {
+    color: #7CE7C6;
+}
+
+/* Single-Line Frosted Navbar */
 .portal-navbar {
-    background: rgba(255, 253, 249, 0.94);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--pc-border);
-    box-shadow: 0 4px 16px rgba(62, 39, 35, 0.05);
+    box-shadow: 0 4px 20px rgba(9, 38, 32, 0.04);
     z-index: 1030;
 }
 .portal-brand {
+    font-family: var(--pc-font-display);
     font-weight: 800;
-    font-size: 1.35rem;
+    font-size: 1.38rem;
     color: var(--pc-espresso) !important;
     letter-spacing: -0.02em;
+    white-space: nowrap;
 }
 .portal-nav-link {
     font-weight: 600;
+    font-size: 0.88rem;
     color: var(--pc-espresso) !important;
-    padding: 0.5rem 0.9rem !important;
+    padding: 0.4rem 0.76rem !important;
     border-radius: 999px;
-    transition: all 0.2s ease;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease;
 }
 .portal-nav-link:hover, .portal-nav-link.active {
-    background-color: var(--pc-caramel-soft);
-    color: var(--pc-roast) !important;
+    background-color: var(--pc-mint-soft);
+    color: #092620 !important;
+}
+.portal-cart-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 13px;
+    border: 1.5px solid #CFDDD6;
+    background: #fff;
+    color: var(--pc-espresso);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.portal-cart-btn:hover {
+    border-color: var(--pc-teal);
+    background: var(--pc-mint-soft);
+    color: #092620;
+}
+.portal-cart-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--pc-caramel);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    font-variant-numeric: tabular-nums;
 }
 
-.portal-hero {
-    background: linear-gradient(125deg, #2D1B17 0%, #4E342E 52%, #8C5A2B 100%);
-    border-radius: 20px;
+/* Bento Editorial Hero + Real Studio Photography */
+.bento-hero-main {
+    background:
+        radial-gradient(circle at 86% 18%, rgba(16, 185, 129, 0.28) 0%, transparent 50%),
+        radial-gradient(circle at 12% 88%, rgba(224, 122, 61, 0.24) 0%, transparent 45%),
+        linear-gradient(145deg, #092620 0%, #0D352D 100%);
+    border-radius: 26px;
     color: #fff;
-    padding: 3rem 2.5rem;
+    padding: 2.35rem 2.25rem;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 14px 34px rgba(62, 39, 35, 0.2);
-}
-.portal-hero::after {
-    content: "";
-    position: absolute;
-    right: -60px;
-    top: -60px;
-    width: 300px;
-    height: 300px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(200, 138, 50, 0.28) 0%, transparent 70%);
-    pointer-events: none;
-}
-
-/* Drink Card */
-.portal-drink-card {
-    background: #fff;
-    border: 1px solid var(--pc-border);
-    border-radius: 16px;
-    overflow: hidden;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 20px 44px rgba(6, 27, 23, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     height: 100%;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+}
+.portal-hero-search {
+    background: #FFFFFF;
+    border-radius: 999px;
+    padding: 5px 5px 5px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 500px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+.portal-hero-search input {
+    border: none;
+    background: transparent;
+    color: var(--pc-espresso);
+    font-size: 0.92rem;
+    width: 100%;
+    outline: none;
+    min-height: 36px;
+}
+.bento-hero-photo {
+    border-radius: 26px;
+    overflow: hidden;
+    position: relative;
+    height: 100%;
+    min-height: 350px;
+    box-shadow: var(--pc-shadow-md);
+    border: 1px solid var(--pc-border);
+    background: #092620;
+}
+.bento-hero-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s var(--pc-ease);
+}
+.bento-hero-photo:hover img {
+    transform: scale(1.03);
+}
+.bento-hero-photo-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(6, 27, 23, 0.08) 35%, rgba(6, 27, 23, 0.88) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1.4rem;
+    color: #fff;
+}
+.hero-glass-panel {
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 18px;
+    padding: 0.9rem 1.05rem;
+}
+
+/* Member VIP Hero Banner (Wallet / Membership) */
+.portal-hero {
+    background:
+        radial-gradient(circle at 86% 18%, rgba(110, 231, 183, 0.22) 0%, transparent 52%),
+        radial-gradient(circle at 12% 88%, rgba(224, 122, 61, 0.24) 0%, transparent 48%),
+        linear-gradient(135deg, #092620 0%, #0D352D 100%);
+    border-radius: 26px;
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: var(--pc-shadow-md);
+    position: relative;
+    overflow: hidden;
+}
+.portal-hero .text-warning {
+    color: #7CE7C6 !important;
+}
+.portal-hero .badge.bg-warning {
+    background-color: #6EE7B7 !important;
+    color: #092620 !important;
+}
+.portal-hero .progress-bar.bg-warning {
+    background-color: #6EE7B7 !important;
+}
+
+/* Visual Category Showcase Cards */
+.category-showcase-card {
+    background: #FFFFFF;
+    border: 1px solid var(--pc-border);
+    border-radius: 20px;
+    padding: 1rem 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--pc-espresso);
+    box-shadow: var(--pc-shadow-sm);
+    height: 100%;
+    overflow: hidden;
+    transition: transform 0.18s var(--pc-ease), box-shadow 0.18s var(--pc-ease), border-color 0.18s ease;
+}
+.category-showcase-card > div {
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+}
+.category-showcase-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--pc-shadow-md);
+    border-color: var(--pc-teal);
+    color: var(--pc-espresso);
+}
+.category-showcase-icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #E4F3EC 0%, #CBEBD9 100%);
+    color: #0B5E4D;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+}
+
+/* Bento Drink Card */
+.portal-drink-card {
+    background: #fff;
+    border: 1px solid var(--pc-border);
+    border-radius: 24px;
+    overflow: hidden;
+    transition: transform 0.2s var(--pc-ease), box-shadow 0.2s var(--pc-ease), border-color 0.2s var(--pc-ease);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--pc-shadow-sm);
 }
 .portal-drink-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 26px rgba(62, 39, 35, 0.12);
-    border-color: var(--pc-caramel);
+    box-shadow: var(--pc-shadow-md);
+    border-color: var(--pc-teal);
 }
 .portal-drink-thumb {
-    height: 170px;
-    background: linear-gradient(135deg, #F3EAE0 0%, #EAD9C7 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    height: 205px;
+    background: #E7F0EB;
+    display: block;
     position: relative;
     overflow: hidden;
 }
@@ -82,45 +256,109 @@ body.portal-body {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
+    transition: transform 0.35s var(--pc-ease);
+}
+.portal-drink-card:hover .portal-drink-thumb img {
+    transform: scale(1.06);
 }
 .badge-bestseller {
     position: absolute;
-    top: 10px;
-    left: 10px;
-    background: var(--pc-caramel);
-    color: #fff;
-    font-size: 0.72rem;
+    top: 12px;
+    left: 12px;
+    background: rgba(9, 38, 32, 0.88);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #7CE7C6;
+    font-size: 0.71rem;
     font-weight: 700;
     padding: 4px 10px;
     border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(6, 27, 23, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.portal-drink-price {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--pc-caramel);
+    font-variant-numeric: tabular-nums;
 }
 
-/* Shopee-style Perforated Voucher Ticket */
+/* Sticky Left Catalog Filter Sidebar */
+.portal-sidebar-filter {
+    position: sticky;
+    top: 84px;
+}
+.portal-filter-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.85rem;
+    border-radius: 12px;
+    color: var(--pc-espresso);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.portal-filter-link:hover {
+    background: #E9F3EE;
+    color: var(--pc-espresso);
+}
+.portal-filter-link.active {
+    background: var(--pc-espresso);
+    color: #fff;
+}
+.portal-mobile-cats {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+}
+.portal-mobile-cats::-webkit-scrollbar {
+    display: none;
+}
+
+/* Perforated Voucher Ticket (Zero Clipping) */
 .voucher-ticket {
     display: flex;
     background: #fff;
-    border: 1px solid #EAD7BF;
-    border-radius: 12px;
+    border: 1px solid var(--pc-border-strong);
+    border-radius: 20px;
     overflow: hidden;
     position: relative;
     box-shadow: var(--pc-shadow-sm);
     height: 100%;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.voucher-ticket:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--pc-shadow-md);
 }
 .voucher-ticket-stub {
-    width: 112px;
-    min-width: 112px;
-    background: linear-gradient(160deg, var(--pc-espresso) 0%, var(--pc-caramel) 100%);
+    width: 118px;
+    min-width: 118px;
+    background: linear-gradient(160deg, #092620 0%, #146353 58%, #E07A3D 100%);
     color: #fff;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 12px 8px;
+    padding: 12px 10px;
     text-align: center;
-    border-right: 2px dashed rgba(255, 255, 255, 0.55);
+    border-right: 2px dashed rgba(255, 255, 255, 0.5);
+}
+.voucher-ticket-stub .badge {
+    font-size: 0.68rem;
+    white-space: normal;
+    line-height: 1.2;
+    max-width: 100%;
+    padding: 0.28em 0.55em;
 }
 .voucher-ticket-body {
     flex: 1;
+    min-width: 0;
     padding: 12px 14px;
     display: flex;
     flex-direction: column;
@@ -141,7 +379,7 @@ body.portal-body {
     left: 8%;
     right: 8%;
     height: 3px;
-    background: #E6DDD3;
+    background: #D5E2DC;
     z-index: 0;
 }
 .order-step {
@@ -154,7 +392,7 @@ body.portal-body {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: #EFE7DF;
+    background: #E7F0EB;
     color: var(--pc-muted);
     display: inline-flex;
     align-items: center;
@@ -165,7 +403,7 @@ body.portal-body {
 .order-step.active .order-step-dot {
     background: var(--pc-caramel);
     color: #fff;
-    box-shadow: 0 0 0 4px rgba(200, 138, 50, 0.22);
+    box-shadow: 0 0 0 4px rgba(224, 122, 61, 0.24);
 }
 .order-step.done .order-step-dot {
     background: var(--pc-success);
@@ -173,7 +411,7 @@ body.portal-body {
 }
 .order-step-label {
     display: block;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 600;
     margin-top: 6px;
     color: var(--pc-muted);
@@ -183,8 +421,52 @@ body.portal-body {
     color: var(--pc-espresso);
 }
 
+/* Botanical Emerald Footer */
 .portal-footer {
     margin-top: auto;
-    background-color: var(--pc-espresso-dark);
-    color: #DFD3C8;
+    background-color: #061B17;
+    color: #CBE0D8;
+}
+.portal-footer-link {
+    color: #B4D2C7;
+    text-decoration: none;
+    transition: color 0.15s ease, padding-left 0.15s ease;
+}
+.portal-footer-link:hover {
+    color: #7CE7C6;
+    padding-left: 3px;
+}
+.social-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #E7F3EE;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.social-icon-btn:hover {
+    background: #6EE7B7;
+    color: #092620;
+}
+
+@media (max-width: 991px) {
+    .portal-sidebar-filter {
+        position: static;
+    }
+    .bento-hero-photo {
+        min-height: 260px;
+    }
+}
+@media (max-width: 768px) {
+    .bento-hero-main {
+        padding: 1.75rem 1.35rem;
+        border-radius: 22px;
+    }
+    .portal-drink-thumb {
+        height: 165px;
+    }
 }

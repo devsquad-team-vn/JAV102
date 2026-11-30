@@ -2,61 +2,75 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:set var="navPath" value="${not empty requestScope['jakarta.servlet.forward.servlet_path'] ? requestScope['jakarta.servlet.forward.servlet_path'] : pageContext.request.requestURI}"/>
-<c:set var="curRole" value="${sessionScope.user != null ? sessionScope.user.vaiTro : ''}"/>
-<aside class="admin-sidebar" id="adminSidebar">
+<aside class="admin-sidebar rail-collapsed" id="adminSidebar">
     <div class="admin-sidebar-brand">
-        <div class="rounded-3 d-flex align-items-center justify-content-center"
-             style="width:38px;height:38px;background:var(--pc-caramel);color:#fff;">
-            <i class="bi bi-cup-hot-fill fs-5"></i>
-        </div>
-        <div>
-            <div class="fw-bold fs-5 lh-1 text-white">PolyCoffee</div>
-            <div class="small" style="color:#D7C4B6;font-size:0.72rem;">Assignment 1 — RBAC &amp; CRUD</div>
+        <a href="${ctx}/trang-chu" class="v22-brand-mark" data-tooltip="Trang chủ PolyCoffee" title="Trang chủ PolyCoffee">//</a>
+        <div class="admin-brand-text min-w-0">
+            <div class="fw-bold fs-6 lh-1 text-white text-truncate">PolyCoffee</div>
+            <div class="small text-truncate" style="color:#7CE7C6;font-size:0.7rem;">Quản trị Lab 5</div>
         </div>
     </div>
 
     <div class="flex-grow-1 pb-4">
-        <div class="admin-sidebar-group">Quản trị thực đơn (ADMIN)</div>
-        <a href="${ctx}/manager/categories"
-           class="admin-nav-link ${navPath.contains('/categories') ? 'active' : ''}">
-            <i class="bi bi-tags"></i> <span>Danh mục Đồ uống</span>
-            <c:if test="${curRole ne 'ADMIN'}">
-                <span class="badge bg-secondary ms-auto" style="font-size:0.65rem;">403</span>
-            </c:if>
-        </a>
-        <a href="${ctx}/manager/toppings"
-           class="admin-nav-link ${navPath.contains('/toppings') ? 'active' : ''}">
-            <i class="bi bi-plus-circle"></i> <span>Quản lý Topping</span>
-            <c:if test="${curRole ne 'ADMIN'}">
-                <span class="badge bg-secondary ms-auto" style="font-size:0.65rem;">403</span>
-            </c:if>
-        </a>
+        <c:if test="${sessionScope.user.vaiTro eq 'ADMIN'}">
+            <div class="admin-sidebar-group">Thực đơn &amp; Sản phẩm</div>
+            <a href="${ctx}/manager/drinks"
+               class="admin-nav-link ${navPath.contains('/drinks') or navPath.contains('/drink/') ? 'active' : ''}"
+               data-tooltip="Quản lý Sản phẩm" title="Quản lý Sản phẩm">
+                <i class="bi bi-cup-hot"></i> <span class="admin-nav-label">Quản lý Sản phẩm</span>
+            </a>
+            <a href="${ctx}/manager/categories"
+               class="admin-nav-link ${navPath.contains('/categories') ? 'active' : ''}"
+               data-tooltip="Danh mục Đồ uống" title="Danh mục Đồ uống">
+                <i class="bi bi-tags"></i> <span class="admin-nav-label">Danh mục Đồ uống</span>
+            </a>
+            <a href="${ctx}/manager/toppings"
+               class="admin-nav-link ${navPath.contains('/toppings') ? 'active' : ''}"
+               data-tooltip="Quản lý Topping" title="Quản lý Topping">
+                <i class="bi bi-plus-circle"></i> <span class="admin-nav-label">Quản lý Topping</span>
+            </a>
 
-        <div class="admin-sidebar-group">Vận hành Nhân viên (STAFF &amp; ADMIN)</div>
+            <div class="admin-rail-divider d-none d-lg-block"></div>
+            <div class="admin-sidebar-group">Nhân sự &amp; Khách hàng</div>
+            <a href="${ctx}/manager/staff"
+               class="admin-nav-link ${navPath.contains('/staff') ? 'active' : ''}"
+               data-tooltip="Quản lý Nhân viên" title="Quản lý Nhân viên">
+                <i class="bi bi-people"></i> <span class="admin-nav-label">Quản lý Nhân viên</span>
+            </a>
+            <a href="${ctx}/manager/customers"
+               class="admin-nav-link ${navPath.contains('/customers') ? 'active' : ''}"
+               data-tooltip="Khách hàng & Hạng" title="Khách hàng & Hạng">
+                <i class="bi bi-person-hearts"></i> <span class="admin-nav-label">Khách hàng &amp; Hạng</span>
+            </a>
+            <a href="${ctx}/manager/vouchers"
+               class="admin-nav-link ${navPath.contains('/vouchers') or navPath.contains('/voucher/') ? 'active' : ''}"
+               data-tooltip="Mã Khuyến mãi" title="Mã Khuyến mãi">
+                <i class="bi bi-ticket-perforated"></i> <span class="admin-nav-label">Mã Khuyến mãi</span>
+            </a>
+            <div class="admin-rail-divider d-none d-lg-block"></div>
+        </c:if>
+
+        <div class="admin-sidebar-group">Vận hành Ca làm</div>
         <a href="${ctx}/employee/workspace"
-           class="admin-nav-link ${navPath eq '/employee/workspace' ? 'active' : ''}">
-            <i class="bi bi-shield-check"></i> <span>Trung tâm RBAC</span>
-        </a>
-        <a href="${ctx}/employee/pos"
-           class="admin-nav-link ${navPath eq '/employee/pos' ? 'active' : ''}">
-            <i class="bi bi-calculator"></i> <span>Quầy POS Bán hàng</span>
-        </a>
-        <a href="${ctx}/employee/pos/online-orders"
-           class="admin-nav-link ${navPath eq '/employee/pos/online-orders' ? 'active' : ''}">
-            <i class="bi bi-bell"></i> <span>Xử lý Đơn Online</span>
+           class="admin-nav-link ${navPath eq '/employee/workspace' ? 'active' : ''}"
+           data-tooltip="Trung tâm RBAC" title="Trung tâm RBAC">
+            <i class="bi bi-shield-check"></i> <span class="admin-nav-label">Trung tâm RBAC</span>
         </a>
         <a href="${ctx}/employee/shift"
-           class="admin-nav-link ${navPath eq '/employee/shift' ? 'active' : ''}">
-            <i class="bi bi-clock-history"></i> <span>Phiên ca POS</span>
-        </a>
-        <a href="${ctx}/employee/my-bills"
-           class="admin-nav-link ${navPath eq '/employee/my-bills' ? 'active' : ''}">
-            <i class="bi bi-receipt"></i> <span>Đơn cá nhân</span>
+           class="admin-nav-link ${navPath.contains('/shift') ? 'active' : ''}"
+           data-tooltip="Đóng / Mở Ca làm" title="Đóng / Mở Ca làm">
+            <i class="bi bi-clock-history"></i> <span class="admin-nav-label">Đóng / Mở Ca làm</span>
         </a>
 
+        <div class="admin-rail-divider d-none d-lg-block"></div>
         <div class="admin-sidebar-group">Cổng Web Khách</div>
-        <a href="${ctx}/trang-chu" class="admin-nav-link">
-            <i class="bi bi-globe"></i> <span>Xem Trang chủ Khách</span>
+        <a href="${ctx}/trang-chu" class="admin-nav-link"
+           data-tooltip="Trang chủ Khách" title="Trang chủ Khách">
+            <i class="bi bi-house-door"></i> <span class="admin-nav-label">Trang chủ Khách</span>
+        </a>
+        <a href="${ctx}/san-pham" class="admin-nav-link"
+           data-tooltip="Trang Sản phẩm" title="Trang Sản phẩm">
+            <i class="bi bi-grid-3x3-gap"></i> <span class="admin-nav-label">Trang Sản phẩm</span>
         </a>
     </div>
 </aside>

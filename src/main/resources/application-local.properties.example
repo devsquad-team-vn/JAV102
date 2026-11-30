@@ -1,0 +1,16 @@
+# Ban mau cau hinh cuc bo (Copy thanh application-local.properties va dien thong tin that; KHONG commit len Git)
+db.url=jdbc:sqlserver://localhost:1433;databaseName=polycoffee;encrypt=true;trustServerCertificate=true;
+db.user=sa
+db.password=YOUR_DB_PASSWORD
+
+email.user=your-gmail@gmail.com
+email.password=your-16-char-app-password
+
+sepay.token=YOUR_SEPAY_API_TOKEN
+sepay.bank.code=MB
+sepay.account.number=YOUR_BANK_ACCOUNT_NUMBER
+sepay.account.name=POLYCOFFEE
+sepay.bypass=false
+
+upload.dir=C:/polycoffee_images
+app.base.url=

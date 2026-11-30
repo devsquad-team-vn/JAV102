@@ -1,22 +1,45 @@
-/* PolyCoffee Design System - Global Tokens & Thermal Bill Print Styles */
+/* PolyCoffee × Dashboard V22 Botanical Emerald Design System v202608 */
 :root {
-    --pc-espresso: #3E2723;
-    --pc-espresso-dark: #2B1A17;
-    --pc-roast: #6F4E37;
-    --pc-caramel: #C88A32;
-    --pc-caramel-hover: #B07624;
-    --pc-caramel-soft: #FDF3E3;
-    --pc-cream: #FAF6F0;
+    --pc-font-sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --pc-font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --pc-font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+
+    /* Botanical Emerald × Mint × Warm Coral-Orange Palette */
+    --pc-espresso: #092620;
+    --pc-espresso-dark: #061B17;
+    --pc-roast: #134238;
+    --pc-emerald: #092620;
+    --pc-emerald-soft: #10B981;
+    --pc-teal: #0D9488;
+    --pc-mint-glow: #6EE7B7;
+    --pc-mint-soft: #E4F3EC;
+    --pc-mint-tint: #F1F8F4;
+    --pc-sand-soft: #F6F4EE;
+
+    --pc-caramel: #E07A3D;
+    --pc-caramel-hover: #C7642A;
+    --pc-amber: #E07A3D;
+    --pc-amber-deep: #B5541F;
+    --pc-caramel-soft: #FFF1E7;
+
+    --pc-cream: #EEF3F0;
     --pc-surface: #FFFFFF;
-    --pc-border: #EAE0D5;
-    --pc-text: #2B1E18;
-    --pc-muted: #786961;
-    --pc-success: #2E7D32;
-    --pc-danger: #C62828;
-    --pc-info: #0277BD;
-    --pc-shadow-sm: 0 2px 8px rgba(62, 39, 35, 0.06);
-    --pc-shadow-md: 0 6px 20px rgba(62, 39, 35, 0.09);
-    --pc-radius: 12px;
+    --pc-surface-subtle: #F7FAF8;
+    --pc-border: rgba(9, 38, 32, 0.08);
+    --pc-border-strong: rgba(9, 38, 32, 0.14);
+    --pc-text: #0D2420;
+    --pc-muted: #556B64;
+    --pc-ring: rgba(16, 185, 129, 0.24);
+
+    --pc-success: #0F9D6B;
+    --pc-danger: #C83E3B;
+    --pc-info: #0D9488;
+
+    --pc-shadow-sm: 0 2px 10px rgba(9, 38, 32, 0.045), 0 1px 2px rgba(9, 38, 32, 0.03);
+    --pc-shadow-md: 0 12px 30px rgba(9, 38, 32, 0.08), 0 2px 6px rgba(9, 38, 32, 0.04);
+    --pc-shadow-lg: 0 22px 48px rgba(6, 27, 23, 0.16);
+    --pc-radius: 24px;
+    --pc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 * {
@@ -24,49 +47,200 @@
 }
 
 body {
-    font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: var(--pc-font-sans);
     background-color: var(--pc-cream);
     color: var(--pc-text);
     margin: 0;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Buttons */
+.font-display {
+    font-family: var(--pc-font-display);
+    letter-spacing: -0.02em;
+}
+
+.v22-italic {
+    font-family: var(--pc-font-display);
+    font-style: italic;
+    font-weight: 600;
+    color: #7CE7C6;
+}
+
+.v22-italic-dark {
+    font-family: var(--pc-font-display);
+    font-style: italic;
+    font-weight: 600;
+    color: var(--pc-caramel);
+}
+
+.pc-num,
+.kpi-card h4,
+.kpi-card .kpi-value {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Soft Monospace Code Chips (Never Bootstrap pink) */
+code {
+    background: #E8F1EC;
+    color: #0D342C;
+    padding: 0.16rem 0.45rem;
+    border-radius: 7px;
+    font-family: var(--pc-font-mono);
+    font-size: 0.84em;
+    font-weight: 600;
+}
+
+/* Visible Keyboard Focus (WCAG 2.2) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--pc-emerald-soft);
+    outline-offset: 2px;
+}
+
+/* Unified Form Controls & Crisp Single-Line Selects */
+.form-control,
+.form-select {
+    border-radius: 13px;
+    background-color: #F7FAF8;
+    border: 1px solid #D3DFD9;
+    color: var(--pc-text);
+    min-height: 40px;
+    transition: background-color 0.15s var(--pc-ease), border-color 0.15s var(--pc-ease), box-shadow 0.15s var(--pc-ease);
+}
+
+.form-select {
+    padding-right: 2.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: #FFFFFF;
+    border-color: var(--pc-emerald-soft);
+    box-shadow: 0 0 0 3px var(--pc-ring);
+}
+
+.form-control-sm,
+.form-select-sm {
+    border-radius: 10px;
+    min-height: 34px;
+}
+
+/* Modern Tactile Buttons */
+.btn {
+    border-radius: 12px;
+    transition: background-color 0.15s var(--pc-ease), border-color 0.15s var(--pc-ease),
+                color 0.15s var(--pc-ease), transform 0.12s var(--pc-ease), box-shadow 0.15s var(--pc-ease);
+}
+.btn-sm {
+    border-radius: 10px;
+}
+.btn:active:not(:disabled) {
+    transform: scale(0.985);
+}
+.btn:disabled,
+.btn.disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}
+
 .btn-coffee {
-    background-color: var(--pc-espresso);
+    background: var(--pc-espresso);
     border-color: var(--pc-espresso);
     color: #fff;
     font-weight: 600;
+    box-shadow: 0 4px 12px rgba(9, 38, 32, 0.18);
 }
 .btn-coffee:hover, .btn-coffee:focus {
-    background-color: var(--pc-roast);
+    background: var(--pc-roast);
     border-color: var(--pc-roast);
     color: #fff;
+    box-shadow: 0 6px 16px rgba(9, 38, 32, 0.25);
 }
 
 .btn-caramel {
-    background-color: var(--pc-caramel);
+    background: linear-gradient(180deg, #EC8B51 0%, var(--pc-caramel) 100%);
     border-color: var(--pc-caramel);
     color: #fff;
     font-weight: 600;
+    box-shadow: 0 4px 12px rgba(224, 122, 61, 0.28);
 }
 .btn-caramel:hover, .btn-caramel:focus {
-    background-color: var(--pc-caramel-hover);
+    background: linear-gradient(180deg, var(--pc-caramel) 0%, var(--pc-caramel-hover) 100%);
     border-color: var(--pc-caramel-hover);
     color: #fff;
 }
 
 .btn-outline-coffee {
-    border: 1px solid var(--pc-roast);
-    color: var(--pc-roast);
-    background: transparent;
+    border: 1.5px solid #CFDDD6;
+    color: var(--pc-espresso);
+    background: #FFFFFF;
     font-weight: 600;
 }
-.btn-outline-coffee:hover {
-    background-color: var(--pc-roast);
+.btn-outline-coffee:hover, .btn-outline-coffee:focus {
+    background-color: var(--pc-espresso);
+    border-color: var(--pc-espresso);
     color: #fff;
 }
 
-/* PolyCoffee Cards & Tables */
+/* 1-Tap Drink Option Pill Chips & Equal-Height Topping Cards */
+.option-pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.option-pill-group .btn {
+    border-radius: 999px;
+    min-height: 34px;
+    padding: 0.28rem 0.78rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-color: #D2E0D9;
+    color: var(--pc-espresso);
+    background: #F7FAF8;
+}
+.option-pill-group .btn-check:checked + .btn {
+    background: var(--pc-espresso);
+    border-color: var(--pc-espresso);
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(9, 38, 32, 0.22);
+}
+
+.topping-tile {
+    height: 100%;
+    border-radius: 13px;
+    border: 1.5px solid var(--pc-border-strong);
+    background: #F7FAF8;
+    padding: 9px 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.82rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.topping-tile:hover {
+    border-color: var(--pc-teal);
+    background: #FFFFFF;
+}
+.topping-tile:has(input:checked) {
+    border-color: var(--pc-teal);
+    background: var(--pc-mint-soft);
+    box-shadow: 0 2px 8px rgba(13, 148, 136, 0.14);
+}
+.cursor-pointer {
+    cursor: pointer;
+}
+
+/* V22 Bento Cards & Surface Tints */
 .card-poly {
     background: var(--pc-surface);
     border: 1px solid var(--pc-border);
@@ -74,41 +248,202 @@ body {
     box-shadow: var(--pc-shadow-sm);
 }
 
+.v22-card-mint {
+    background: linear-gradient(155deg, #E7F5EE 0%, #D9EFE4 100%);
+    border: 1px solid rgba(16, 185, 129, 0.18);
+    border-radius: var(--pc-radius);
+    box-shadow: var(--pc-shadow-sm);
+}
+
+.v22-card-sand {
+    background: var(--pc-sand-soft);
+    border: 1px solid rgba(9, 38, 32, 0.07);
+    border-radius: var(--pc-radius);
+    box-shadow: var(--pc-shadow-sm);
+}
+
+/* V22 Staggered Smooth Card Entrance */
+@keyframes pcV22FadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.v22-animate {
+    animation: pcV22FadeUp 0.45s var(--pc-ease) both;
+}
+.v22-d1 { animation-delay: 0.04s; }
+.v22-d2 { animation-delay: 0.09s; }
+.v22-d3 { animation-delay: 0.14s; }
+.v22-d4 { animation-delay: 0.19s; }
+.v22-d5 { animation-delay: 0.24s; }
+.v22-d6 { animation-delay: 0.29s; }
+
+/* Modern SaaS Data Table */
 .table-poly {
     margin-bottom: 0;
+    font-variant-numeric: tabular-nums;
 }
 .table-poly thead th {
-    background-color: #F6EFE7;
-    color: var(--pc-espresso);
-    font-weight: 600;
-    font-size: 0.85rem;
+    background-color: #F4F8F6;
+    color: var(--pc-muted);
+    font-weight: 700;
+    font-size: 0.72rem;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
-    border-bottom: 2px solid var(--pc-border);
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--pc-border-strong);
+    padding: 0.82rem 0.9rem;
     white-space: nowrap;
 }
 .table-poly tbody td {
     vertical-align: middle;
-    border-color: #F3ECE4;
+    border-color: rgba(9, 38, 32, 0.06);
+    padding: 0.82rem 0.9rem;
+}
+.table-poly tbody tr:hover {
+    background-color: #F4F9F6;
+}
+.table-poly td .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+}
+
+/* Soft-Pill Status Badges with Dots */
+.badge {
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+.table-poly .badge.bg-success,
+.table-poly .badge.bg-warning,
+.table-poly .badge.bg-danger,
+.table-poly .badge.bg-primary,
+.table-poly .badge.bg-secondary,
+.table-poly .badge.bg-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4em 0.76em;
+    font-size: 0.74rem;
+    white-space: nowrap;
+}
+.table-poly .badge.bg-success { background-color: #DCFCE7 !important; color: #166534 !important; }
+.table-poly .badge.bg-warning { background-color: #FEF3C7 !important; color: #92400E !important; }
+.table-poly .badge.bg-danger { background-color: #FEE2E2 !important; color: #991B1B !important; }
+.table-poly .badge.bg-primary { background-color: #CCFBF1 !important; color: #115E59 !important; }
+.table-poly .badge.bg-secondary { background-color: #EEF2F0 !important; color: #475551 !important; }
+.table-poly .badge.bg-info { background-color: #E0F2FE !important; color: #075985 !important; }
+
+.table-poly .badge.bg-success::before,
+.table-poly .badge.bg-warning::before,
+.table-poly .badge.bg-danger::before,
+.table-poly .badge.bg-primary::before,
+.table-poly .badge.bg-secondary::before,
+.table-poly .badge.bg-info::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+    flex-shrink: 0;
+}
+
+.alert {
+    border-radius: 16px;
+    border-left-width: 4px;
+}
+
+.modal-content {
+    border-radius: 24px;
+    border: 1px solid var(--pc-border);
+    box-shadow: var(--pc-shadow-lg);
 }
 
 .text-coffee { color: var(--pc-roast) !important; }
 .text-espresso { color: var(--pc-espresso) !important; }
-.text-caramel { color: var(--pc-caramel) !important; }
+.text-caramel { color: var(--pc-amber) !important; }
+.text-muted { color: var(--pc-muted) !important; }
 .bg-cream { background-color: var(--pc-cream) !important; }
 .bg-caramel-soft { background-color: var(--pc-caramel-soft) !important; }
+.bg-mint-soft { background-color: var(--pc-mint-soft) !important; }
+.bg-sand-soft { background-color: var(--pc-sand-soft) !important; }
+.min-w-0 { min-width: 0 !important; }
+.bg-espresso { background-color: var(--pc-espresso) !important; color: #FFFFFF !important; }
+.bg-coffee { background-color: var(--pc-roast) !important; color: #FFFFFF !important; }
+.bg-emerald { background-color: var(--pc-emerald) !important; color: #FFFFFF !important; }
 
-/* Read-Only Immutable Key Fields (SRS Section 1.4) */
+/* Botanical Emerald × Coral Tabs & Pills (Replace raw Bootstrap #0d6efd blue) */
+.nav-tabs {
+    border-bottom: 1.5px solid var(--pc-border-strong);
+    gap: 4px;
+}
+.nav-tabs .nav-link {
+    color: var(--pc-muted);
+    border: 1px solid transparent;
+    border-radius: 12px 12px 0 0;
+    padding: 0.62rem 1rem;
+    font-weight: 600;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.nav-tabs .nav-link:hover {
+    color: var(--pc-espresso);
+    background-color: rgba(16, 185, 129, 0.08);
+    border-color: transparent;
+}
+.nav-tabs .nav-link.active {
+    color: var(--pc-espresso);
+    background-color: #FFFFFF;
+    border-color: var(--pc-border-strong) var(--pc-border-strong) #FFFFFF;
+    box-shadow: 0 -2px 0 var(--pc-teal) inset;
+}
+.nav-pills .nav-link {
+    color: var(--pc-espresso);
+    border-radius: 999px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nav-pills .nav-link:hover:not(.active):not(.bg-espresso) {
+    background-color: var(--pc-mint-soft);
+    color: var(--pc-espresso);
+}
+.nav-pills .nav-link.active,
+.nav-pills .show > .nav-link,
+.nav-pills .nav-link.bg-espresso {
+    background-color: var(--pc-espresso) !important;
+    color: #FFFFFF !important;
+}
+
+/* Read-Only Immutable Key Fields */
 .form-control[readonly], .pc-readonly {
-    background-color: #F3EEE8 !important;
-    color: #5D4E46;
-    font-family: 'Consolas', 'Courier New', monospace;
+    background-color: #E7EFEA !important;
+    color: #214038;
+    font-family: var(--pc-font-mono);
     font-weight: 600;
     cursor: not-allowed;
     border-style: dashed;
 }
 
-/* Toast Stack */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(9, 38, 32, 0.18);
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(9, 38, 32, 0.34);
+}
+
 .pc-toast-container {
     position: fixed;
     top: 76px;
@@ -131,6 +466,7 @@ body {
     font-size: 12px;
     line-height: 1.4;
     border: 1px dashed #BDBDBD;
+    font-variant-numeric: tabular-nums;
 }
 .thermal-divider {
     border-top: 1px dashed #333;
@@ -142,6 +478,15 @@ body {
     text-align: center;
     margin: 8px 0;
     background: #FAFAFA;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 @media print {
@@ -158,5 +503,209 @@ body {
         width: 80mm;
         border: none !important;
         padding: 4mm !important;
+    }
+}
+
+/* Select Consistency & Anti-Overflow Rules */
+select.form-select {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    height: 40px;
+    padding: 0.4rem 2.25rem 0.4rem 0.85rem;
+    line-height: 1.4;
+}
+select.form-select-sm {
+    height: 34px;
+    padding: 0.22rem 2rem 0.22rem 0.65rem;
+}
+
+/* Desktop Table Compactness (prevent wide-table horizontal scroll at 1280px) */
+@media (min-width: 992px) {
+    .table-poly {
+        font-size: 0.85rem;
+    }
+    .table-poly thead th {
+        padding: 0.65rem 0.55rem;
+        white-space: normal;
+        line-height: 1.25;
+    }
+    .table-poly tbody td {
+        padding: 0.65rem 0.55rem;
+        overflow-wrap: anywhere;
+    }
+    .table-poly .action-group .btn {
+        padding: 0.24rem 0.5rem;
+        font-size: 0.77rem;
+    }
+    .pc-row-expand-btn,
+    .pc-row-tap-hint {
+        display: none !important;
+    }
+}
+
+.table-poly td code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Mobile Adaptive Collapsible Card Engine (0px horizontal scroll, tap to expand) */
+@media (max-width: 991.98px) {
+    .table-responsive.pc-collapsible-wrap {
+        overflow-x: visible !important;
+    }
+    table.pc-collapsible-table {
+        border-collapse: separate !important;
+    }
+    table.pc-collapsible-table thead {
+        display: none !important;
+    }
+    table.pc-collapsible-table,
+    table.pc-collapsible-table tbody {
+        display: block;
+        width: 100%;
+    }
+    table.pc-collapsible-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        background: #FFFFFF;
+        border: 1px solid var(--pc-border-strong);
+        border-radius: 18px;
+        padding: 12px 46px 12px 14px;
+        margin-bottom: 10px;
+        box-shadow: var(--pc-shadow-sm);
+        position: relative;
+        cursor: pointer;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    table.pc-collapsible-table tbody tr.pc-empty-row {
+        display: block;
+        padding: 20px 14px;
+        text-align: center;
+        cursor: default;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded {
+        border-color: var(--pc-teal);
+        box-shadow: var(--pc-shadow-md);
+        padding-right: 14px;
+    }
+    table.pc-collapsible-table tbody tr td {
+        display: block;
+        border: 0 !important;
+        padding: 0 !important;
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+    table.pc-collapsible-table tbody tr td.pc-td-stt {
+        display: none !important;
+    }
+    table.pc-collapsible-table tbody tr td.pc-td-thumb {
+        flex: 0 0 auto;
+        order: 0;
+    }
+    table.pc-collapsible-table tbody tr td.pc-td-thumb img {
+        width: 42px;
+        height: 42px;
+    }
+    table.pc-collapsible-table tbody tr td.pc-td-primary {
+        flex: 1 1 140px;
+        min-width: 0;
+        order: 0;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded td.pc-td-primary {
+        padding-right: 36px !important;
+    }
+    table.pc-collapsible-table tbody tr td.pc-td-meta {
+        flex: 0 0 auto;
+        margin-left: auto;
+        text-align: right;
+        order: 0;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded td.pc-td-meta {
+        margin-right: 36px;
+    }
+    .pc-row-tap-hint {
+        flex-basis: 100%;
+        order: 1;
+        font-size: 0.72rem;
+        color: var(--pc-muted);
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    tr.pc-row-expanded .pc-row-tap-hint {
+        display: none !important;
+    }
+    .pc-row-expand-btn {
+        position: absolute;
+        top: 12px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid var(--pc-border-strong);
+        background: var(--pc-cream);
+        color: var(--pc-espresso);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        transition: transform 0.2s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    tr.pc-row-expanded .pc-row-expand-btn {
+        background: var(--pc-espresso);
+        border-color: var(--pc-espresso);
+        color: #6EE7B7;
+        transform: rotate(180deg);
+    }
+    table.pc-collapsible-table tbody tr td.pc-td-detail,
+    table.pc-collapsible-table tbody tr td.pc-td-actions {
+        display: none !important;
+        width: 100%;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded td.pc-td-detail {
+        display: flex !important;
+        order: 1;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        width: 100%;
+        padding: 7px 0 !important;
+        margin-top: 2px;
+        border-top: 1px dashed rgba(9, 38, 32, 0.1) !important;
+        font-size: 0.83rem;
+        text-align: right !important;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded td.pc-td-detail::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--pc-muted);
+        flex: 0 0 38%;
+        text-align: left;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded td.pc-td-detail > *:only-child {
+        min-width: 0;
+        max-width: 60%;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded td.pc-td-actions {
+        display: flex !important;
+        order: 2;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 100%;
+        padding-top: 10px !important;
+        margin-top: 4px;
+        border-top: 1px solid var(--pc-border) !important;
+    }
+    table.pc-collapsible-table tbody tr.pc-row-expanded td.pc-td-actions .action-group {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        width: 100%;
     }
 }

@@ -7,37 +7,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PolyCoffee Backoffice — Hệ thống Quản trị</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/admin.css" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202608" rel="stylesheet">
+    <link href="${ctx}/assets/css/admin.css?v=202608" rel="stylesheet">
 </head>
 <body class="admin-body">
 <div class="admin-wrapper">
     <jsp:include page="/views/layout/sidebar_admin.jsp"/>
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" onclick="PolyCoffee.toggleAdminSidebar()"></div>
     <div class="admin-main">
         <header class="admin-topbar">
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                 <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button"
-                        onclick="document.getElementById('adminSidebar').classList.toggle('show')">
+                        onclick="PolyCoffee.toggleAdminSidebar()" aria-label="Mở danh mục quản trị">
                     <i class="bi bi-list fs-5"></i>
                 </button>
-                <div>
-                    <div class="fw-bold text-espresso">Không gian Quản trị PolyCoffee</div>
-                    <div class="small text-muted">Cửa hàng chính • Giờ mở cửa 07:00 – 22:00</div>
+                <button class="btn btn-outline-coffee btn-sm d-none d-lg-inline-flex align-items-center justify-content-center" type="button"
+                        onclick="PolyCoffee.toggleSidebarRail()" title="Thu gọn / Mở rộng thanh điều hướng" aria-label="Thu gọn / Mở rộng thanh điều hướng">
+                    <i class="bi bi-layout-sidebar" id="pcRailToggleIcon"></i>
+                </button>
+                <div class="min-w-0">
+                    <div class="fw-bold text-espresso text-truncate">PolyCoffee Quản trị</div>
+                    <div class="small text-muted d-none d-md-flex align-items-center gap-2"><span class="pc-live-dot"></span><span>Cửa hàng chính • Đang hoạt động 07:00 – 22:00</span></div>
                 </div>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <a href="${ctx}/trang-chu" class="btn btn-caramel btn-sm">
-                    <i class="bi bi-house-door me-1"></i> Trang chủ
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <a href="${ctx}/san-pham" class="btn btn-caramel btn-sm rounded-pill px-3 text-nowrap d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-cup-hot"></i><span>Trang Sản phẩm</span>
                 </a>
                 <c:if test="${not empty sessionScope.user}">
-                    <div class="d-none d-md-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-cream border">
-                        <i class="bi bi-person-badge text-coffee"></i>
-                        <span class="small fw-semibold"><c:out value="${sessionScope.user.hoTen}"/></span>
-                        <span class="badge text-bg-dark"><c:out value="${sessionScope.user.vaiTro}"/></span>
+                    <div class="d-none d-md-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-mint-soft border border-success-subtle">
+                        <i class="bi bi-person-badge text-espresso"></i>
+                        <span class="small fw-semibold text-espresso"><c:out value="${sessionScope.user.hoTen}"/></span>
+                        <span class="badge bg-espresso rounded-pill"><c:out value="${sessionScope.user.vaiTro}"/></span>
                     </div>
-                    <a href="${ctx}/dang-xuat" class="btn btn-outline-danger btn-sm">
+                    <a href="${ctx}/dang-xuat" class="btn btn-outline-danger btn-sm rounded-pill text-nowrap">
                         <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Đăng xuất</span>
                     </a>
                 </c:if>

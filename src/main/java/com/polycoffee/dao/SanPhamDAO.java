@@ -132,4 +132,55 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
         String sql = "SELECT * FROM dbo.SAN_PHAM WHERE id_danh_muc = ? ORDER BY id_san_pham ASC";
         return findBySql(sql, idDanhMuc);
     }
+
+    private void appendSearchFilter(StringBuilder where, List<Object> params,
+                                    String keyword, Integer idDanhMuc, String trangThai) {
+        if (keyword != null && !keyword.isBlank()) {
+            where.append(" AND (ten_san_pham LIKE ? OR ma_san_pham LIKE ?)");
+            String like = "%" + keyword.trim() + "%";
+            params.add(like);
+            params.add(like);
+        }
+        if (idDanhMuc != null && idDanhMuc > 0) {
+            where.append(" AND id_danh_muc = ?");
+            params.add(idDanhMuc);
+        }
+        if (trangThai != null && !trangThai.isBlank()) {
+            where.append(" AND trang_thai = ?");
+            params.add(trangThai.trim());
+        }
+    }
+
+    /**
+     * Tim kiem ket hop 3 tieu chi + phan trang SQL Server (Lab 5 - Bai 1).
+     */
+    public List<SanPham> searchAndPaginate(String keyword, Integer idDanhMuc, String trangThai, int page, int pageSize) {
+        StringBuilder sql = new StringBuilder("SELECT * FROM dbo.SAN_PHAM WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+        appendSearchFilter(sql, params, keyword, idDanhMuc, trangThai);
+        int offset = Math.max(0, (page - 1) * pageSize);
+        sql.append(" ORDER BY id_san_pham ASC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+        params.add(offset);
+        params.add(pageSize);
+        return findBySql(sql.toString(), params.toArray());
+    }
+
+    /**
+     * Dem tong so do uong thoa dieu kien tim kiem de tinh so trang (Lab 5 - Bai 1).
+     */
+    public int countFiltered(String keyword, Integer idDanhMuc, String trangThai) {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM dbo.SAN_PHAM WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+        appendSearchFilter(sql, params, keyword, idDanhMuc, trangThai);
+        try (ResultSet rs = JdbcUtil.executeQuery(sql.toString(), params.toArray());
+             Statement stmt = rs.getStatement();
+             Connection conn = stmt.getConnection()) {
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi dem SAN_PHAM theo bo loc: " + e.getMessage(), e);
+        }
+        return 0;
+    }
 }
