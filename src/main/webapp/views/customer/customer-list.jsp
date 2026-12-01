@@ -5,11 +5,11 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
-        <h4 class="fw-bold text-dark mb-1"><i class="bi bi-person-hearts text-warning"></i> Quản lý Khách hàng &amp; Điểm thành viên</h4>
-        <p class="text-muted small mb-0">Tra cứu hạng Đồng / Bạc / Vàng / Kim Cương, quản lý điểm tích lũy và khóa/mở tài khoản thành viên.</p>
+        <h4 class="fw-bold text-espresso mb-0 font-display"><i class="bi bi-person-hearts text-caramel me-2"></i>Quản lý Khách hàng &amp; Điểm thành viên</h4>
+        <p class="text-muted small mb-0">Tra cứu hạng Đồng / Bạc / Vàng / Kim Cương, quản lý điểm tích lũy và khóa/mở tài khoản.</p>
     </div>
-    <a href="${pageContext.request.contextPath}/manager/customers/add" class="btn btn-coffee">
-        <i class="bi bi-person-plus"></i> Tạo khách hàng mới
+    <a href="${pageContext.request.contextPath}/manager/customers/add" class="btn btn-coffee rounded-pill px-4">
+        <i class="bi bi-person-plus me-1"></i>Tạo khách hàng mới
     </a>
 </div>
 
@@ -52,8 +52,8 @@
             </select>
         </div>
         <div class="col-md-2 d-flex gap-2">
-            <button type="submit" class="btn btn-coffee flex-fill"><i class="bi bi-search"></i> Tìm</button>
-            <a href="${pageContext.request.contextPath}/manager/customers" class="btn btn-outline-secondary" title="Đặt lại bộ lọc">
+            <button type="submit" class="btn btn-coffee flex-fill" style="min-height:40px;"><i class="bi bi-search me-1"></i>Tìm</button>
+            <a href="${pageContext.request.contextPath}/manager/customers" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center" style="min-height:40px;width:42px;" title="Đặt lại bộ lọc">
                 <i class="bi bi-arrow-clockwise"></i>
             </a>
         </div>
@@ -61,53 +61,51 @@
 </div>
 
 <div class="card card-poly p-3 bg-white">
-    <div class="small text-muted mb-2">Tổng cộng: <strong>${customers.size()}</strong> khách hàng</div>
+    <div class="small text-muted mb-2">Tổng cộng: <strong class="text-espresso pc-num">${customers.size()}</strong> khách hàng</div>
     <div class="table-responsive">
         <table class="table table-poly table-hover align-middle mb-0">
             <thead>
             <tr>
-                <th>STT</th>
                 <th>Mã KH</th>
-                <th>Họ tên &amp; SĐT</th>
-                <th>Email</th>
+                <th>Khách hàng &amp; Liên hệ</th>
                 <th>Hạng</th>
-                <th>Điểm khả dụng / Tổng</th>
+                <th>Điểm (KD / Tổng)</th>
                 <th>PIN</th>
                 <th>Trạng thái</th>
                 <th class="text-end">Hành động</th>
             </tr>
             </thead>
             <tbody>
-            <c:forEach items="${customers}" var="kh" varStatus="st">
+            <c:forEach items="${customers}" var="kh">
                 <tr>
-                    <td>${st.index + 1}</td>
-                    <td><code><c:out value="${kh.maKhachHang}"/></code></td>
-                    <td>
-                        <div class="fw-semibold"><c:out value="${kh.hoTen}"/></div>
-                        <small class="text-muted"><c:out value="${kh.soDienThoai}"/></small>
+                    <td data-col-role="detail"><code><c:out value="${kh.maKhachHang}"/></code></td>
+                    <td data-col-role="primary">
+                        <div class="fw-semibold text-espresso"><c:out value="${kh.hoTen}"/></div>
+                        <div class="small text-muted pc-num"><c:out value="${kh.soDienThoai}"/></div>
+                        <c:if test="${not empty kh.email}">
+                            <div class="small text-muted text-truncate" style="max-width:210px;"><c:out value="${kh.email}"/></div>
+                        </c:if>
                     </td>
-                    <td><small class="text-muted"><c:out value="${empty kh.email ? '-' : kh.email}"/></small></td>
-                    <td><span class="badge bg-warning text-dark"><c:out value="${kh.hangThanhVien}"/></span></td>
-                    <td><strong>${kh.diemKhaDung}</strong> / ${kh.tongDiemTichLuy}</td>
-                    <td><code><c:out value="${kh.maPinKichHoat}"/></code></td>
-                    <td>
+                    <td data-col-role="detail"><span class="badge bg-warning text-dark"><c:out value="${kh.hangThanhVien}"/></span></td>
+                    <td class="pc-num text-nowrap" data-col-role="detail"><strong>${kh.diemKhaDung}</strong> / ${kh.tongDiemTichLuy}</td>
+                    <td data-col-role="detail"><code><c:out value="${kh.maPinKichHoat}"/></code></td>
+                    <td data-col-role="meta">
                         <span class="badge ${kh.dangHoatDong ? 'bg-success' : 'bg-secondary'}">
                             ${kh.dangHoatDong ? 'Hoạt động' : 'Đã khóa'}
                         </span>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end" data-col-role="actions">
                         <div class="action-group">
                             <a href="${pageContext.request.contextPath}/manager/customers/edit?id=${kh.idKhachHang}"
-                               class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-pencil-square"></i> Sửa
+                               class="btn btn-outline-coffee btn-sm">
+                                <i class="bi bi-pencil-square"></i><span>Sửa</span>
                             </a>
                             <form method="post" action="${pageContext.request.contextPath}/manager/customers/toggle-status"
                                   onsubmit="return confirm('Xác nhận ${kh.dangHoatDong ? 'khóa' : 'mở khóa'} tài khoản khách hàng này?');">
                                 <input type="hidden" name="idKhachHang" value="${kh.idKhachHang}">
                                 <input type="hidden" name="active" value="${kh.dangHoatDong ? 'false' : 'true'}">
                                 <button type="submit" class="btn btn-sm ${kh.dangHoatDong ? 'btn-outline-warning' : 'btn-outline-success'}">
-                                    <i class="bi ${kh.dangHoatDong ? 'bi-lock' : 'bi-unlock'}"></i>
-                                    ${kh.dangHoatDong ? 'Khóa' : 'Mở'}
+                                    <i class="bi ${kh.dangHoatDong ? 'bi-lock' : 'bi-unlock'}"></i><span>${kh.dangHoatDong ? 'Khóa' : 'Mở'}</span>
                                 </button>
                             </form>
                         </div>
@@ -115,7 +113,7 @@
                 </tr>
             </c:forEach>
             <c:if test="${empty customers}">
-                <tr><td colspan="9" class="text-center text-muted py-4">Không tìm thấy khách hàng nào phù hợp.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">Không tìm thấy khách hàng nào phù hợp.</td></tr>
             </c:if>
             </tbody>
         </table>

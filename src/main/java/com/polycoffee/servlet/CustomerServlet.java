@@ -6,6 +6,7 @@ import com.polycoffee.entity.KhachHang;
 import com.polycoffee.entity.NhanVien;
 import com.polycoffee.entity.NhatKyHeThong;
 import com.polycoffee.util.AuthUtil;
+import com.polycoffee.util.CodeGeneratorUtil;
 import com.polycoffee.util.ParamUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -124,7 +125,7 @@ public class CustomerServlet extends HttpServlet {
             return;
         }
         String pin = String.format("%06d", RANDOM.nextInt(1_000_000));
-        String ma = generateNextCustomerCode();
+        String ma = CodeGeneratorUtil.nextCustomerCode();
         KhachHang kh = KhachHang.builder()
                 .maKhachHang(ma)
                 .soDienThoai(sdt)
@@ -208,23 +209,6 @@ public class CustomerServlet extends HttpServlet {
         } else {
             resp.sendRedirect(req.getContextPath() + "/manager/customers?msg=error");
         }
-    }
-
-    private String generateNextCustomerCode() {
-        int max = 0;
-        for (KhachHang item : khachHangDAO.findAll()) {
-            String code = item.getMaKhachHang();
-            if (code != null && code.toUpperCase(Locale.ROOT).startsWith("KH")) {
-                String suffix = code.substring(2).trim();
-                if (suffix.matches("\\d{1,4}")) {
-                    int num = Integer.parseInt(suffix);
-                    if (num > max) {
-                        max = num;
-                    }
-                }
-            }
-        }
-        return String.format("KH%04d", max + 1);
     }
 
     private String resolveTier(int totalPoints) {
