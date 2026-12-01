@@ -20,7 +20,6 @@ import java.io.IOException;
         "/employee/workspace",
         "/employee/pos",
         "/employee/pos/online-orders",
-        "/employee/shift",
         "/employee/my-bills"
 })
 public class EmployeeWorkspaceServlet extends HttpServlet {
