@@ -1,9 +1,13 @@
 package com.polycoffee.servlet;
 
+import com.polycoffee.dao.NhanVienDAO;
+import com.polycoffee.dao.NhatKyHeThongDAO;
 import com.polycoffee.entity.NhanVien;
-import com.polycoffee.service.AuthService;
-import com.polycoffee.service.ServiceResult;
+import com.polycoffee.entity.NhatKyHeThong;
+import com.polycoffee.util.AppConfig;
 import com.polycoffee.util.AuthUtil;
+import com.polycoffee.util.MailUtil;
+import com.polycoffee.util.PasswordResetTokenUtil;
 import com.polycoffee.util.ParamUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -13,44 +17,58 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.net.URI;
+import java.util.Date;
 
 /**
- * Servlet dieu phoi Dang nhap / Dang xuat noi bo qua AuthService (khong goi DAO truc tiep).
+ * Servlet xu ly Dang nhap, Dang xuat, Quen/Cap lai mat khau, Khoa Brute-Force va ghi Nhat ky he thong (Lab 4 - Bai 3).
  *
  * @author Nam (Nhóm PolyCoffee - JAV102)
  */
-@WebServlet({"/dang-nhap", "/dang-xuat", "/staff/login", "/staff/logout"})
+@WebServlet({"/dang-nhap", "/dang-xuat", "/staff/login", "/staff/logout", "/quen-mat-khau", "/dat-lai-mat-khau"})
 public class AuthServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    private final AuthService authService;
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final long LOCK_DURATION_MS = 15L * 60 * 1000;
 
-    public AuthServlet() {
-        this(new AuthService());
-    }
-
-    public AuthServlet(AuthService authService) {
-        this.authService = authService;
-    }
+    private final NhanVienDAO nhanVienDAO = new NhanVienDAO();
+    private final NhatKyHeThongDAO nhatKyDAO = new NhatKyHeThongDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String path = resolveServletPath(request);
-        if ("/dang-xuat".equals(path) || "/staff/logout".equals(path)) {
+        String uri = request.getRequestURI();
+        if (uri.endsWith("/dang-xuat") || uri.endsWith("/staff/logout")) {
             NhanVien current = AuthUtil.getUser(request);
-            authService.recordLogout(current, request.getRemoteAddr());
+            if (current != null) {
+                logAuth(current.getIdNhanVien(), "LOGOUT", current.getMaNhanVien(), request.getRemoteAddr());
+            }
             AuthUtil.clear(request);
             HttpSession session = request.getSession(false);
             if (session != null) {
                 session.invalidate();
             }
-            response.sendRedirect(safeContextPath(request) + "/dang-nhap");
+            response.sendRedirect(request.getContextPath() + "/dang-nhap");
+            return;
+        }
+        if (uri.endsWith("/quen-mat-khau")) {
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
+        }
+        if (uri.endsWith("/dat-lai-mat-khau")) {
+            String token = ParamUtil.getString(request, "token");
+            PasswordResetTokenUtil.ResetToken rt = PasswordResetTokenUtil.peekValid(token, "STAFF");
+            if (rt != null) {
+                request.setAttribute("resetToken", token);
+                request.setAttribute("prefillEmail", rt.email());
+            } else {
+                request.setAttribute("error", "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (15 phút)!");
+            }
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
             return;
         }
         NhanVien existing = AuthUtil.getUser(request);
-        if (existing != null && !Boolean.FALSE.equals(existing.getDangHoatDong())) {
-            response.sendRedirect(safeContextPath(request) + authService.resolveLandingPath(existing));
+        if (existing != null) {
+            response.sendRedirect(request.getContextPath() + defaultPathForRole(existing));
             return;
         }
         request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
@@ -59,64 +77,173 @@ public class AuthServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        String reqUri = request.getRequestURI();
+        if (reqUri.endsWith("/quen-mat-khau")) {
+            handleStaffForgotPassword(request, response);
+            return;
+        }
+        if (reqUri.endsWith("/dat-lai-mat-khau")) {
+            handleStaffResetPassword(request, response);
+            return;
+        }
         String email = ParamUtil.getString(request, "email");
         String password = ParamUtil.getString(request, "password");
 
-        ServiceResult<NhanVien> result = authService.authenticate(email, password, request.getRemoteAddr());
-        if (!result.isSuccess()) {
-            request.setAttribute("message", result.getMessage());
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            request.setAttribute("message", "Vui long nhap day du Email/Ten dang nhap va Mat khau!");
             request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
             return;
         }
 
-        NhanVien user = result.getData();
-        HttpSession session = request.getSession(true);
-        request.changeSessionId();
+        NhanVien user = nhanVienDAO.findByEmail(email);
+        if (user == null) {
+            request.setAttribute("message", "Tai khoan khong dung!");
+            request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
+            return;
+        }
+
+        if (Boolean.FALSE.equals(user.getDangHoatDong())) {
+            request.setAttribute("message", "Tai khoan da bi khoa!");
+            request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
+            return;
+        }
+
+        Date now = new Date();
+        if (user.getKhoaDenLuc() != null && user.getKhoaDenLuc().after(now)) {
+            long minsLeft = Math.max(1, (user.getKhoaDenLuc().getTime() - now.getTime() + 59999) / 60000);
+            request.setAttribute("message", "Tai khoan dang bi tam khoa do sai mat khau nhieu lan. Thu lai sau " + minsLeft + " phut!");
+            request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
+            return;
+        }
+
+        if (!AuthUtil.matchesPassword(password, user.getMatKhauBam())) {
+            int fails = (user.getSoLanSaiMk() != null ? user.getSoLanSaiMk() : 0) + 1;
+            user.setSoLanSaiMk(fails);
+            if (fails >= MAX_FAILED_ATTEMPTS) {
+                user.setKhoaDenLuc(new Date(System.currentTimeMillis() + LOCK_DURATION_MS));
+                nhanVienDAO.update(user);
+                request.setAttribute("message", "Ban da nhap sai qua " + MAX_FAILED_ATTEMPTS + " lan. Tai khoan bi tam khoa 15 phut!");
+            } else {
+                nhanVienDAO.update(user);
+                request.setAttribute("message", "Mat khau khong dung! (" + fails + "/" + MAX_FAILED_ATTEMPTS + ")");
+            }
+            request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
+            return;
+        }
+
+        // Dang nhap thanh cong -> reset bo dem sai MK va nang cap hash mau sang SHA-256
+        boolean needUpdate = (user.getSoLanSaiMk() != null && user.getSoLanSaiMk() > 0) || user.getKhoaDenLuc() != null;
+        if (user.getMatKhauBam() != null && user.getMatKhauBam().startsWith("$2a$10$PolyCoffee")) {
+            user.setMatKhauBam(AuthUtil.hashSha256(password));
+            needUpdate = true;
+        }
+        if (needUpdate) {
+            user.setSoLanSaiMk(0);
+            user.setKhoaDenLuc(null);
+            nhanVienDAO.update(user);
+        }
+
         AuthUtil.setUser(request, user);
+        logAuth(user.getIdNhanVien(), "LOGIN", user.getMaNhanVien(), request.getRemoteAddr());
 
-        String ctx = safeContextPath(request);
-        Object redirect = session.getAttribute("REDIRECT_URL");
-        if (redirect != null) {
+        HttpSession session = request.getSession(false);
+        String redirectUrl = request.getContextPath() + defaultPathForRole(user);
+        if (session != null && session.getAttribute("REDIRECT_URL") != null) {
+            redirectUrl = (String) session.getAttribute("REDIRECT_URL");
             session.removeAttribute("REDIRECT_URL");
-            if (redirect instanceof String candidate && isSafeLocalRedirect(candidate, ctx)) {
-                response.sendRedirect(candidate);
-                return;
-            }
         }
-        response.sendRedirect(ctx + authService.resolveLandingPath(user));
+        response.sendRedirect(redirectUrl);
     }
 
-    private String resolveServletPath(HttpServletRequest request) {
-        String sp = request.getServletPath();
-        if (sp != null && !sp.isEmpty()) {
-            return sp;
+    private void handleStaffForgotPassword(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String email = ParamUtil.getString(request, "email");
+        String soDienThoai = ParamUtil.getString(request, "soDienThoai");
+
+        String cleanEmail = email != null ? email.trim() : "";
+        String cleanPhone = soDienThoai != null ? soDienThoai.trim() : "";
+
+        NhanVien user = !cleanEmail.isEmpty() ? nhanVienDAO.findByEmail(cleanEmail) : null;
+        if (user == null || user.getSoDienThoai() == null || !user.getSoDienThoai().trim().equals(cleanPhone)) {
+            request.setAttribute("error", "Email / Tên đăng nhập và Số điện thoại không khớp với tài khoản nhân viên nào!");
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
         }
-        String uri = request.getRequestURI();
-        String ctx = safeContextPath(request);
-        if (!ctx.isEmpty() && uri != null && uri.startsWith(ctx)) {
-            return uri.substring(ctx.length());
+        if (Boolean.FALSE.equals(user.getDangHoatDong())) {
+            request.setAttribute("error", "Tài khoản nhân viên này đã bị ngưng hoạt động. Vui lòng liên hệ Quản lý!");
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
         }
-        return uri != null ? uri : "";
+        if (user.getEmail() == null || user.getEmail().isBlank()) {
+            request.setAttribute("error", "Tài khoản này chưa có Email hợp lệ để nhận liên kết khôi phục!");
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
+        }
+
+        String token = PasswordResetTokenUtil.createToken("STAFF", user.getIdNhanVien(), user.getEmail());
+        String resetLink = AppConfig.buildBaseUrl(request) + request.getContextPath() + "/dat-lai-mat-khau?token=" + token;
+        boolean sent = MailUtil.sendPasswordResetLinkEmail(user.getEmail(), user.getHoTen(), resetLink);
+        if (sent) {
+            logAuth(user.getIdNhanVien(), "REQUEST_RESET_LINK", user.getMaNhanVien(), request.getRemoteAddr());
+            request.setAttribute("message", "Đã gửi liên kết đặt lại mật khẩu (hiệu lực 15 phút) tới Email " + user.getEmail() + ". Vui lòng kiểm tra hộp thư!");
+        } else {
+            request.setAttribute("error", "Không thể gửi Email khôi phục lúc này. Vui lòng kiểm tra cấu hình Gmail SMTP hoặc liên hệ Quản lý!");
+        }
+        request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
     }
 
-    private boolean isSafeLocalRedirect(String url, String ctx) {
-        if (url == null || url.isBlank() || url.startsWith("//") || url.contains("://")) {
-            return false;
+    private void handleStaffResetPassword(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String token = ParamUtil.getString(request, "token");
+        String newPw = ParamUtil.getString(request, "matKhauMoi");
+        String confirmPw = ParamUtil.getString(request, "xacNhanMatKhau");
+
+        PasswordResetTokenUtil.ResetToken valid = PasswordResetTokenUtil.peekValid(token, "STAFF");
+        if (valid == null) {
+            request.setAttribute("error", "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn!");
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
         }
+        if (newPw == null || newPw.length() < 6 || !newPw.equals(confirmPw)) {
+            request.setAttribute("resetToken", token);
+            request.setAttribute("prefillEmail", valid.email());
+            request.setAttribute("error", "Mật khẩu mới phải từ 6 ký tự và khớp với phần xác nhận!");
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
+        }
+
+        PasswordResetTokenUtil.ResetToken consumed = PasswordResetTokenUtil.consumeValid(token, "STAFF");
+        NhanVien user = consumed != null ? nhanVienDAO.findById(consumed.accountId()) : null;
+        if (user == null || Boolean.FALSE.equals(user.getDangHoatDong())) {
+            request.setAttribute("error", "Liên kết không hợp lệ hoặc tài khoản nhân viên đã bị khóa!");
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
+        }
+
+        nhanVienDAO.updatePassword(user.getIdNhanVien(), newPw);
+        logAuth(user.getIdNhanVien(), "SELF_RESET_PASSWORD", user.getMaNhanVien(), request.getRemoteAddr());
+        response.sendRedirect(request.getContextPath() + "/dang-nhap?msg=reset_ok");
+    }
+
+    private String defaultPathForRole(NhanVien user) {
+        if (user != null && "ADMIN".equalsIgnoreCase(user.getVaiTro())) {
+            return "/manager/drinks";
+        }
+        return "/employee/shift";
+    }
+
+    private void logAuth(Integer idNhanVien, String loaiHanhDong, String maBanGhi, String ip) {
         try {
-            URI parsed = URI.create(url.trim());
-            if (parsed.isAbsolute() || parsed.getHost() != null) {
-                return false;
-            }
-        } catch (IllegalArgumentException e) {
-            return false;
+            nhatKyDAO.create(NhatKyHeThong.builder()
+                    .idNhanVien(idNhanVien)
+                    .loaiHanhDong(loaiHanhDong)
+                    .bangTacDong("NHAN_VIEN")
+                    .maBanGhi(maBanGhi)
+                    .duLieuMoi("{\"trang_thai\":\"" + loaiHanhDong + "\"}")
+                    .diaChiIp(ip)
+                    .thoiGian(new Date())
+                    .build());
+        } catch (Exception ignored) {
         }
-        String path = url.trim();
-        return ctx.isEmpty() ? path.startsWith("/") : (path.equals(ctx) || path.startsWith(ctx + "/"));
-    }
-
-    private String safeContextPath(HttpServletRequest request) {
-        String ctx = request.getContextPath();
-        return ctx != null ? ctx : "";
     }
 }

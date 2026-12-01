@@ -1,6 +1,7 @@
 package com.polycoffee.dao;
 
 import com.polycoffee.entity.NhanVien;
+import com.polycoffee.util.AuthUtil;
 import com.polycoffee.util.JdbcUtil;
 
 import java.sql.Connection;
@@ -142,5 +143,107 @@ public class NhanVienDAO implements CrudDAO<NhanVien, Integer> {
         String sql = "SELECT * FROM dbo.NHAN_VIEN WHERE email = ? OR ten_dang_nhap = ?";
         List<NhanVien> list = findBySql(sql, email, email);
         return list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
+     * Lay danh sach nhan vien theo vai tro (Slide 5).
+     */
+    public List<NhanVien> findByRole(String vaiTro) {
+        String sql = "SELECT * FROM dbo.NHAN_VIEN WHERE vai_tro = ? ORDER BY id_nhan_vien ASC";
+        return findBySql(sql, vaiTro);
+    }
+
+    /**
+     * Cap nhat thong tin co ban nhan vien khong ghi de mat khau (Slide 5).
+     */
+    public int updateUserInfo(NhanVien entity) {
+        String sql = "UPDATE dbo.NHAN_VIEN " +
+                "SET ho_ten = ?, so_dien_thoai = ?, dia_chi = ?, vai_tro = ?, dang_hoat_dong = ? " +
+                "WHERE id_nhan_vien = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql,
+                    entity.getHoTen(),
+                    entity.getSoDienThoai(),
+                    entity.getDiaChi(),
+                    entity.getVaiTro(),
+                    entity.getDangHoatDong(),
+                    entity.getIdNhanVien());
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cap nhat thong tin NHAN_VIEN: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Khoa hoac mo khoa tai khoan nhan vien (Slide 5).
+     */
+    public int updateStatus(Integer id, boolean active) {
+        String sql = "UPDATE dbo.NHAN_VIEN SET dang_hoat_dong = ? WHERE id_nhan_vien = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, active, id);
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cap nhat trang thai NHAN_VIEN: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Cap nhat mat khau moi sau khi reset ngau nhien va mo khoa brute-force (Lab 5 - Bai 3).
+     */
+    public int updatePassword(Integer idNhanVien, String newRawPassword) {
+        String hashed = AuthUtil.hashSha256(newRawPassword);
+        String sql = "UPDATE dbo.NHAN_VIEN SET mat_khau_bam = ?, so_lan_sai_mk = 0, khoa_den_luc = NULL WHERE id_nhan_vien = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, hashed, idNhanVien);
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cap nhat mat khau NHAN_VIEN: " + e.getMessage(), e);
+        }
+    }
+
+    private void appendSearchFilter(StringBuilder where, List<Object> params,
+                                    String hoTen, String email, Boolean dangHoatDong) {
+        if (hoTen != null && !hoTen.isBlank()) {
+            where.append(" AND ho_ten LIKE ?");
+            params.add("%" + hoTen.trim() + "%");
+        }
+        if (email != null && !email.isBlank()) {
+            where.append(" AND email LIKE ?");
+            params.add("%" + email.trim() + "%");
+        }
+        if (dangHoatDong != null) {
+            where.append(" AND dang_hoat_dong = ?");
+            params.add(dangHoatDong);
+        }
+    }
+
+    /**
+     * Tim kiem ket hop 3 tieu chi (Ten, Email, Trang thai) + phan trang 10 NV/trang (Lab 5 - Bai 2).
+     */
+    public List<NhanVien> searchAndPaginate(String hoTen, String email, Boolean dangHoatDong, int page, int pageSize) {
+        StringBuilder sql = new StringBuilder("SELECT * FROM dbo.NHAN_VIEN WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+        appendSearchFilter(sql, params, hoTen, email, dangHoatDong);
+        int offset = Math.max(0, (page - 1) * pageSize);
+        sql.append(" ORDER BY id_nhan_vien ASC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+        params.add(offset);
+        params.add(pageSize);
+        return findBySql(sql.toString(), params.toArray());
+    }
+
+    /**
+     * Dem tong so nhan vien thoa dieu kien loc (Lab 5 - Bai 2).
+     */
+    public int countFiltered(String hoTen, String email, Boolean dangHoatDong) {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM dbo.NHAN_VIEN WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+        appendSearchFilter(sql, params, hoTen, email, dangHoatDong);
+        try (ResultSet rs = JdbcUtil.executeQuery(sql.toString(), params.toArray());
+             Statement stmt = rs.getStatement();
+             Connection conn = stmt.getConnection()) {
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi dem NHAN_VIEN theo bo loc: " + e.getMessage(), e);
+        }
+        return 0;
     }
 }

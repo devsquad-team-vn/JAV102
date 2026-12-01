@@ -8,31 +8,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập Nội bộ — PolyCoffee</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202608" rel="stylesheet">
     <style>
         body {
             min-height: 100vh;
-            background: linear-gradient(135deg, #2B1A17 0%, #4E342E 45%, #FAF6F0 100%);
+            background:
+                radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 82%, rgba(224, 122, 61, 0.10) 0%, transparent 42%),
+                #EEF3F0;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 24px;
         }
         .staff-auth-shell {
             width: 100%;
-            max-width: 920px;
+            max-width: 940px;
             background: #fff;
-            border-radius: 22px;
+            border-radius: 28px;
             overflow: hidden;
-            box-shadow: 0 22px 60px rgba(24, 12, 8, 0.35);
-            border: 1px solid #E8DCD0;
+            box-shadow: 0 24px 60px rgba(6, 27, 23, 0.14);
+            border: 1px solid rgba(9, 38, 32, 0.08);
         }
         .staff-auth-brand {
-            background: linear-gradient(160deg, #2B1A17 0%, #58382E 70%, #8C5A2B 100%);
+            background:
+                linear-gradient(165deg, rgba(9, 38, 32, 0.88) 0%, rgba(6, 27, 23, 0.94) 100%),
+                url('${ctx}/assets/img/hero-coffee.jpg') center/cover no-repeat;
             color: #fff;
-            padding: 42px 36px;
+            padding: 44px 36px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -57,34 +65,40 @@
                     <i class="bi bi-cup-hot-fill fs-5"></i>
                 </span>
                 <div>
-                    <div class="fw-bold fs-4 lh-1">PolyCoffee</div>
+                    <div class="fw-bold fs-4 lh-1 font-display">PolyCoffee</div>
                     <div class="small opacity-75">Enterprise Coffee POS</div>
                 </div>
             </div>
             <h4 class="fw-bold mb-3">Cổng Vận Hành Nội Bộ</h4>
             <p class="small opacity-75 mb-4">
-                Đăng nhập bằng tài khoản Quản lý (<code>ADMIN</code>) hoặc Nhân viên vận hành (<code>STAFF</code>) để truy cập hệ thống quản trị &amp; bán hàng PolyCoffee.
+                Đăng nhập bằng tài khoản Quản lý (ADMIN) hoặc Nhân viên vận hành (STAFF) để điều hướng tự động vào Backoffice hoặc quầy POS.
             </p>
             <div class="small d-flex flex-column gap-2 opacity-90">
                 <div><i class="bi bi-shield-check text-warning me-2"></i>Tự động khóa 15 phút nếu sai mật khẩu 5 lần</div>
                 <div><i class="bi bi-journal-check text-warning me-2"></i>Ghi nhận Audit Log &amp; địa chỉ IP đăng nhập</div>
-                <div><i class="bi bi-display text-warning me-2"></i>Phân quyền 2 Role: <code>ADMIN</code> (/manager/*) &amp; <code>STAFF</code> (/employee/*)</div>
+                <div><i class="bi bi-display text-warning me-2"></i>Điều hướng theo đúng vai trò vận hành</div>
             </div>
         </div>
         <div class="pt-4 mt-4 border-top border-white border-opacity-10 small opacity-75">
-            Quay lại xem thực đơn?
-            <a href="${ctx}/trang-chu" class="link-warning fw-semibold text-decoration-none">Về Trang chủ &rarr;</a>
+            Khám phá thực đơn đồ uống?
+            <a href="${ctx}/san-pham" class="link-warning fw-semibold text-decoration-none">Xem Trang Sản phẩm &rarr;</a>
         </div>
     </div>
 
     <div class="col-lg-7 p-4 p-md-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="fw-bold text-espresso mb-0">Đăng nhập Nhân viên</h4>
+            <h4 class="fw-bold text-espresso mb-0 font-display">Đăng nhập Nhân viên</h4>
             <a href="${ctx}/trang-chu" class="btn btn-sm btn-outline-secondary rounded-pill">
                 <i class="bi bi-house-door"></i> Trang chủ
             </a>
         </div>
 
+        <c:if test="${param.msg eq 'reset_ok'}">
+            <div class="alert alert-success py-2 small d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.</span>
+            </div>
+        </c:if>
         <c:if test="${not empty message}">
             <div class="alert alert-danger py-2 small d-flex align-items-center gap-2">
                 <i class="bi bi-exclamation-triangle-fill"></i>
@@ -92,12 +106,12 @@
             </div>
         </c:if>
 
-        <form action="${ctx}/dang-nhap" method="post" autocomplete="off">
+        <form action="${ctx}/dang-nhap" method="post">
             <div class="mb-3">
                 <label class="form-label fw-semibold small text-espresso">Email hoặc Tên đăng nhập</label>
                 <div class="input-group">
                     <span class="input-group-text bg-cream"><i class="bi bi-envelope text-coffee"></i></span>
-                    <input type="text" id="staffEmailInput" class="form-control" name="email" required
+                    <input type="text" id="staffEmailInput" class="form-control" name="email" autocomplete="username" required
                            placeholder="an.nguyen@polycoffee.vn" value="<c:out value='${param.email}'/>">
                 </div>
             </div>
@@ -106,12 +120,18 @@
                 <label class="form-label fw-semibold small text-espresso">Mật khẩu</label>
                 <div class="input-group">
                     <span class="input-group-text bg-cream"><i class="bi bi-lock text-coffee"></i></span>
-                    <input type="password" id="staffPassInput" class="form-control" name="password" required
+                    <input type="password" id="staffPassInput" class="form-control" name="password" autocomplete="current-password" required
                            placeholder="Nhập mật khẩu nhân viên...">
-                    <button class="btn btn-outline-secondary" type="button" onclick="toggleStaffPw()">
+                    <button class="btn btn-outline-secondary" type="button" aria-label="Hiện hoặc ẩn mật khẩu" onclick="toggleStaffPw()">
                         <i class="bi bi-eye" id="staffPwEye"></i>
                     </button>
                 </div>
+            </div>
+
+            <div class="d-flex justify-content-end mb-3">
+                <a href="${ctx}/quen-mat-khau" class="small text-caramel fw-semibold text-decoration-none">
+                    <i class="bi bi-question-circle me-1"></i>Quên mật khẩu / Cấp lại mật khẩu?
+                </a>
             </div>
 
             <button type="submit" class="btn btn-coffee w-100 py-2 fw-bold">
@@ -124,15 +144,15 @@
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-sm btn-light border role-pill"
                         onclick="fillRole('an.nguyen@polycoffee.vn', '123456')">
-                    <span class="badge text-bg-danger me-1">ADMIN</span> Quản lý An
+                    <span class="badge bg-dark text-warning me-1">ADMIN</span> Quản lý An
                 </button>
                 <button type="button" class="btn btn-sm btn-light border role-pill"
                         onclick="fillRole('binh.tran@polycoffee.vn', '123456')">
-                    <span class="badge text-bg-primary me-1">STAFF</span> Nhân viên Bình
+                    <span class="badge bg-caramel-soft text-caramel border me-1">STAFF</span> Nhân viên Bình
                 </button>
                 <button type="button" class="btn btn-sm btn-light border role-pill"
                         onclick="fillRole('cuong.le@polycoffee.vn', '123456')">
-                    <span class="badge text-bg-primary me-1">STAFF</span> Nhân viên Cường
+                    <span class="badge bg-caramel-soft text-espresso border me-1">STAFF</span> Nhân viên Cường
                 </button>
             </div>
         </div>
