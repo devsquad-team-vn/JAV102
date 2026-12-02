@@ -29,7 +29,7 @@
         <input type="hidden" name="existingImage" value="<c:out value='${drink.hinhAnh}'/>">
 
         <div class="row g-3">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label class="form-label fw-semibold">Mã sản phẩm <span class="badge bg-light text-muted border fw-normal">Tự sinh</span></label>
                 <input type="text" class="form-control" name="maSanPham"
                        placeholder="Tự sinh tự động khi lưu (VD: SP0001)"
@@ -47,7 +47,12 @@
                 </select>
                 <c:if test="${not empty errorCategory}"><div class="text-danger small mt-1"><c:out value="${errorCategory}"/></div></c:if>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Thứ tự hiển thị</label>
+                <input type="number" min="0" class="form-control" name="thuTuHienThi"
+                       value="${empty drink or empty drink.thuTuHienThi ? 1 : drink.thuTuHienThi}">
+            </div>
+            <div class="col-md-3">
                 <label class="form-label fw-semibold">Trạng thái</label>
                 <select class="form-select" name="trangThai">
                     <option value="AVAILABLE" ${empty drink.trangThai or drink.trangThai eq 'AVAILABLE' ? 'selected' : ''}>AVAILABLE (Đang bán)</option>
@@ -71,10 +76,10 @@
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Hình ảnh đồ uống</label>
                 <div class="d-flex align-items-center gap-2">
-                    <c:set var="previewSrc" value="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('/') ? pageContext.request.contextPath.concat(drink.hinhAnh) : (not empty drink.hinhAnh ? drink.hinhAnh : pageContext.request.contextPath.concat('/assets/img/drink-default.jpg'))}"/>
+                    <c:set var="previewSrc" value="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('/') ? pageContext.request.contextPath.concat(drink.hinhAnh) : (not empty drink.hinhAnh ? drink.hinhAnh : pageContext.request.contextPath.concat('/assets/img/no-image.svg'))}"/>
                     <img id="drinkPreviewImg" src="${previewSrc}" alt="Preview" width="64" height="64"
                          class="rounded object-fit-cover border flex-shrink-0"
-                         onerror="this.src='${pageContext.request.contextPath}/assets/img/drink-default.jpg'">
+                         onerror="this.src='${pageContext.request.contextPath}/assets/img/no-image.svg'">
                     <div class="flex-grow-1">
                         <input type="file" class="form-control" name="image" accept="image/*" onchange="previewDrinkImg(this)">
                         <c:if test="${not empty drink.hinhAnh}">

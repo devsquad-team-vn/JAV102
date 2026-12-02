@@ -191,16 +191,28 @@ textarea:focus-visible,
 }
 
 /* 1-Tap Drink Option Pill Chips & Equal-Height Topping Cards */
+.pos-customize-dialog {
+    max-width: 680px;
+}
+#custSizeGroup .btn,
+#webSizeGroup .btn {
+    min-height: 44px;
+    padding: 0.5rem 1.15rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+}
 .option-pill-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
 }
 .option-pill-group .btn {
     border-radius: 999px;
-    min-height: 34px;
-    padding: 0.28rem 0.78rem;
-    font-size: 0.8rem;
+    min-height: 42px;
+    padding: 0.48rem 1.05rem;
+    font-size: 0.9rem;
     font-weight: 600;
     border-color: #D2E0D9;
     color: var(--pc-espresso);
@@ -215,17 +227,22 @@ textarea:focus-visible,
 
 .topping-tile {
     height: 100%;
-    border-radius: 13px;
+    min-height: 52px;
+    border-radius: 14px;
     border: 1.5px solid var(--pc-border-strong);
     background: #F7FAF8;
-    padding: 9px 11px;
+    padding: 12px 14px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    font-size: 0.82rem;
+    gap: 10px;
+    font-size: 0.9rem;
     transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.topping-tile .form-check-input {
+    width: 1.15rem;
+    height: 1.15rem;
 }
 .topping-tile:hover {
     border-color: var(--pc-teal);
@@ -363,6 +380,14 @@ textarea:focus-visible,
     border-radius: 24px;
     border: 1px solid var(--pc-border);
     box-shadow: var(--pc-shadow-lg);
+    background-color: #FFFFFF !important;
+    opacity: 1 !important;
+}
+.modal-body {
+    background-color: #FFFFFF;
+}
+.modal-backdrop.show {
+    opacity: 0.55 !important;
 }
 
 .text-coffee { color: var(--pc-roast) !important; }
@@ -446,8 +471,9 @@ textarea:focus-visible,
 
 .pc-toast-container {
     position: fixed;
-    top: 76px;
-    right: 20px;
+    bottom: 18px;
+    right: 18px;
+    top: auto;
     z-index: 1090;
     display: flex;
     flex-direction: column;
@@ -511,6 +537,9 @@ select.form-select {
     -webkit-appearance: none !important;
     -moz-appearance: none !important;
     appearance: none !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.75rem center !important;
+    background-size: 16px 12px !important;
     height: 40px;
     padding: 0.4rem 2.25rem 0.4rem 0.85rem;
     line-height: 1.4;
@@ -708,4 +737,60 @@ select.form-select-sm {
         justify-content: flex-end;
         width: 100%;
     }
+}
+
+/* PolyCoffee Botanical Emerald Pill Pagination */
+.pagination {
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.pagination .page-item .page-link {
+    border-radius: 999px !important;
+    margin-left: 0 !important;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--pc-espresso);
+    background-color: #FFFFFF;
+    border: 1px solid var(--pc-border-strong);
+    box-shadow: var(--pc-shadow-sm);
+    transition: transform 0.15s var(--pc-ease), background-color 0.15s var(--pc-ease), border-color 0.15s var(--pc-ease), color 0.15s var(--pc-ease), box-shadow 0.15s var(--pc-ease);
+}
+.pagination .page-item:not(.active):not(.disabled) .page-link:hover {
+    background-color: var(--pc-mint-soft);
+    border-color: var(--pc-teal);
+    color: var(--pc-espresso);
+    transform: translateY(-1px);
+    box-shadow: var(--pc-shadow-md);
+}
+.pagination .page-item.active .page-link {
+    background: linear-gradient(135deg, var(--pc-espresso) 0%, var(--pc-roast) 100%);
+    border-color: var(--pc-espresso);
+    color: #FFFFFF;
+    box-shadow: 0 6px 16px rgba(9, 38, 32, 0.22);
+}
+.pagination .page-item.disabled .page-link {
+    background-color: var(--pc-surface-subtle);
+    border-color: var(--pc-border);
+    color: var(--pc-muted);
+    opacity: 0.55;
+    box-shadow: none;
+    pointer-events: none;
+}
+.pagination.pagination-sm {
+    gap: 6px;
+}
+.pagination.pagination-sm .page-item .page-link {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 11px;
+    font-size: 0.82rem;
 }

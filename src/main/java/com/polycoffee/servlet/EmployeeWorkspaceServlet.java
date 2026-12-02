@@ -16,12 +16,7 @@ import java.io.IOException;
  *
  * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
-@WebServlet({
-        "/employee/workspace",
-        "/employee/pos",
-        "/employee/pos/online-orders",
-        "/employee/my-bills"
-})
+@WebServlet("/employee/workspace")
 public class EmployeeWorkspaceServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 

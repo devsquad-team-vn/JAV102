@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Tiện ích sinh mã định danh tuần tự chuẩn cho toàn bộ hệ thống PolyCoffee (JAV102).
@@ -25,6 +26,7 @@ public final class CodeGeneratorUtil {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    private static final AtomicInteger PAY_SEQ = new AtomicInteger(0);
 
     private CodeGeneratorUtil() {
     }
@@ -79,7 +81,8 @@ public final class CodeGeneratorUtil {
     }
 
     public static synchronized String nextPendingPaymentRef() {
-        return "PAY" + LocalDateTime.now().format(TS_FMT);
+        int seq = Math.floorMod(PAY_SEQ.incrementAndGet(), 10000);
+        return "PAY" + LocalDateTime.now().format(TS_FMT) + "-" + String.format("%04d", seq);
     }
 
     /**

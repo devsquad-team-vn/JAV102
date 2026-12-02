@@ -238,11 +238,27 @@
             const el = document.createElement('div');
             el.className = 'toast show align-items-center text-bg-' + tone + ' border-0 shadow';
             el.setAttribute('role', 'alert');
-            el.innerHTML =
-                '<div class="d-flex">' +
-                '  <div class="toast-body"><strong>' + title + '</strong><div class="small">' + message + '</div></div>' +
-                '  <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>' +
-                '</div>';
+
+            const row = document.createElement('div');
+            row.className = 'd-flex';
+            const body = document.createElement('div');
+            body.className = 'toast-body';
+            const titleEl = document.createElement('strong');
+            titleEl.textContent = title || '';
+            const msgEl = document.createElement('div');
+            msgEl.className = 'small';
+            msgEl.textContent = message || '';
+            body.appendChild(titleEl);
+            body.appendChild(msgEl);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'btn-close btn-close-white me-2 m-auto';
+            closeBtn.setAttribute('data-bs-dismiss', 'toast');
+
+            row.appendChild(body);
+            row.appendChild(closeBtn);
+            el.appendChild(row);
             stack.appendChild(el);
             setTimeout(function () {
                 if (el.parentNode) el.parentNode.removeChild(el);

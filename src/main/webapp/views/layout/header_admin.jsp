@@ -6,14 +6,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23092620'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle'%3E☕%3C/text%3E%3C/svg%3E">
     <title>PolyCoffee Backoffice — Hệ thống Quản trị</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css?v=202608" rel="stylesheet">
-    <link href="${ctx}/assets/css/admin.css?v=202608" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202612" rel="stylesheet">
+    <link href="${ctx}/assets/css/admin.css?v=202612" rel="stylesheet">
 </head>
 <body class="admin-body">
 <div class="admin-wrapper">
@@ -36,8 +37,8 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                <a href="${ctx}/san-pham" class="btn btn-caramel btn-sm rounded-pill px-3 text-nowrap d-inline-flex align-items-center gap-1">
-                    <i class="bi bi-cup-hot"></i><span>Trang Sản phẩm</span>
+                <a href="${ctx}/employee/pos" class="btn btn-caramel btn-sm rounded-pill px-3 text-nowrap d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-calculator"></i><span>POS</span>
                 </a>
                 <c:if test="${not empty sessionScope.user}">
                     <div class="d-none d-md-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-mint-soft border border-success-subtle">

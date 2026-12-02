@@ -108,7 +108,15 @@ body.admin-body {
 
 /* Desktop Slim V22 Icon Rail Mode */
 @media (min-width: 992px) {
+    .admin-sidebar {
+        flex: 0 0 246px;
+        width: 246px;
+        min-width: 246px;
+        position: relative;
+        z-index: 20;
+    }
     .admin-sidebar.rail-collapsed {
+        flex: 0 0 74px;
         width: 74px;
         min-width: 74px;
     }
@@ -178,11 +186,13 @@ body.admin-body {
 }
 
 .admin-main {
-    flex: 1;
+    flex: 1 1 0%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     min-width: 0;
+    position: relative;
+    z-index: 1;
 }
 
 .admin-topbar {

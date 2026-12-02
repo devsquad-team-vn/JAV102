@@ -7,19 +7,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PolyCoffee — Cà Phê Rang Xay &amp; Thực Đơn</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23092620'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle'%3E☕%3C/text%3E%3C/svg%3E">
+    <title>PolyCoffee — Cà Phê Rang Xay &amp; Click-and-Collect</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css?v=202608" rel="stylesheet">
-    <link href="${ctx}/assets/css/portal.css?v=202608" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202610" rel="stylesheet">
+    <link href="${ctx}/assets/css/portal.css?v=202610" rel="stylesheet">
 </head>
 <body class="portal-body">
 <div class="portal-promo-bar text-center">
     <i class="bi bi-stars promo-highlight me-1"></i>
-    POLYCOFFEE LAB 5 — <span class="promo-highlight">CÀ PHÊ RANG MỘC</span> • MỞ CỬA HÀNG NGÀY 07:00 – 22:00
+    TÍCH <span class="promo-highlight">1 ĐIỂM</span> CHO MỖI 10.000Đ — ĐỔI VOUCHER &amp; NÂNG HẠNG THÀNH VIÊN TỰ ĐỘNG
 </div>
 
 <nav class="navbar navbar-expand-lg portal-navbar sticky-top">
@@ -32,31 +33,59 @@
             <span>PolyCoffee</span>
         </a>
         <div class="d-flex align-items-center gap-2 order-lg-2 ms-auto">
+            <a href="${ctx}/khach-hang/gio-hang" class="portal-cart-btn text-decoration-none" title="Giỏ hàng Click &amp; Collect" aria-label="Giỏ hàng">
+                <i class="bi bi-bag-heart fs-5"></i>
+                <span class="portal-cart-badge">${not empty sessionScope.cartTotalItems ? sessionScope.cartTotalItems : 0}</span>
+            </a>
+
+            <c:if test="${not empty sessionScope.customer}">
+                <div class="dropdown">
+                    <button class="btn btn-sm bg-mint-soft border border-success-subtle text-espresso fw-semibold rounded-pill px-2.5 dropdown-toggle text-nowrap"
+                            type="button" id="customerAccountDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle text-espresso me-1"></i>
+                        <span class="d-none d-sm-inline"><c:out value="${sessionScope.customer.hoTen}"/></span>
+                        <span class="badge bg-espresso ms-1 pc-num">${sessionScope.customer.diemKhaDung} điểm</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2 py-2" aria-labelledby="customerAccountDropdown" style="min-width:210px;">
+                        <li class="px-3 py-1 border-bottom mb-1">
+                            <div class="small text-muted">Thành viên PolyCoffee</div>
+                            <div class="fw-bold small text-espresso text-truncate"><c:out value="${sessionScope.customer.hoTen}"/></div>
+                        </li>
+                        <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/khach-hang/ho-so"><i class="bi bi-person-vcard me-2 text-caramel"></i>Hồ sơ &amp; Hạng</a></li>
+                        <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/khach-hang/don-hang"><i class="bi bi-clock-history me-2 text-coffee"></i>Đơn mua &amp; Trạng thái</a></li>
+                        <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/khach-hang/vi-voucher"><i class="bi bi-wallet2 me-2 text-success"></i>Ví Voucher cá nhân</a></li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li><a class="dropdown-item py-2 small fw-bold text-danger" href="${ctx}/khach-hang/dang-xuat"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</a></li>
+                    </ul>
+                </div>
+            </c:if>
+
+            <c:if test="${empty sessionScope.customer}">
+                <a href="${ctx}/khach-hang/dang-nhap" class="btn btn-sm btn-outline-coffee rounded-pill px-3 text-nowrap d-none d-md-inline-flex align-items-center">
+                    <i class="bi bi-person me-1"></i>Đăng nhập
+                </a>
+                <a href="${ctx}/khach-hang/kich-hoat-tai-khoan" class="btn btn-sm btn-caramel rounded-pill px-3 text-nowrap d-none d-xl-inline-flex align-items-center">
+                    <i class="bi bi-key me-1"></i>Kích hoạt PIN
+                </a>
+            </c:if>
+
             <c:choose>
                 <c:when test="${not empty sessionScope.user}">
                     <div class="dropdown">
                         <button class="btn btn-sm btn-coffee rounded-pill px-3 dropdown-toggle text-nowrap" type="button" data-bs-toggle="dropdown">
-                            <i class="bi bi-grid-1x2-fill me-1"></i>
-                            <span class="d-none d-sm-inline"><c:out value="${sessionScope.user.hoTen}"/></span>
-                            <span class="badge bg-caramel ms-1">${sessionScope.user.vaiTro}</span>
+                            <i class="bi bi-grid-1x2-fill me-1"></i>Nội bộ
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2 py-2" style="min-width:220px;">
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2 py-2">
+                            <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/employee/pos"><i class="bi bi-calculator me-2 text-caramel"></i>Màn hình POS</a></li>
                             <c:if test="${sessionScope.user.vaiTro eq 'ADMIN'}">
-                                <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/manager/drinks"><i class="bi bi-cup-hot me-2 text-caramel"></i>Quản lý Sản phẩm</a></li>
-                                <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/manager/staff"><i class="bi bi-people me-2 text-espresso"></i>Quản lý Nhân viên</a></li>
-                                <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/manager/categories"><i class="bi bi-tags me-2 text-espresso"></i>Quản lý Danh mục</a></li>
-                                <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/manager/customers"><i class="bi bi-person-hearts me-2 text-espresso"></i>Khách hàng &amp; Hạng</a></li>
-                                <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/manager/vouchers"><i class="bi bi-ticket-perforated me-2 text-espresso"></i>Mã Khuyến mãi</a></li>
-                                <li><hr class="dropdown-divider my-1"></li>
+                                <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/manager/statistics"><i class="bi bi-speedometer2 me-2 text-coffee"></i>Quản trị Backoffice</a></li>
                             </c:if>
-                            <li><a class="dropdown-item py-2 small fw-semibold" href="${ctx}/employee/shift"><i class="bi bi-clock-history me-2 text-caramel"></i>Đóng / Mở Ca làm</a></li>
-                            <li><a class="dropdown-item py-2 small fw-bold text-danger" href="${ctx}/dang-xuat"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</a></li>
                         </ul>
                     </div>
                 </c:when>
                 <c:otherwise>
-                    <a href="${ctx}/dang-nhap" class="btn btn-sm btn-coffee rounded-pill px-3 text-nowrap d-inline-flex align-items-center">
-                        <i class="bi bi-shield-lock me-1"></i>Đăng nhập Nội bộ
+                    <a href="${ctx}/dang-nhap" class="btn btn-sm btn-light border rounded-pill text-muted px-2.5" title="Cổng đăng nhập nhân viên" aria-label="Cổng đăng nhập nhân viên">
+                        <i class="bi bi-shield-lock"></i>
                     </a>
                 </c:otherwise>
             </c:choose>
@@ -73,17 +102,23 @@
                        href="${ctx}/trang-chu"><i class="bi bi-house-door me-1"></i>Trang chủ</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link portal-nav-link ${navPath.contains('/san-pham') or navPath.contains('/menu') or navPath.contains('/views/product/') ? 'active' : ''}"
-                       href="${ctx}/san-pham"><i class="bi bi-cup-hot me-1"></i>Sản phẩm</a>
+                    <a class="nav-link portal-nav-link ${navPath.contains('/khach-hang/menu') or navPath.contains('/order-online') or navPath.contains('/san-pham') or navPath.contains('/product-detail') ? 'active' : ''}"
+                       href="${ctx}/khach-hang/menu"><i class="bi bi-cup-hot me-1"></i>Thực đơn</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link portal-nav-link"
-                       href="${ctx}/san-pham?filter=hot"><i class="bi bi-fire me-1"></i>Bán chạy</a>
+                    <a class="nav-link portal-nav-link ${navPath.contains('/vi-voucher') or navPath.contains('/wallet') ? 'active' : ''}"
+                       href="${ctx}/khach-hang/vi-voucher"><i class="bi bi-ticket-perforated me-1"></i>Ví Voucher</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link portal-nav-link"
-                       href="${ctx}/san-pham?filter=new"><i class="bi bi-stars me-1"></i>Món mới</a>
+                    <a class="nav-link portal-nav-link ${navPath.contains('/don-hang') or navPath.contains('/order-status') ? 'active' : ''}"
+                       href="${ctx}/khach-hang/don-hang"><i class="bi bi-box-seam me-1"></i>Đơn hàng</a>
                 </li>
+                <c:if test="${empty sessionScope.customer}">
+                    <li class="nav-item d-lg-none mt-2 pt-2 border-top d-flex gap-2">
+                        <a href="${ctx}/khach-hang/dang-nhap" class="btn btn-sm btn-outline-coffee rounded-pill flex-fill">Đăng nhập</a>
+                        <a href="${ctx}/khach-hang/kich-hoat-tai-khoan" class="btn btn-sm btn-caramel rounded-pill flex-fill">Kích hoạt PIN</a>
+                    </li>
+                </c:if>
             </ul>
         </div>
     </div>

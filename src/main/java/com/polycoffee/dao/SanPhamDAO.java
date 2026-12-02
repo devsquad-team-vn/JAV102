@@ -27,8 +27,8 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
     public int create(SanPham entity) {
         String sql = "INSERT INTO dbo.SAN_PHAM " +
                      "(ma_san_pham, id_danh_muc, ten_san_pham, hinh_anh, mo_ta, " +
-                     "cho_phep_duong_da, cho_phep_topping, la_mon_ban_chay, la_mon_moi, trang_thai, ngay_tao) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                     "cho_phep_duong_da, cho_phep_topping, la_mon_ban_chay, la_mon_moi, thu_tu_hien_thi, trang_thai, ngay_tao) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try {
             return JdbcUtil.executeUpdate(sql,
                     entity.getMaSanPham(),
@@ -40,6 +40,7 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
                     entity.getChoPhepTopping() != null ? entity.getChoPhepTopping() : Boolean.TRUE,
                     entity.getLaMonBanChay() != null ? entity.getLaMonBanChay() : Boolean.FALSE,
                     entity.getLaMonMoi() != null ? entity.getLaMonMoi() : Boolean.FALSE,
+                    entity.getThuTuHienThi() != null ? Math.max(0, entity.getThuTuHienThi()) : 0,
                     entity.getTrangThai() != null ? entity.getTrangThai() : "AVAILABLE",
                     toTimestamp(entity.getNgayTao()));
         } catch (SQLException e) {
@@ -51,7 +52,7 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
     public int update(SanPham entity) {
         String sql = "UPDATE dbo.SAN_PHAM " +
                      "SET ma_san_pham = ?, id_danh_muc = ?, ten_san_pham = ?, hinh_anh = ?, mo_ta = ?, " +
-                     "cho_phep_duong_da = ?, cho_phep_topping = ?, la_mon_ban_chay = ?, la_mon_moi = ?, trang_thai = ? " +
+                     "cho_phep_duong_da = ?, cho_phep_topping = ?, la_mon_ban_chay = ?, la_mon_moi = ?, thu_tu_hien_thi = ?, trang_thai = ? " +
                      "WHERE id_san_pham = ?";
         try {
             return JdbcUtil.executeUpdate(sql,
@@ -64,6 +65,7 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
                     entity.getChoPhepTopping(),
                     entity.getLaMonBanChay(),
                     entity.getLaMonMoi(),
+                    entity.getThuTuHienThi() != null ? Math.max(0, entity.getThuTuHienThi()) : 0,
                     entity.getTrangThai(),
                     entity.getIdSanPham());
         } catch (SQLException e) {
@@ -83,7 +85,7 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
 
     @Override
     public List<SanPham> findAll() {
-        String sql = "SELECT * FROM dbo.SAN_PHAM ORDER BY id_san_pham ASC";
+        String sql = "SELECT * FROM dbo.SAN_PHAM ORDER BY thu_tu_hien_thi ASC, id_san_pham ASC";
         return findBySql(sql);
     }
 
@@ -112,6 +114,7 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
                 sp.setChoPhepTopping(rs.getBoolean("cho_phep_topping"));
                 sp.setLaMonBanChay(rs.getBoolean("la_mon_ban_chay"));
                 sp.setLaMonMoi(rs.getBoolean("la_mon_moi"));
+                sp.setThuTuHienThi(rs.getInt("thu_tu_hien_thi"));
                 sp.setTrangThai(rs.getString("trang_thai"));
                 sp.setNgayTao(rs.getTimestamp("ngay_tao"));
                 list.add(sp);
@@ -129,7 +132,7 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
     }
 
     public List<SanPham> findByDanhMuc(Integer idDanhMuc) {
-        String sql = "SELECT * FROM dbo.SAN_PHAM WHERE id_danh_muc = ? ORDER BY id_san_pham ASC";
+        String sql = "SELECT * FROM dbo.SAN_PHAM WHERE id_danh_muc = ? ORDER BY thu_tu_hien_thi ASC, id_san_pham ASC";
         return findBySql(sql, idDanhMuc);
     }
 
@@ -159,7 +162,7 @@ public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
         List<Object> params = new ArrayList<>();
         appendSearchFilter(sql, params, keyword, idDanhMuc, trangThai);
         int offset = Math.max(0, (page - 1) * pageSize);
-        sql.append(" ORDER BY id_san_pham ASC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+        sql.append(" ORDER BY thu_tu_hien_thi ASC, id_san_pham ASC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
         params.add(offset);
         params.add(pageSize);
         return findBySql(sql.toString(), params.toArray());

@@ -80,6 +80,7 @@
                 <th>Tên đồ uống</th>
                 <th>Loại</th>
                 <th>Giá mặc định</th>
+                <th class="text-center">Thứ tự</th>
                 <th>Trạng thái</th>
                 <th class="text-end">Hành động</th>
             </tr>
@@ -92,10 +93,10 @@
                         <c:choose>
                             <c:when test="${not empty item.hinhAnh and item.hinhAnh.startsWith('/')}">
                                 <img src="${pageContext.request.contextPath}${item.hinhAnh}" alt="<c:out value='${item.tenSanPham}'/>" width="46" height="46"
-                                     class="rounded-3 object-fit-cover border" onerror="this.src='${pageContext.request.contextPath}/assets/img/drink-default.jpg'">
+                                     class="rounded-3 object-fit-cover border" onerror="this.src='${pageContext.request.contextPath}/assets/img/no-image.svg'">
                             </c:when>
                             <c:otherwise>
-                                <img src="${pageContext.request.contextPath}/assets/img/drink-default.jpg" alt="Drink" width="46" height="46"
+                                <img src="${pageContext.request.contextPath}/assets/img/no-image.svg" alt="Drink" width="46" height="46"
                                      class="rounded-3 object-fit-cover border">
                             </c:otherwise>
                         </c:choose>
@@ -112,6 +113,7 @@
                     <td class="fw-bold text-espresso pc-num text-nowrap" data-col-role="meta">
                         <fmt:formatNumber value="${priceMap[item.idSanPham]}" type="number" groupingUsed="true"/>đ
                     </td>
+                    <td class="text-center pc-num">${item.thuTuHienThi}</td>
                     <td>
                         <span class="badge ${item.trangThai eq 'AVAILABLE' ? 'bg-success' : (item.trangThai eq 'OUT_OF_STOCK' ? 'bg-warning' : 'bg-secondary')}">
                             <c:choose>
@@ -140,7 +142,7 @@
             </c:forEach>
             <c:if test="${empty drinks}">
                 <tr>
-                    <td colspan="8" class="text-center text-muted py-4">Không tìm thấy đồ uống nào phù hợp.</td>
+                    <td colspan="9" class="text-center text-muted py-4">Không tìm thấy đồ uống nào phù hợp.</td>
                 </tr>
             </c:if>
             </tbody>

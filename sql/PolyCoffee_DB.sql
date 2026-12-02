@@ -40,12 +40,13 @@ DROP TABLE IF EXISTS dbo.DANH_MUC;
 GO
 
 -- =============================================================================
--- 1. BẢNG DANH_MUC (6 cột)
+-- 1. BẢNG DANH_MUC (7 cột)
 -- =============================================================================
 CREATE TABLE dbo.DANH_MUC (
     id_danh_muc      INT IDENTITY(1,1) NOT NULL,
     ma_danh_muc      VARCHAR(15)       NOT NULL,
     ten_danh_muc     NVARCHAR(100)     NOT NULL,
+    hinh_anh         VARCHAR(255)      NOT NULL CONSTRAINT DF_DM_HinhAnh DEFAULT ('/assets/img/no-image.svg'),
     mo_ta            NVARCHAR(300)     NULL,
     thu_tu_hien_thi  INT               NOT NULL CONSTRAINT DF_DM_ThuTu DEFAULT (0),
     trang_thai       VARCHAR(20)       NOT NULL CONSTRAINT DF_DM_TrangThai DEFAULT ('ACTIVE'),
@@ -58,7 +59,7 @@ CREATE TABLE dbo.DANH_MUC (
 GO
 
 -- =============================================================================
--- 2. BẢNG SAN_PHAM (12 cột)
+-- 2. BẢNG SAN_PHAM (13 cột)
 -- =============================================================================
 CREATE TABLE dbo.SAN_PHAM (
     id_san_pham       INT IDENTITY(1,1) NOT NULL,
@@ -71,12 +72,14 @@ CREATE TABLE dbo.SAN_PHAM (
     cho_phep_topping  BIT               NOT NULL CONSTRAINT DF_SP_Topping DEFAULT (1),
     la_mon_ban_chay   BIT               NOT NULL CONSTRAINT DF_SP_BanChay DEFAULT (0),
     la_mon_moi        BIT               NOT NULL CONSTRAINT DF_SP_MonMoi DEFAULT (0),
+    thu_tu_hien_thi   INT               NOT NULL CONSTRAINT DF_SP_ThuTu DEFAULT (0),
     trang_thai        VARCHAR(20)       NOT NULL CONSTRAINT DF_SP_TrangThai DEFAULT ('AVAILABLE'),
     ngay_tao          DATETIME2         NOT NULL CONSTRAINT DF_SP_NgayTao DEFAULT (SYSDATETIME()),
     CONSTRAINT PK_SAN_PHAM PRIMARY KEY (id_san_pham),
     CONSTRAINT UK_SAN_PHAM_Ma UNIQUE (ma_san_pham),
     CONSTRAINT UK_SAN_PHAM_Ten UNIQUE (ten_san_pham),
     CONSTRAINT FK_SAN_PHAM_DANH_MUC FOREIGN KEY (id_danh_muc) REFERENCES dbo.DANH_MUC(id_danh_muc),
+    CONSTRAINT CK_SAN_PHAM_ThuTu CHECK (thu_tu_hien_thi >= 0),
     CONSTRAINT CK_SAN_PHAM_TrangThai CHECK (trang_thai IN ('AVAILABLE', 'OUT_OF_STOCK', 'DISCONTINUED'))
 );
 GO
@@ -99,19 +102,21 @@ CREATE TABLE dbo.KICH_CO_SAN_PHAM (
 GO
 
 -- =============================================================================
--- 4. BẢNG TOPPING (6 cột)
+-- 4. BẢNG TOPPING (7 cột)
 -- =============================================================================
 CREATE TABLE dbo.TOPPING (
-    id_topping   INT IDENTITY(1,1) NOT NULL,
-    ma_topping   VARCHAR(15)       NOT NULL,
-    ten_topping  NVARCHAR(100)     NOT NULL,
-    gia_topping  BIGINT            NOT NULL,
-    hinh_anh     VARCHAR(255)      NULL,
-    trang_thai   VARCHAR(20)       NOT NULL CONSTRAINT DF_TP_TrangThai DEFAULT ('AVAILABLE'),
+    id_topping      INT IDENTITY(1,1) NOT NULL,
+    ma_topping      VARCHAR(15)       NOT NULL,
+    ten_topping     NVARCHAR(100)     NOT NULL,
+    gia_topping     BIGINT            NOT NULL,
+    hinh_anh        VARCHAR(255)      NULL,
+    thu_tu_hien_thi INT               NOT NULL CONSTRAINT DF_TP_ThuTu DEFAULT (0),
+    trang_thai      VARCHAR(20)       NOT NULL CONSTRAINT DF_TP_TrangThai DEFAULT ('AVAILABLE'),
     CONSTRAINT PK_TOPPING PRIMARY KEY (id_topping),
     CONSTRAINT UK_TOPPING_Ma UNIQUE (ma_topping),
     CONSTRAINT UK_TOPPING_Ten UNIQUE (ten_topping),
     CONSTRAINT CK_TOPPING_Gia CHECK (gia_topping >= 0),
+    CONSTRAINT CK_TOPPING_ThuTu CHECK (thu_tu_hien_thi >= 0),
     CONSTRAINT CK_TOPPING_TrangThai CHECK (trang_thai IN ('AVAILABLE', 'OUT_OF_STOCK', 'INACTIVE'))
 );
 GO
@@ -197,7 +202,7 @@ CREATE TABLE dbo.KHACH_HANG (
 GO
 
 -- =============================================================================
--- 8. BẢNG KHUYEN_MAI (17 cột)
+-- 8. BẢNG KHUYEN_MAI (18 cột)
 -- =============================================================================
 CREATE TABLE dbo.KHUYEN_MAI (
     id_khuyen_mai      INT IDENTITY(1,1) NOT NULL,
@@ -216,6 +221,7 @@ CREATE TABLE dbo.KHUYEN_MAI (
     gioi_han_moi_khach INT               NOT NULL CONSTRAINT DF_KM_GioiHan DEFAULT (1),
     ngay_bat_dau       DATETIME2         NOT NULL,
     ngay_ket_thuc      DATETIME2         NOT NULL,
+    thu_tu_hien_thi    INT               NOT NULL CONSTRAINT DF_KM_ThuTu DEFAULT (0),
     trang_thai         VARCHAR(20)       NOT NULL CONSTRAINT DF_KM_TrangThai DEFAULT ('ACTIVE'),
     CONSTRAINT PK_KHUYEN_MAI PRIMARY KEY (id_khuyen_mai),
     CONSTRAINT UK_KHUYEN_MAI_Code UNIQUE (ma_code_km),
@@ -225,6 +231,7 @@ CREATE TABLE dbo.KHUYEN_MAI (
     CONSTRAINT CK_KHUYEN_MAI_GiaTri CHECK (gia_tri_giam >= 0 AND don_toi_thieu >= 0 AND diem_can_doi >= 0),
     CONSTRAINT CK_KHUYEN_MAI_Luot CHECK (tong_luot_phat_hanh >= 0 AND so_luot_da_dung >= 0 AND gioi_han_moi_khach >= 1),
     CONSTRAINT CK_KHUYEN_MAI_Ngay CHECK (ngay_ket_thuc >= ngay_bat_dau),
+    CONSTRAINT CK_KHUYEN_MAI_ThuTu CHECK (thu_tu_hien_thi >= 0),
     CONSTRAINT CK_KHUYEN_MAI_TrangThai CHECK (trang_thai IN ('ACTIVE', 'INACTIVE', 'EXPIRED'))
 );
 GO
@@ -288,7 +295,7 @@ CREATE TABLE dbo.DON_HANG (
     CONSTRAINT FK_DON_HANG_KHUYEN_MAI FOREIGN KEY (id_khuyen_mai) REFERENCES dbo.KHUYEN_MAI(id_khuyen_mai),
     CONSTRAINT CK_DON_HANG_KenhBan CHECK (kenh_ban IN ('POS', 'WEB')),
     CONSTRAINT CK_DON_HANG_PhucVu CHECK (hinh_thuc_phuc_vu IN ('DINE_IN', 'TAKE_AWAY', 'PICKUP_AT_COUNTER')),
-    CONSTRAINT CK_DON_HANG_PhuongThucTT CHECK (phuong_thuc_tt IN ('CASH', 'QR_TRANSFER', 'E_WALLET')),
+    CONSTRAINT CK_DON_HANG_PhuongThucTT CHECK (phuong_thuc_tt IN ('CASH', 'QR_TRANSFER')),
     CONSTRAINT CK_DON_HANG_TrangThaiTT CHECK (trang_thai_tt IN ('UNPAID', 'PAID', 'REFUNDED')),
     CONSTRAINT CK_DON_HANG_TrangThaiDon CHECK (trang_thai_don IN ('PENDING_CONFIRM', 'PREPARING', 'READY', 'COMPLETED', 'CANCELLED')),
     CONSTRAINT CK_DON_HANG_Tien CHECK (tong_tien_mon >= 0 AND tien_giam_voucher >= 0 AND tien_giam_diem >= 0 AND tong_thanh_toan >= 0),
@@ -385,11 +392,13 @@ BEGIN
       AND trang_thai_tt = 'PAID'
       AND CAST(ngay_tao AS DATE) BETWEEN @tu_ngay AND @den_ngay
     GROUP BY CAST(ngay_tao AS DATE)
-    ORDER BY ngay DESC;
+    ORDER BY ngay ASC;
 END
 GO
 
 CREATE PROCEDURE dbo.sp_top_5_best_selling_drinks
+    @tu_ngay  DATE = NULL,
+    @den_ngay DATE = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -397,13 +406,15 @@ BEGIN
         sp.id_san_pham,
         sp.ma_san_pham,
         sp.ten_san_pham,
-        SUM(ct.so_luong) AS tong_ly_ban_ra,
-        SUM(ct.so_luong * ct.don_gia_chot + ct.tong_tien_topping) AS doanh_so_mon
+        ISNULL(SUM(ct.so_luong), 0) AS tong_ly_ban_ra,
+        ISNULL(SUM(CAST(ct.so_luong AS BIGINT) * (ct.don_gia_chot + ISNULL(ct.tong_tien_topping, 0))), 0) AS doanh_so_mon
     FROM dbo.CHI_TIET_DON_HANG ct
     INNER JOIN dbo.DON_HANG dh ON dh.id_don_hang = ct.id_don_hang
     INNER JOIN dbo.KICH_CO_SAN_PHAM kc ON kc.id_kich_co_sp = ct.id_kich_co_sp
     INNER JOIN dbo.SAN_PHAM sp ON sp.id_san_pham = kc.id_san_pham
     WHERE dh.trang_thai_don = 'COMPLETED'
+      AND (@tu_ngay IS NULL OR CAST(dh.ngay_tao AS DATE) >= @tu_ngay)
+      AND (@den_ngay IS NULL OR CAST(dh.ngay_tao AS DATE) <= @den_ngay)
     GROUP BY sp.id_san_pham, sp.ma_san_pham, sp.ten_san_pham
     ORDER BY tong_ly_ban_ra DESC;
 END
@@ -414,23 +425,23 @@ GO
 -- =============================================================================
 
 -- 1. DANH_MUC
-INSERT INTO dbo.DANH_MUC (ma_danh_muc, ten_danh_muc, mo_ta, thu_tu_hien_thi, trang_thai)
+INSERT INTO dbo.DANH_MUC (ma_danh_muc, ten_danh_muc, hinh_anh, mo_ta, thu_tu_hien_thi, trang_thai)
 VALUES
-('DM01', N'Cà phê Việt Nam', N'Cà phê phin truyền thống đậm đà hương vị Việt', 1, 'ACTIVE'),
-('DM02', N'Trà trái cây & Trà sữa', N'Các dòng trà tươi thanh mát và trà sữa trân châu', 2, 'ACTIVE'),
-('DM03', N'Đá xay & Matcha', N'Thức uống đá xay mát lạnh và Matcha Nhật Bản', 3, 'ACTIVE'),
-('DM04', N'Bánh ngọt ăn kèm', N'Bánh mì que, Tiramisu, Croissant nướng mới mỗi ngày', 4, 'ACTIVE');
+('DM0001', N'Cà phê Việt Nam', '/assets/img/ca-phe-sua-da.jpg', N'Cà phê phin truyền thống đậm đà hương vị Việt', 1, 'ACTIVE'),
+('DM0002', N'Trà trái cây & Trà sữa', '/assets/img/tra-dao-cam-sa.jpg', N'Các dòng trà tươi thanh mát và trà sữa trân châu', 2, 'ACTIVE'),
+('DM0003', N'Đá xay & Matcha', '/assets/img/matcha-da-xay.jpg', N'Thức uống đá xay mát lạnh và Matcha Nhật Bản', 3, 'ACTIVE'),
+('DM0004', N'Bánh ngọt ăn kèm', '/assets/img/croissant.jpg', N'Bánh mì que, Tiramisu, Croissant nướng mới mỗi ngày', 4, 'ACTIVE');
 GO
 
 -- 2. SAN_PHAM
-INSERT INTO dbo.SAN_PHAM (ma_san_pham, id_danh_muc, ten_san_pham, hinh_anh, mo_ta, cho_phep_duong_da, cho_phep_topping, la_mon_ban_chay, la_mon_moi, trang_thai)
+INSERT INTO dbo.SAN_PHAM (ma_san_pham, id_danh_muc, ten_san_pham, hinh_anh, mo_ta, cho_phep_duong_da, cho_phep_topping, la_mon_ban_chay, la_mon_moi, thu_tu_hien_thi, trang_thai)
 VALUES
-('SP001', 1, N'Cà phê sữa đá', '/assets/img/ca-phe-sua-da.jpg', N'Cà phê Robusta rang mộc kết hợp sữa đặc truyền thống', 1, 1, 1, 0, 'AVAILABLE'),
-('SP002', 1, N'Bạc xỉu đá', '/assets/img/bac-xiu.jpg', N'Sữa tươi béo ngậy hòa quyện cùng cà phê phin dịu nhẹ', 1, 1, 1, 0, 'AVAILABLE'),
-('SP003', 2, N'Trà đào cam sả', '/assets/img/tra-dao-cam-sa.jpg', N'Trà đen ủ lạnh cùng đào miếng giòn và hương sả cam tươi', 1, 1, 1, 0, 'AVAILABLE'),
-('SP004', 2, N'Trà sữa Oolong nướng', '/assets/img/tra-sua-oolong.jpg', N'Trà Oolong rang thơm đậm kết hợp kem sữa mịn màng', 1, 1, 0, 1, 'AVAILABLE'),
-('SP005', 3, N'Matcha Latte đá xay', '/assets/img/matcha-da-xay.jpg', N'Bột Matcha Uji Nhật Bản xay nhuyễn cùng sữa tươi và kem', 0, 1, 0, 1, 'AVAILABLE'),
-('SP006', 4, N'Bánh Croissant bơ tỏi', '/assets/img/croissant.jpg', N'Bánh sừng bò ngàn lớp giòn rụm thơm hương bơ Pháp', 0, 0, 0, 0, 'AVAILABLE');
+('SP0001', 1, N'Cà phê sữa đá', '/assets/img/ca-phe-sua-da.jpg', N'Cà phê Robusta rang mộc kết hợp sữa đặc truyền thống', 1, 1, 1, 0, 1, 'AVAILABLE'),
+('SP0002', 1, N'Bạc xỉu đá', '/assets/img/bac-xiu.jpg', N'Sữa tươi béo ngậy hòa quyện cùng cà phê phin dịu nhẹ', 1, 1, 1, 0, 2, 'AVAILABLE'),
+('SP0003', 2, N'Trà đào cam sả', '/assets/img/tra-dao-cam-sa.jpg', N'Trà đen ủ lạnh cùng đào miếng giòn và hương sả cam tươi', 1, 1, 1, 0, 3, 'AVAILABLE'),
+('SP0004', 2, N'Trà sữa Oolong nướng', '/assets/img/tra-sua-oolong.jpg', N'Trà Oolong rang thơm đậm kết hợp kem sữa mịn màng', 1, 1, 0, 1, 4, 'AVAILABLE'),
+('SP0005', 3, N'Matcha Latte đá xay', '/assets/img/matcha-da-xay.jpg', N'Bột Matcha Uji Nhật Bản xay nhuyễn cùng sữa tươi và kem', 0, 1, 0, 1, 5, 'AVAILABLE'),
+('SP0006', 4, N'Bánh Croissant bơ tỏi', '/assets/img/croissant.jpg', N'Bánh sừng bò ngàn lớp giòn rụm thơm hương bơ Pháp', 0, 0, 0, 0, 6, 'AVAILABLE');
 GO
 
 -- 3. KICH_CO_SAN_PHAM
@@ -450,35 +461,35 @@ VALUES
 GO
 
 -- 4. TOPPING
-INSERT INTO dbo.TOPPING (ma_topping, ten_topping, gia_topping, hinh_anh, trang_thai)
+INSERT INTO dbo.TOPPING (ma_topping, ten_topping, gia_topping, hinh_anh, thu_tu_hien_thi, trang_thai)
 VALUES
-('TP01', N'Trân châu trắng', 10000, '/assets/img/tp-tran-chau-trang.jpg', 'AVAILABLE'),
-('TP02', N'Kem phô mai (Macchiato)', 12000, '/assets/img/tp-kem-pho-mai.jpg', 'AVAILABLE'),
-('TP03', N'Thạch đào giòn', 10000, '/assets/img/tp-thach-dao.jpg', 'AVAILABLE'),
-('TP04', N'Shot Espresso thêm', 15000, '/assets/img/tp-espresso.jpg', 'AVAILABLE');
+('TP0001', N'Trân châu trắng', 10000, '/assets/img/tp-tran-chau-trang.jpg', 1, 'AVAILABLE'),
+('TP0002', N'Kem phô mai (Macchiato)', 12000, '/assets/img/tp-kem-pho-mai.jpg', 2, 'AVAILABLE'),
+('TP0003', N'Thạch đào giòn', 10000, '/assets/img/tp-thach-dao.jpg', 3, 'AVAILABLE'),
+('TP0004', N'Shot Espresso thêm', 15000, '/assets/img/tp-espresso.jpg', 4, 'AVAILABLE');
 GO
 
 -- 5. NHAN_VIEN
 INSERT INTO dbo.NHAN_VIEN (ma_nhan_vien, ten_dang_nhap, email, mat_khau_bam, ho_ten, so_dien_thoai, dia_chi, anh_dai_dien, vai_tro, so_lan_sai_mk, dang_hoat_dong)
 VALUES
-('NV001', 'admin_an', 'an.nguyen@polycoffee.vn', '$2a$10$PolyCoffeeHashAdmin001', N'Nguyễn Văn An', '0901112233', N'120 Nguyễn Văn Linh, Q.7, TP.HCM', '/assets/avatar/nv001.jpg', 'ADMIN', 0, 1),
-('NV002', 'staff_binh', 'binh.tran@polycoffee.vn', '$2a$10$PolyCoffeeHashStaff002', N'Trần Thị Bình', '0902223344', N'45 Lê Lợi, Q.1, TP.HCM', '/assets/avatar/nv002.jpg', 'STAFF', 0, 1),
-('NV003', 'staff_cuong', 'cuong.le@polycoffee.vn', '$2a$10$PolyCoffeeHashStaff003', N'Lê Minh Cường', '0903334455', N'88 Tô Ký, Q.12, TP.HCM', '/assets/avatar/nv003.jpg', 'STAFF', 0, 1);
+('NV0001', 'admin_an', 'an.nguyen@polycoffee.vn', '$2a$10$PolyCoffeeHashAdmin001', N'Nguyễn Văn An', '0901112233', N'120 Nguyễn Văn Linh, Q.7, TP.HCM', '/assets/avatar/nv001.jpg', 'ADMIN', 0, 1),
+('NV0002', 'staff_binh', 'binh.tran@polycoffee.vn', '$2a$10$PolyCoffeeHashStaff002', N'Trần Thị Bình', '0902223344', N'45 Lê Lợi, Q.1, TP.HCM', '/assets/avatar/nv002.jpg', 'STAFF', 0, 1),
+('NV0003', 'staff_cuong', 'cuong.le@polycoffee.vn', '$2a$10$PolyCoffeeHashStaff003', N'Lê Minh Cường', '0903334455', N'88 Tô Ký, Q.12, TP.HCM', '/assets/avatar/nv003.jpg', 'STAFF', 0, 1);
 GO
 
 -- 6. PHIEN_CA_LAM_VIEC
 INSERT INTO dbo.PHIEN_CA_LAM_VIEC (ma_ca_lam, id_nhan_vien, thoi_gian_mo_ca, thoi_gian_ket_ca, tien_dau_ca, tong_tien_mat_ht, tong_tien_qr_ht, tien_mat_thuc_te, ghi_chu_chenh_lech, trang_thai)
 VALUES
-('CA20261112_S', 2, '2026-11-12 07:00:00', '2026-11-12 15:00:00', 1000000, 1450000, 820000, 1450000, N'Khớp sổ quỹ ca sáng', 'CLOSED'),
-('CA20261113_S', 2, SYSDATETIME(), NULL, 1000000, 109800, 90000, NULL, NULL, 'OPEN');
+('CA20261112-01', 2, '2026-11-12 07:00:00', '2026-11-12 15:00:00', 1000000, 1450000, 820000, 1450000, N'Khớp sổ quỹ ca sáng', 'CLOSED'),
+('CA20261113-01', 2, SYSDATETIME(), NULL, 1000000, 109800, 90000, NULL, NULL, 'OPEN');
 GO
 
 -- 7. KHACH_HANG
 INSERT INTO dbo.KHACH_HANG (ma_khach_hang, so_dien_thoai, ho_ten, email, mat_khau_bam, ngay_sinh, anh_dai_dien, diem_kha_dung, tong_diem_tich_luy, hang_thanh_vien, ma_pin_kich_hoat, da_kich_hoat, dang_hoat_dong)
 VALUES
-('KH001', '0912345678', N'Phạm Hoàng Minh', 'minh.pham@gmail.com', '$2a$10$PolyCoffeeCustomer001', '2001-05-14', '/assets/avatar/kh001.jpg', 120, 450, N'Vàng', NULL, 1, 1),
-('KH002', '0987654321', N'Lê Ngọc Thảo', 'thao.le@gmail.com', '$2a$10$PolyCoffeeCustomer002', '2003-09-20', '/assets/avatar/kh002.jpg', 45, 110, N'Bạc', NULL, 1, 1),
-('KH003', '0933445566', N'Võ Quốc Huy', NULL, NULL, NULL, NULL, 15, 15, N'Đồng', '482910', 0, 1);
+('KH0001', '0912345678', N'Phạm Hoàng Minh', 'minh.pham@gmail.com', '$2a$10$PolyCoffeeCustomer001', '2001-05-14', '/assets/avatar/kh001.jpg', 120, 450, N'Vàng', NULL, 1, 1),
+('KH0002', '0987654321', N'Lê Ngọc Thảo', 'thao.le@gmail.com', '$2a$10$PolyCoffeeCustomer002', '2003-09-20', '/assets/avatar/kh002.jpg', 45, 110, N'Bạc', NULL, 1, 1),
+('KH0003', '0933445566', N'Võ Quốc Huy', NULL, NULL, NULL, NULL, 15, 15, N'Đồng', '482910', 0, 1);
 GO
 
 -- 8. KHUYEN_MAI
@@ -500,8 +511,8 @@ GO
 -- 10. DON_HANG
 INSERT INTO dbo.DON_HANG (ma_don_hang, id_khach_hang, id_nhan_vien, id_ca_lam, id_khuyen_mai, kenh_ban, hinh_thuc_phuc_vu, so_ban_the_rung, gio_hen_lay, ma_nhan_do, tong_tien_mon, tien_giam_voucher, diem_su_dung, tien_giam_diem, tong_thanh_toan, diem_cong_them, phuong_thuc_tt, tien_khach_dua, tien_thoi_lai, trang_thai_tt, trang_thai_don, so_sao_danh_gia, noi_dung_danh_gia)
 VALUES
-('ORD-20261113-0001', 1, 2, 2, 1, 'POS', 'DINE_IN', N'Bàn 05', NULL, 'PC-001', 122000, 12200, 0, 0, 109800, 10, 'CASH', 110000, 200, 'PAID', 'COMPLETED', 5, N'Cà phê đậm đà, phục vụ nhanh'),
-('ORD-20261113-0002', 2, 2, 2, NULL, 'WEB', 'PICKUP_AT_COUNTER', NULL, DATEADD(MINUTE, 20, SYSDATETIME()), 'PC-002', 90000, 0, 0, 0, 90000, 9, 'QR_TRANSFER', NULL, NULL, 'PAID', 'PREPARING', NULL, NULL);
+('DH20261113-0001', 1, 2, 2, 1, 'POS', 'DINE_IN', N'Bàn 05', NULL, 'PC-001', 122000, 12200, 0, 0, 109800, 10, 'CASH', 110000, 200, 'PAID', 'COMPLETED', 5, N'Cà phê đậm đà, phục vụ nhanh'),
+('DH20261113-0002', 2, 2, 2, NULL, 'WEB', 'PICKUP_AT_COUNTER', NULL, DATEADD(MINUTE, 20, SYSDATETIME()), 'PC-002', 90000, 0, 0, 0, 90000, 9, 'QR_TRANSFER', NULL, NULL, 'PAID', 'PREPARING', NULL, NULL);
 GO
 
 -- 11. CHI_TIET_DON_HANG
@@ -521,8 +532,8 @@ GO
 -- 13. NHAT_KY_HE_THONG
 INSERT INTO dbo.NHAT_KY_HE_THONG (id_nhan_vien, loai_hanh_dong, bang_tac_dong, ma_ban_ghi, du_lieu_cu, du_lieu_moi, dia_chi_ip)
 VALUES
-(1, 'CREATE_PRODUCT', 'SAN_PHAM', 'SP001', NULL, N'{"ten_san_pham":"Cà phê sữa đá","trang_thai":"AVAILABLE"}', '127.0.0.1'),
-(2, 'OPEN_SHIFT', 'PHIEN_CA_LAM_VIEC', 'CA20261113_S', NULL, N'{"tien_dau_ca":1000000,"trang_thai":"OPEN"}', '192.168.1.15');
+(1, 'CREATE_PRODUCT', 'SAN_PHAM', 'SP0001', NULL, N'{"ten_san_pham":"Cà phê sữa đá","trang_thai":"AVAILABLE"}', '127.0.0.1'),
+(2, 'OPEN_SHIFT', 'PHIEN_CA_LAM_VIEC', 'CA20261113-01', NULL, N'{"tien_dau_ca":1000000,"trang_thai":"OPEN"}', '192.168.1.15');
 GO
 
 -- Kiểm tra nhanh số lượng bản ghi đã khởi tạo

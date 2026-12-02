@@ -54,8 +54,12 @@ public class DrinkServlet extends HttpServlet {
 
         if (uri.contains("/add") || uri.contains("/edit")) {
             int id = ParamUtil.getInt(req, "id");
-            if (id > 0) {
-                SanPham drink = sanPhamDAO.findById(id);
+            if (uri.contains("/edit")) {
+                SanPham drink = id > 0 ? sanPhamDAO.findById(id) : null;
+                if (drink == null) {
+                    resp.sendRedirect(req.getContextPath() + "/manager/drinks?msg=notfound");
+                    return;
+                }
                 req.setAttribute("drink", drink);
                 populateSizeAttributes(req, id);
             }
@@ -130,19 +134,32 @@ public class DrinkServlet extends HttpServlet {
         boolean topping = ParamUtil.getBoolean(req, "choPhepTopping");
         boolean banChay = ParamUtil.getBoolean(req, "laMonBanChay");
         boolean monMoi = ParamUtil.getBoolean(req, "laMonMoi");
+        int thuTu = ParamUtil.getInt(req, "thuTuHienThi");
         String trangThai = ParamUtil.getString(req, "trangThai");
+        String rawS = ParamUtil.getString(req, "giaSizeS");
+        String rawL = ParamUtil.getString(req, "giaSizeL");
 
         boolean hasError = false;
         if (categoryId <= 0) {
-            req.setAttribute("errorCategory", "Vui long chon danh muc!");
+            req.setAttribute("errorCategory", "Vui lòng chọn danh mục!");
             hasError = true;
         }
         if (ten == null || ten.isBlank()) {
-            req.setAttribute("errorName", "Ten do uong khong duoc de trong!");
+            req.setAttribute("errorName", "Tên đồ uống không được để trống!");
             hasError = true;
         }
         if (price <= 0) {
-            req.setAttribute("errorPrice", "Gia ban phai lon hon 0!");
+            req.setAttribute("errorPrice", "Giá bán mặc định phải lớn hơn 0!");
+            hasError = true;
+        }
+        if ((rawS != null && !rawS.isBlank() && ParamUtil.getLong(req, "giaSizeS") < 0L)
+                || (rawL != null && !rawL.isBlank() && ParamUtil.getLong(req, "giaSizeL") < 0L)) {
+            req.setAttribute("error", "Giá các kích cỡ (Size S / Size L) không được âm!");
+            req.setAttribute("errorPrice", "Giá kích cỡ không được âm!");
+            hasError = true;
+        }
+        if (thuTu < 0) {
+            req.setAttribute("error", "Thứ tự hiển thị phải lớn hơn hoặc bằng 0!");
             hasError = true;
         }
 
@@ -155,7 +172,7 @@ public class DrinkServlet extends HttpServlet {
             }
         }
         if (imagePath == null || imagePath.isBlank()) {
-            imagePath = "/assets/img/drink-default.jpg";
+            imagePath = "/assets/img/no-image.svg";
         }
         if (ma == null || ma.isBlank()) {
             ma = CodeGeneratorUtil.nextProductCode();
@@ -175,6 +192,7 @@ public class DrinkServlet extends HttpServlet {
                 .choPhepTopping(topping)
                 .laMonBanChay(banChay)
                 .laMonMoi(monMoi)
+                .thuTuHienThi(thuTu)
                 .trangThai(trangThai)
                 .ngayTao(new Date())
                 .build();
@@ -195,7 +213,14 @@ public class DrinkServlet extends HttpServlet {
             return;
         }
         if (sanPhamDAO.findByMaSanPham(sp.getMaSanPham()) != null) {
-            req.setAttribute("error", "Ma san pham '" + sp.getMaSanPham() + "' da ton tai!");
+            req.setAttribute("error", "Mã sản phẩm '" + sp.getMaSanPham() + "' đã tồn tại!");
+            req.setAttribute("categories", danhMucDAO.findAll());
+            req.setAttribute("drink", sp);
+            req.getRequestDispatcher("/views/drink/drink-form.jsp").forward(req, resp);
+            return;
+        }
+        if (!sanPhamDAO.findBySql("SELECT * FROM dbo.SAN_PHAM WHERE LOWER(ten_san_pham) = LOWER(?)", sp.getTenSanPham().trim()).isEmpty()) {
+            req.setAttribute("error", "Tên đồ uống '" + sp.getTenSanPham().trim() + "' đã tồn tại!");
             req.setAttribute("categories", danhMucDAO.findAll());
             req.setAttribute("drink", sp);
             req.getRequestDispatcher("/views/drink/drink-form.jsp").forward(req, resp);
@@ -214,7 +239,7 @@ public class DrinkServlet extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/manager/drinks?msg=error");
             }
         } catch (Exception e) {
-            req.setAttribute("error", "Loi them do uong: " + e.getMessage());
+            req.setAttribute("error", "Không thể thêm đồ uống (mã hoặc tên đồ uống đã tồn tại)!");
             req.setAttribute("categories", danhMucDAO.findAll());
             req.setAttribute("drink", sp);
             req.getRequestDispatcher("/views/drink/drink-form.jsp").forward(req, resp);
@@ -224,6 +249,17 @@ public class DrinkServlet extends HttpServlet {
     private void edit(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         SanPham sp = getDrinkFromRequestAndValidate(req, resp, true);
         if (sp == null) {
+            return;
+        }
+        int editId = sp.getIdSanPham() != null ? sp.getIdSanPham() : 0;
+        if (editId > 0 && !sanPhamDAO.findBySql(
+                "SELECT * FROM dbo.SAN_PHAM WHERE LOWER(ten_san_pham) = LOWER(?) AND id_san_pham <> ?",
+                sp.getTenSanPham().trim(), editId).isEmpty()) {
+            req.setAttribute("error", "Tên đồ uống '" + sp.getTenSanPham().trim() + "' đã tồn tại!");
+            req.setAttribute("categories", danhMucDAO.findAll());
+            req.setAttribute("drink", sp);
+            populateSizeAttributes(req, editId);
+            req.getRequestDispatcher("/views/drink/drink-form.jsp").forward(req, resp);
             return;
         }
         try {
@@ -242,10 +278,10 @@ public class DrinkServlet extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/manager/drinks?msg=error");
             }
         } catch (Exception e) {
-            req.setAttribute("error", "Loi cap nhat do uong: " + e.getMessage());
+            req.setAttribute("error", "Không thể cập nhật đồ uống (tên đồ uống có thể đã bị trùng)!");
             req.setAttribute("categories", danhMucDAO.findAll());
             req.setAttribute("drink", sp);
-            populateSizeAttributes(req, sp.getIdSanPham() != null ? sp.getIdSanPham() : 0);
+            populateSizeAttributes(req, editId);
             req.getRequestDispatcher("/views/drink/drink-form.jsp").forward(req, resp);
         }
     }

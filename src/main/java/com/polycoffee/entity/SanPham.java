@@ -27,8 +27,24 @@ public class SanPham {
     private Boolean choPhepTopping;
     private Boolean laMonBanChay;
     private Boolean laMonMoi;
+    private Integer thuTuHienThi;
     private String trangThai;
     private Date ngayTao;
+
+    public SanPham(Integer idSanPham, String maSanPham, Integer idDanhMuc, String tenSanPham,
+                   String hinhAnh, String moTa, Boolean choPhepDuongDa, Boolean choPhepTopping,
+                   Boolean laMonBanChay, Boolean laMonMoi, String trangThai, Date ngayTao) {
+        this(idSanPham, maSanPham, idDanhMuc, tenSanPham, hinhAnh, moTa,
+                choPhepDuongDa, choPhepTopping, laMonBanChay, laMonMoi, 0, trangThai, ngayTao);
+    }
+
+    public Integer getThuTuHienThi() {
+        return thuTuHienThi;
+    }
+
+    public void setThuTuHienThi(Integer thuTuHienThi) {
+        this.thuTuHienThi = thuTuHienThi;
+    }
 
 
 
