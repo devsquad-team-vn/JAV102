@@ -14,18 +14,21 @@ import java.util.List;
  * DAO thao tac CRUD voi bang DANH_MUC trong CSDL polycoffee.
  * Cai dat theo chuan Bai 3 - Lab 3 JAV102.
  *
- * @author Kiệt (Nhóm PolyCoffee - JAV102)
+ * @author Quang (Nhóm PolyCoffee - JAV102)
  */
 public class DanhMucDAO implements CrudDAO<DanhMuc, Integer> {
 
     @Override
     public int create(DanhMuc entity) {
-        String sql = "INSERT INTO dbo.DANH_MUC (ma_danh_muc, ten_danh_muc, mo_ta, thu_tu_hien_thi, trang_thai) " +
-                     "VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO dbo.DANH_MUC (ma_danh_muc, ten_danh_muc, hinh_anh, mo_ta, thu_tu_hien_thi, trang_thai) " +
+                     "VALUES (?, ?, ?, ?, ?, ?)";
+        String img = (entity.getHinhAnh() != null && !entity.getHinhAnh().isBlank())
+                ? entity.getHinhAnh().trim() : "/assets/img/no-image.svg";
         try {
             return JdbcUtil.executeUpdate(sql,
                     entity.getMaDanhMuc(),
                     entity.getTenDanhMuc(),
+                    img,
                     entity.getMoTa(),
                     entity.getThuTuHienThi() != null ? entity.getThuTuHienThi() : 0,
                     entity.getTrangThai() != null ? entity.getTrangThai() : "ACTIVE");
@@ -37,12 +40,15 @@ public class DanhMucDAO implements CrudDAO<DanhMuc, Integer> {
     @Override
     public int update(DanhMuc entity) {
         String sql = "UPDATE dbo.DANH_MUC " +
-                     "SET ma_danh_muc = ?, ten_danh_muc = ?, mo_ta = ?, thu_tu_hien_thi = ?, trang_thai = ? " +
+                     "SET ma_danh_muc = ?, ten_danh_muc = ?, hinh_anh = ?, mo_ta = ?, thu_tu_hien_thi = ?, trang_thai = ? " +
                      "WHERE id_danh_muc = ?";
+        String img = (entity.getHinhAnh() != null && !entity.getHinhAnh().isBlank())
+                ? entity.getHinhAnh().trim() : "/assets/img/no-image.svg";
         try {
             return JdbcUtil.executeUpdate(sql,
                     entity.getMaDanhMuc(),
                     entity.getTenDanhMuc(),
+                    img,
                     entity.getMoTa(),
                     entity.getThuTuHienThi(),
                     entity.getTrangThai(),
@@ -86,6 +92,7 @@ public class DanhMucDAO implements CrudDAO<DanhMuc, Integer> {
                 dm.setIdDanhMuc(rs.getInt("id_danh_muc"));
                 dm.setMaDanhMuc(rs.getString("ma_danh_muc"));
                 dm.setTenDanhMuc(rs.getNString("ten_danh_muc"));
+                dm.setHinhAnh(rs.getString("hinh_anh"));
                 dm.setMoTa(rs.getNString("mo_ta"));
                 dm.setThuTuHienThi(rs.getInt("thu_tu_hien_thi"));
                 dm.setTrangThai(rs.getString("trang_thai"));

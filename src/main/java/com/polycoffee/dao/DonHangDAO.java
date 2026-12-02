@@ -194,4 +194,315 @@ public class DonHangDAO implements CrudDAO<DonHang, Long> {
         String sql = "SELECT * FROM dbo.DON_HANG WHERE trang_thai_don = ? ORDER BY ngay_tao ASC";
         return findBySql(sql, trangThaiDon);
     }
+
+    // ==================== LAB 6: POS, HOA DON & PHAN TRANG ====================
+
+    public static final String STATUS_PENDING = "PENDING_CONFIRM";
+    public static final String STATUS_WAITING = "PREPARING";
+    public static final String STATUS_READY = "READY";
+    public static final String STATUS_FINISH = "COMPLETED";
+    public static final String STATUS_CANCEL = "CANCELLED";
+
+    public long createWithBillDetails(DonHang bill, List<com.polycoffee.entity.ChiTietDonHang> billDetails) {
+        String sql = "INSERT INTO dbo.DON_HANG ("
+                + "ma_don_hang, id_khach_hang, id_nhan_vien, id_ca_lam, id_khuyen_mai, "
+                + "kenh_ban, hinh_thuc_phuc_vu, so_ban_the_rung, gio_hen_lay, ma_nhan_do, "
+                + "tong_tien_mon, tien_giam_voucher, diem_su_dung, tien_giam_diem, "
+                + "tong_thanh_toan, diem_cong_them, phuong_thuc_tt, tien_khach_dua, tien_thoi_lai, "
+                + "trang_thai_tt, trang_thai_don, ly_do_huy, ghi_chu_hoan_tien, so_sao_danh_gia, noi_dung_danh_gia, ngay_tao"
+                + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        long generatedId = -1L;
+        try (java.sql.Connection conn = JdbcUtil.getConnection();
+             java.sql.PreparedStatement ps = conn.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(1, bill.getMaDonHang());
+            setNullableInt(ps, 2, bill.getIdKhachHang());
+            setNullableInt(ps, 3, bill.getIdNhanVien());
+            setNullableInt(ps, 4, bill.getIdCaLam());
+            setNullableInt(ps, 5, bill.getIdKhuyenMai());
+            ps.setString(6, bill.getKenhBan() != null ? bill.getKenhBan() : "POS");
+            ps.setString(7, bill.getHinhThucPhucVu() != null ? bill.getHinhThucPhucVu() : "DINE_IN");
+            ps.setNString(8, bill.getSoBanTheRung());
+            if (bill.getGioHenLay() != null) {
+                ps.setTimestamp(9, new java.sql.Timestamp(bill.getGioHenLay().getTime()));
+            } else {
+                ps.setNull(9, java.sql.Types.TIMESTAMP);
+            }
+            ps.setString(10, bill.getMaNhanDo());
+            ps.setLong(11, bill.getTongTienMon() != null ? bill.getTongTienMon() : 0L);
+            ps.setLong(12, bill.getTienGiamVoucher() != null ? bill.getTienGiamVoucher() : 0L);
+            ps.setInt(13, bill.getDiemSuDung() != null ? bill.getDiemSuDung() : 0);
+            ps.setLong(14, bill.getTienGiamDiem() != null ? bill.getTienGiamDiem() : 0L);
+            ps.setLong(15, bill.getTongThanhToan() != null ? bill.getTongThanhToan() : 0L);
+            ps.setInt(16, bill.getDiemCongThem() != null ? bill.getDiemCongThem() : 0);
+            ps.setString(17, bill.getPhuongThucTt() != null ? bill.getPhuongThucTt() : "CASH");
+            ps.setLong(18, bill.getTienKhachDua() != null ? bill.getTienKhachDua() : 0L);
+            ps.setLong(19, bill.getTienThoiLai() != null ? bill.getTienThoiLai() : 0L);
+            ps.setString(20, bill.getTrangThaiTt() != null ? bill.getTrangThaiTt() : "UNPAID");
+            ps.setString(21, bill.getTrangThaiDon() != null ? bill.getTrangThaiDon() : STATUS_WAITING);
+            ps.setNString(22, bill.getLyDoHuy());
+            ps.setNString(23, bill.getGhiChuHoanTien());
+            setNullableInt(ps, 24, bill.getSoSaoDanhGia());
+            ps.setNString(25, bill.getNoiDungDanhGia());
+            java.util.Date created = bill.getNgayTao() != null ? bill.getNgayTao() : new java.util.Date();
+            ps.setTimestamp(26, new java.sql.Timestamp(created.getTime()));
+
+            ps.executeUpdate();
+            try (java.sql.ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    generatedId = rs.getLong(1);
+                }
+            }
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi tao hoa don va sinh ID DON_HANG: " + e.getMessage(), e);
+        }
+
+        if (generatedId > 0 && billDetails != null && !billDetails.isEmpty()) {
+            ChiTietDonHangDAO ctDAO = new ChiTietDonHangDAO();
+            for (com.polycoffee.entity.ChiTietDonHang ct : billDetails) {
+                ct.setIdDonHang(generatedId);
+                ctDAO.create(ct);
+            }
+            updateTotal(generatedId);
+        }
+        return generatedId;
+    }
+
+    public int updateTotal(long billId) {
+        String sumSql = "SELECT ISNULL(SUM(CAST(so_luong AS BIGINT) * (don_gia_chot + ISNULL(tong_tien_topping, 0))), 0) "
+                + "FROM dbo.CHI_TIET_DON_HANG WHERE id_don_hang = ?";
+        long subtotal = 0L;
+        try (java.sql.ResultSet rs = JdbcUtil.executeQuery(sumSql, billId);
+             java.sql.Statement stmt = rs.getStatement();
+             java.sql.Connection conn = stmt.getConnection()) {
+            if (rs.next()) {
+                subtotal = rs.getLong(1);
+            }
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi tinh tong tien don hang: " + e.getMessage(), e);
+        }
+
+        DonHang current = findById(billId);
+        Integer idKm = current != null ? current.getIdKhuyenMai() : null;
+        long voucherDisc = (current != null && current.getTienGiamVoucher() != null) ? current.getTienGiamVoucher() : 0L;
+        if (subtotal <= 0L) {
+            idKm = null;
+            voucherDisc = 0L;
+        } else if (idKm != null) {
+            com.polycoffee.entity.KhuyenMai km = new KhuyenMaiDAO().findById(idKm);
+            if (km == null || (km.getDonToiThieu() != null && subtotal < km.getDonToiThieu())) {
+                idKm = null;
+                voucherDisc = 0L;
+            } else {
+                if ("PERCENT".equals(km.getLoaiGiamGia())) {
+                    voucherDisc = (subtotal * km.getGiaTriGiam()) / 100L;
+                    if (km.getGiamToiDa() != null && km.getGiamToiDa() > 0 && voucherDisc > km.getGiamToiDa()) {
+                        voucherDisc = km.getGiamToiDa();
+                    }
+                } else {
+                    voucherDisc = km.getGiaTriGiam();
+                }
+                voucherDisc = Math.min(subtotal, Math.max(0L, voucherDisc));
+            }
+        } else {
+            voucherDisc = Math.min(subtotal, Math.max(0L, voucherDisc));
+        }
+
+        int reqPts = (current != null && current.getDiemSuDung() != null) ? current.getDiemSuDung() : 0;
+        long afterVoucher = Math.max(0L, subtotal - voucherDisc);
+        int effectivePts = Math.max(0, (int) Math.min(reqPts, afterVoucher / 1000L));
+        long pointDisc = effectivePts * 1000L;
+        long totalPay = Math.max(0L, afterVoucher - pointDisc);
+
+        String updateSql = "UPDATE dbo.DON_HANG "
+                + "SET tong_tien_mon = ?, id_khuyen_mai = ?, tien_giam_voucher = ?, "
+                + "diem_su_dung = ?, tien_giam_diem = ?, tong_thanh_toan = ? "
+                + "WHERE id_don_hang = ?";
+        try (java.sql.Connection conn = JdbcUtil.getConnection();
+             java.sql.PreparedStatement ps = conn.prepareStatement(updateSql)) {
+            ps.setLong(1, subtotal);
+            setNullableInt(ps, 2, idKm);
+            ps.setLong(3, voucherDisc);
+            ps.setInt(4, effectivePts);
+            ps.setLong(5, pointDisc);
+            ps.setLong(6, totalPay);
+            ps.setLong(7, billId);
+            return ps.executeUpdate();
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi cap nhat tong thanh toan DON_HANG: " + e.getMessage(), e);
+        }
+    }
+
+    public int updateStatus(long billId, String status) {
+        String sql = STATUS_FINISH.equals(status)
+                ? "UPDATE dbo.DON_HANG SET trang_thai_don = ?, trang_thai_tt = 'PAID' WHERE id_don_hang = ?"
+                : "UPDATE dbo.DON_HANG SET trang_thai_don = ? WHERE id_don_hang = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, status, billId);
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi cap nhat trang thai DON_HANG: " + e.getMessage(), e);
+        }
+    }
+
+    public void restoreBenefitsOnCancel(long billId) {
+        DonHang bill = findById(billId);
+        if (bill == null || STATUS_CANCEL.equals(bill.getTrangThaiDon())) {
+            return;
+        }
+        KhachHangDAO khDAO = new KhachHangDAO();
+        com.polycoffee.entity.KhachHang kh = bill.getIdKhachHang() != null
+                ? khDAO.findById(bill.getIdKhachHang()) : null;
+
+        if (kh != null) {
+            int usedPts = bill.getDiemSuDung() != null ? bill.getDiemSuDung() : 0;
+            int earnedUndo = ("PAID".equals(bill.getTrangThaiTt()) && bill.getDiemCongThem() != null)
+                    ? bill.getDiemCongThem() : 0;
+            if (usedPts > 0 || earnedUndo > 0) {
+                int curAvail = kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0;
+                int curTotal = kh.getTongDiemTichLuy() != null ? kh.getTongDiemTichLuy() : 0;
+                int nextAvail = Math.max(0, curAvail + usedPts - earnedUndo);
+                int nextTotal = Math.max(0, curTotal - earnedUndo);
+                kh.setDiemKhaDung(nextAvail);
+                kh.setTongDiemTichLuy(nextTotal);
+                kh.setHangThanhVien(nextTotal >= 1000 ? "Kim Cương"
+                        : (nextTotal >= 400 ? "Vàng" : (nextTotal >= 100 ? "Bạc" : "Đồng")));
+                khDAO.update(kh);
+            }
+        }
+
+        if (bill.getIdKhuyenMai() != null) {
+            KhuyenMaiDAO kmDAO = new KhuyenMaiDAO();
+            com.polycoffee.entity.KhuyenMai km = kmDAO.findById(bill.getIdKhuyenMai());
+            if (km != null && km.getSoLuotDaDung() != null && km.getSoLuotDaDung() > 0) {
+                km.setSoLuotDaDung(km.getSoLuotDaDung() - 1);
+                kmDAO.update(km);
+            }
+            if (kh != null) {
+                ViVoucherKhachHangDAO viDAO = new ViVoucherKhachHangDAO();
+                List<com.polycoffee.entity.ViVoucherKhachHang> usedList = viDAO.findBySql(
+                        "SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khach_hang = ? AND id_khuyen_mai = ? AND trang_thai = 'USED'",
+                        kh.getIdKhachHang(), bill.getIdKhuyenMai());
+                if (!usedList.isEmpty()) {
+                    com.polycoffee.entity.ViVoucherKhachHang vv = usedList.get(0);
+                    vv.setTrangThai("UNUSED");
+                    viDAO.update(vv);
+                }
+            }
+        }
+
+        try {
+            JdbcUtil.executeUpdate(
+                    "UPDATE dbo.DON_HANG SET diem_su_dung = 0, diem_cong_them = 0 WHERE id_don_hang = ?",
+                    billId);
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi dat lai diem khi huy DON_HANG: " + e.getMessage(), e);
+        }
+    }
+
+    public int cancelWithReason(long billId, String reason) {
+        return cancelOrRefund(billId, reason, null);
+    }
+
+    public List<DonHang> findByUserId(int idNhanVien) {
+        String sql = "SELECT * FROM dbo.DON_HANG WHERE id_nhan_vien = ? ORDER BY ngay_tao DESC, id_don_hang DESC";
+        return findBySql(sql, idNhanVien);
+    }
+
+    public List<DonHang> findByCustomerId(int idKhachHang) {
+        String sql = "SELECT * FROM dbo.DON_HANG WHERE id_khach_hang = ? ORDER BY ngay_tao DESC, id_don_hang DESC";
+        return findBySql(sql, idKhachHang);
+    }
+
+    public DonHang findByIdAndUserId(long billId, int idNhanVien) {
+        String sql = "SELECT * FROM dbo.DON_HANG WHERE id_don_hang = ? AND id_nhan_vien = ?";
+        List<DonHang> list = findBySql(sql, billId, idNhanVien);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    public List<DonHang> findAllPaginated(String status, int page, int pageSize) {
+        StringBuilder sb = new StringBuilder("SELECT * FROM dbo.DON_HANG WHERE 1=1");
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        if (status != null && !status.isBlank()) {
+            sb.append(" AND trang_thai_don = ?");
+            params.add(status.trim());
+        }
+        sb.append(" ORDER BY ngay_tao DESC, id_don_hang DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+        int offset = Math.max(0, (page - 1) * pageSize);
+        params.add(offset);
+        params.add(pageSize);
+        return findBySql(sb.toString(), params.toArray());
+    }
+
+    public int countAllFiltered(String status) {
+        StringBuilder sb = new StringBuilder("SELECT COUNT(*) FROM dbo.DON_HANG WHERE 1=1");
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        if (status != null && !status.isBlank()) {
+            sb.append(" AND trang_thai_don = ?");
+            params.add(status.trim());
+        }
+        try (java.sql.ResultSet rs = JdbcUtil.executeQuery(sb.toString(), params.toArray());
+             java.sql.Statement stmt = rs.getStatement();
+             java.sql.Connection conn = stmt.getConnection()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi dem hoa don: " + e.getMessage(), e);
+        }
+    }
+
+    private void setNullableInt(java.sql.PreparedStatement ps, int index, Integer value) throws java.sql.SQLException {
+        if (value != null) {
+            ps.setInt(index, value);
+        } else {
+            ps.setNull(index, java.sql.Types.INTEGER);
+        }
+    }
+
+    /**
+     * Huy don va ghi nhan REFUND_PENDING neu da thanh toan (cho Admin xac nhan REFUNDED),
+     * dong thoi hoan tra diem/voucher cho khach hang.
+     */
+    public int cancelOrRefund(long billId, String reason, String refundNote) {
+        DonHang targetBill = findById(billId);
+        restoreBenefitsOnCancel(billId);
+        boolean hasPaidAmount = targetBill != null
+                && targetBill.getTongThanhToan() != null
+                && targetBill.getTongThanhToan() > 0L;
+        String paidNote = !hasPaidAmount
+                ? null
+                : ((refundNote != null && !refundNote.isBlank())
+                    ? refundNote.trim()
+                    : "REFUND_PENDING: Chờ hoàn tiền sau hủy đơn");
+        String unpaidNote = (hasPaidAmount && refundNote != null && !refundNote.isBlank())
+                ? refundNote.trim()
+                : null;
+        String sql = "UPDATE dbo.DON_HANG SET trang_thai_don = ?, ly_do_huy = ?, "
+                + "ghi_chu_hoan_tien = CASE WHEN trang_thai_tt = 'PAID' THEN ? ELSE ? END "
+                + "WHERE id_don_hang = ?";
+        try {
+            return JdbcUtil.executeUpdate(
+                    sql,
+                    STATUS_CANCEL,
+                    reason,
+                    paidNote,
+                    unpaidNote,
+                    billId);
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi huy/hoan tien DON_HANG: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Luu danh gia 1-5 sao cua khach hang sau khi hoan tat don (REQ-19).
+     */
+    public int updateRating(long billId, int stars, String review) {
+        int safeStars = Math.max(1, Math.min(5, stars));
+        String sql = "UPDATE dbo.DON_HANG SET so_sao_danh_gia = ?, noi_dung_danh_gia = ? "
+                + "WHERE id_don_hang = ? AND trang_thai_don = 'COMPLETED'";
+        try {
+            return JdbcUtil.executeUpdate(sql, safeStars, review, billId);
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("Loi luu danh gia DON_HANG: " + e.getMessage(), e);
+        }
+    }
 }

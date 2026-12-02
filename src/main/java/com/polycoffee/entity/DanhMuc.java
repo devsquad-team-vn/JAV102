@@ -18,9 +18,23 @@ public class DanhMuc {
     private Integer idDanhMuc;
     private String maDanhMuc;
     private String tenDanhMuc;
+    private String hinhAnh;
     private String moTa;
     private Integer thuTuHienThi;
     private String trangThai;
+
+    public DanhMuc(Integer idDanhMuc, String maDanhMuc, String tenDanhMuc,
+                   String moTa, Integer thuTuHienThi, String trangThai) {
+        this(idDanhMuc, maDanhMuc, tenDanhMuc, "/assets/img/no-image.svg", moTa, thuTuHienThi, trangThai);
+    }
+
+    public String getHinhAnh() {
+        return hinhAnh;
+    }
+
+    public void setHinhAnh(String hinhAnh) {
+        this.hinhAnh = hinhAnh;
+    }
 
 
 
