@@ -44,9 +44,15 @@ public class StaffServlet extends HttpServlet {
             throws ServletException, IOException {
         String uri = req.getRequestURI();
         if (uri.contains("/add") || uri.contains("/edit")) {
-            int id = ParamUtil.getInt(req, "id");
-            if (id > 0) {
-                req.setAttribute("staff", nhanVienDAO.findById(id));
+            if (uri.contains("/edit")) {
+                int id = ParamUtil.getInt(req, "id");
+                NhanVien nv = id > 0 ? nhanVienDAO.findById(id) : null;
+                if (nv == null) {
+                    req.getSession().setAttribute(FLASH_ERR, "Không tìm thấy nhân viên cần chỉnh sửa!");
+                    resp.sendRedirect(req.getContextPath() + "/manager/staff");
+                    return;
+                }
+                req.setAttribute("staff", nv);
             }
             req.getRequestDispatcher("/views/staff/staff-form.jsp").forward(req, resp);
             return;
@@ -132,6 +138,12 @@ public class StaffServlet extends HttpServlet {
         if (email == null || !email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")) {
             req.setAttribute("emailError", "Email không đúng định dạng!");
             hasError = true;
+        } else {
+            NhanVien dup = nhanVienDAO.findByEmail(email.trim());
+            if (dup != null && (!isEdit || !dup.getIdNhanVien().equals(id))) {
+                req.setAttribute("emailError", "Email này đã được sử dụng bởi nhân viên khác!");
+                hasError = true;
+            }
         }
         if (!isEdit && (password == null || password.length() < 6)) {
             req.setAttribute("passwordError", "Mật khẩu phải có ít nhất 6 ký tự!");

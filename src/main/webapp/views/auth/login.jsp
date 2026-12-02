@@ -7,6 +7,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23092620'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle'%3E☕%3C/text%3E%3C/svg%3E">
     <title>Đăng nhập Nội bộ — PolyCoffee</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,8 +81,8 @@
             </div>
         </div>
         <div class="pt-4 mt-4 border-top border-white border-opacity-10 small opacity-75">
-            Khám phá thực đơn đồ uống?
-            <a href="${ctx}/san-pham" class="link-warning fw-semibold text-decoration-none">Xem Trang Sản phẩm &rarr;</a>
+            Khách hàng đặt món Online?
+            <a href="${ctx}/khach-hang/dang-nhap" class="link-warning fw-semibold text-decoration-none">Đăng nhập tại đây &rarr;</a>
         </div>
     </div>
 

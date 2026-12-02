@@ -158,11 +158,12 @@ public class NhanVienDAO implements CrudDAO<NhanVien, Integer> {
      */
     public int updateUserInfo(NhanVien entity) {
         String sql = "UPDATE dbo.NHAN_VIEN " +
-                "SET ho_ten = ?, so_dien_thoai = ?, dia_chi = ?, vai_tro = ?, dang_hoat_dong = ? " +
+                "SET ho_ten = ?, email = ?, so_dien_thoai = ?, dia_chi = ?, vai_tro = ?, dang_hoat_dong = ? " +
                 "WHERE id_nhan_vien = ?";
         try {
             return JdbcUtil.executeUpdate(sql,
                     entity.getHoTen(),
+                    entity.getEmail(),
                     entity.getSoDienThoai(),
                     entity.getDiaChi(),
                     entity.getVaiTro(),

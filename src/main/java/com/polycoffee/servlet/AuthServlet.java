@@ -4,7 +4,6 @@ import com.polycoffee.dao.NhanVienDAO;
 import com.polycoffee.dao.NhatKyHeThongDAO;
 import com.polycoffee.entity.NhanVien;
 import com.polycoffee.entity.NhatKyHeThong;
-import com.polycoffee.util.AppConfig;
 import com.polycoffee.util.AuthUtil;
 import com.polycoffee.util.MailUtil;
 import com.polycoffee.util.PasswordResetTokenUtil;
@@ -55,13 +54,10 @@ public class AuthServlet extends HttpServlet {
             return;
         }
         if (uri.endsWith("/dat-lai-mat-khau")) {
-            String token = ParamUtil.getString(request, "token");
-            PasswordResetTokenUtil.ResetToken rt = PasswordResetTokenUtil.peekValid(token, "STAFF");
-            if (rt != null) {
-                request.setAttribute("resetToken", token);
-                request.setAttribute("prefillEmail", rt.email());
-            } else {
-                request.setAttribute("error", "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (15 phút)!");
+            String email = ParamUtil.getString(request, "email");
+            if (email != null && !email.isBlank()) {
+                request.setAttribute("otpStep", true);
+                request.setAttribute("prefillEmail", email.trim());
             }
             request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
             return;
@@ -143,6 +139,8 @@ public class AuthServlet extends HttpServlet {
             nhanVienDAO.update(user);
         }
 
+        request.getSession(true);
+        request.changeSessionId();
         AuthUtil.setUser(request, user);
         logAuth(user.getIdNhanVien(), "LOGIN", user.getMaNhanVien(), request.getRemoteAddr());
 
@@ -180,42 +178,56 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
-        String token = PasswordResetTokenUtil.createToken("STAFF", user.getIdNhanVien(), user.getEmail());
-        String resetLink = AppConfig.buildBaseUrl(request) + request.getContextPath() + "/dat-lai-mat-khau?token=" + token;
-        boolean sent = MailUtil.sendPasswordResetLinkEmail(user.getEmail(), user.getHoTen(), resetLink);
+        String otp = PasswordResetTokenUtil.createOtp("STAFF", user.getIdNhanVien(), user.getEmail());
+        boolean sent = MailUtil.sendPasswordResetOtpEmail(user.getEmail(), user.getHoTen(), otp);
         if (sent) {
-            logAuth(user.getIdNhanVien(), "REQUEST_RESET_LINK", user.getMaNhanVien(), request.getRemoteAddr());
-            request.setAttribute("message", "Đã gửi liên kết đặt lại mật khẩu (hiệu lực 15 phút) tới Email " + user.getEmail() + ". Vui lòng kiểm tra hộp thư!");
+            logAuth(user.getIdNhanVien(), "REQUEST_RESET_OTP", user.getMaNhanVien(), request.getRemoteAddr());
+            request.setAttribute("otpStep", true);
+            request.setAttribute("prefillEmail", user.getEmail());
+            request.setAttribute("message", "Đã gửi mã OTP 6 số (hiệu lực 15 phút) tới Email " + user.getEmail() + ". Vui lòng kiểm tra hộp thư và nhập mã xác nhận!");
         } else {
-            request.setAttribute("error", "Không thể gửi Email khôi phục lúc này. Vui lòng kiểm tra cấu hình Gmail SMTP hoặc liên hệ Quản lý!");
+            request.setAttribute("error", "Không thể gửi Email OTP khôi phục lúc này. Vui lòng kiểm tra cấu hình Gmail SMTP hoặc liên hệ Quản lý!");
         }
         request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
     }
 
     private void handleStaffResetPassword(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String token = ParamUtil.getString(request, "token");
+        String email = ParamUtil.getString(request, "email");
+        String otpCode = ParamUtil.getString(request, "otpCode");
         String newPw = ParamUtil.getString(request, "matKhauMoi");
         String confirmPw = ParamUtil.getString(request, "xacNhanMatKhau");
+        String cleanEmail = email != null ? email.trim() : "";
+        String cleanOtp = otpCode != null ? otpCode.trim() : "";
 
-        PasswordResetTokenUtil.ResetToken valid = PasswordResetTokenUtil.peekValid(token, "STAFF");
-        if (valid == null) {
-            request.setAttribute("error", "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn!");
+        if (cleanEmail.isEmpty()) {
+            request.setAttribute("error", "Vui lòng yêu cầu mã OTP trước khi đặt lại mật khẩu!");
             request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
             return;
         }
         if (newPw == null || newPw.length() < 6 || !newPw.equals(confirmPw)) {
-            request.setAttribute("resetToken", token);
-            request.setAttribute("prefillEmail", valid.email());
+            request.setAttribute("otpStep", true);
+            request.setAttribute("prefillEmail", cleanEmail);
+            request.setAttribute("prefillOtp", cleanOtp);
             request.setAttribute("error", "Mật khẩu mới phải từ 6 ký tự và khớp với phần xác nhận!");
             request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
             return;
         }
 
-        PasswordResetTokenUtil.ResetToken consumed = PasswordResetTokenUtil.consumeValid(token, "STAFF");
-        NhanVien user = consumed != null ? nhanVienDAO.findById(consumed.accountId()) : null;
+        PasswordResetTokenUtil.OtpCheckResult otpResult = PasswordResetTokenUtil.consumeOtp("STAFF", cleanEmail, cleanOtp);
+        if (!otpResult.valid()) {
+            if (!otpResult.exhausted()) {
+                request.setAttribute("otpStep", true);
+                request.setAttribute("prefillEmail", cleanEmail);
+            }
+            request.setAttribute("error", otpResult.errorMessage());
+            request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
+            return;
+        }
+
+        NhanVien user = nhanVienDAO.findById(otpResult.token().accountId());
         if (user == null || Boolean.FALSE.equals(user.getDangHoatDong())) {
-            request.setAttribute("error", "Liên kết không hợp lệ hoặc tài khoản nhân viên đã bị khóa!");
+            request.setAttribute("error", "Tài khoản nhân viên không hợp lệ hoặc đã bị khóa!");
             request.getRequestDispatcher("/views/auth/forgot_password.jsp").forward(request, response);
             return;
         }
@@ -227,9 +239,9 @@ public class AuthServlet extends HttpServlet {
 
     private String defaultPathForRole(NhanVien user) {
         if (user != null && "ADMIN".equalsIgnoreCase(user.getVaiTro())) {
-            return "/manager/drinks";
+            return "/manager/statistics";
         }
-        return "/employee/shift";
+        return "/employee/pos";
     }
 
     private void logAuth(Integer idNhanVien, String loaiHanhDong, String maBanGhi, String ip) {

@@ -54,7 +54,7 @@
             </div>
             <h4 class="fw-bold mb-3">Khôi Phục Mật Khẩu Nhân Viên</h4>
             <p class="small opacity-75 mb-4">
-                Xác thực đúng Email / Tên đăng nhập và Số điện thoại nội bộ để nhận liên kết đặt lại mật khẩu dùng một lần (hiệu lực 15 phút) qua Gmail miễn phí.
+                Xác thực đúng Email / Tên đăng nhập và Số điện thoại nội bộ để nhận mã OTP 6 số dùng một lần (hiệu lực 15 phút) qua Gmail miễn phí.
             </p>
             <div class="small d-flex flex-column gap-2 opacity-90">
                 <div><i class="bi bi-shield-check text-warning me-2"></i>Tự động mở khóa nếu bị khóa Brute-Force</div>
@@ -62,15 +62,15 @@
             </div>
         </div>
         <div class="pt-4 mt-4 border-top border-white border-opacity-10 small opacity-75">
-            Khám phá thực đơn đồ uống?
-            <a href="${ctx}/san-pham" class="link-warning fw-semibold text-decoration-none">Xem Trang Sản phẩm &rarr;</a>
+            Bạn là Khách hàng Thành viên?
+            <a href="${ctx}/khach-hang/quen-mat-khau" class="link-warning fw-semibold text-decoration-none">Khôi phục tại đây &rarr;</a>
         </div>
     </div>
 
     <div class="col-lg-7 p-4 p-md-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="fw-bold text-espresso mb-0">
-                ${not empty resetToken ? 'Đặt Lại Mật Khẩu Mới' : 'Quên Mật Khẩu Nội Bộ'}
+                ${otpStep ? 'Nhập Mã OTP &amp; Đổi Mật Khẩu' : 'Quên Mật Khẩu Nội Bộ'}
             </h4>
             <a href="${ctx}/dang-nhap" class="btn btn-sm btn-outline-secondary rounded-pill">
                 &larr; Đăng nhập
@@ -85,12 +85,17 @@
         </c:if>
 
         <c:choose>
-            <c:when test="${not empty resetToken}">
+            <c:when test="${otpStep}">
                 <form action="${ctx}/dat-lai-mat-khau" method="post">
-                    <input type="hidden" name="token" value="<c:out value='${resetToken}'/>">
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Tài khoản Email</label>
-                        <input type="text" class="form-control bg-light" value="<c:out value='${prefillEmail}'/>" readonly>
+                        <label class="form-label small fw-semibold">Tài khoản Email nhận OTP</label>
+                        <input type="email" name="email" class="form-control bg-light" value="<c:out value='${prefillEmail}'/>" readonly required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mã OTP 6 số (kiểm tra trong Gmail)</label>
+                        <input type="text" name="otpCode" class="form-control fw-bold text-center fs-5 tracking-widest"
+                               required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+                               value="<c:out value='${prefillOtp}'/>" placeholder="Nhập 6 chữ số OTP...">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
@@ -103,8 +108,13 @@
                         </div>
                     </div>
                     <button type="submit" class="btn btn-caramel w-100 py-2 fw-bold">
-                        <i class="bi bi-check2-circle me-1"></i> Xác nhận Đổi Mật Khẩu
+                        <i class="bi bi-check2-circle me-1"></i> Xác nhận OTP &amp; Đổi Mật Khẩu
                     </button>
+                    <div class="text-center mt-3 small">
+                        <a href="${ctx}/quen-mat-khau" class="text-decoration-none fw-semibold text-coffee">
+                            <i class="bi bi-arrow-repeat me-1"></i> Gửi lại mã OTP / Đổi tài khoản
+                        </a>
+                    </div>
                 </form>
             </c:when>
             <c:otherwise>
@@ -120,7 +130,7 @@
                                value="<c:out value='${param.soDienThoai}'/>" placeholder="09xxxxxxxx">
                     </div>
                     <button type="submit" class="btn btn-coffee w-100 py-2 fw-bold">
-                        <i class="bi bi-envelope-check me-1"></i> Gửi Liên Kết Đặt Lại Qua Email
+                        <i class="bi bi-envelope-check me-1"></i> Gửi Mã OTP Qua Email
                     </button>
                 </form>
             </c:otherwise>

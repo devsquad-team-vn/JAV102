@@ -31,6 +31,17 @@ public class MailUtil {
         return sb.toString();
     }
 
+    public static boolean sendPasswordResetOtpEmail(String toEmail, String hoTen, String otpCode) {
+        String subject = "[PolyCoffee] Mã OTP đặt lại mật khẩu (Hiệu lực 15 phút)";
+        String body = "Xin chào " + (hoTen != null ? hoTen : "bạn") + ",\n\n"
+                + "Hệ thống PolyCoffee nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.\n"
+                + "Mã OTP xác thực dùng một lần của bạn là: " + otpCode + "\n\n"
+                + "Mã OTP có hiệu lực trong 15 phút. Vui lòng không chia sẻ mã này cho bất kỳ ai.\n"
+                + "Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này để đảm bảo an toàn.\n"
+                + "Trân trọng,\nPolyCoffee System";
+        return sendEmail(toEmail, subject, body);
+    }
+
     public static boolean sendPasswordResetLinkEmail(String toEmail, String hoTen, String resetLink) {
         String subject = "[PolyCoffee] Liên kết đặt lại mật khẩu (Hiệu lực 15 phút)";
         String body = "Xin chào " + (hoTen != null ? hoTen : "bạn") + ",\n\n"
