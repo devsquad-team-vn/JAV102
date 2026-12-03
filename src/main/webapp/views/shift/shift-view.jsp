@@ -9,6 +9,11 @@
         <h4 class="fw-bold text-espresso mb-0 font-display"><i class="bi bi-clock-history text-caramel me-2"></i>Phiên Ca làm việc &amp; Đối soát két tiền</h4>
         <p class="text-muted small mb-0">Mở ca đầu ngày, theo dõi doanh thu tiền mặt/QR hệ thống và chốt ca đối soát thực tế.</p>
     </div>
+    <c:if test="${not empty openShift}">
+        <a href="${pageContext.request.contextPath}/employee/pos" class="btn btn-coffee rounded-pill px-4">
+            <i class="bi bi-display me-1"></i>Vào màn hình Bán hàng POS
+        </a>
+    </c:if>
 </div>
 
 <c:if test="${param.msg eq 'opened'}">
@@ -19,6 +24,9 @@
 </c:if>
 <c:if test="${param.msg eq 'already_open' or param.msg eq 'notfound'}">
     <div class="alert alert-warning alert-dismissible fade show">Hiện đang có ca mở hoặc không tìm thấy ca hợp lệ.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+</c:if>
+<c:if test="${param.msg eq 'invalid_amount'}">
+    <div class="alert alert-danger alert-dismissible fade show">Số tiền két ca không được âm!<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
 </c:if>
 
 <!-- KHU VỰC 1: CA LÀM VIỆC HIỆN TẠI (FULL-WIDTH) -->

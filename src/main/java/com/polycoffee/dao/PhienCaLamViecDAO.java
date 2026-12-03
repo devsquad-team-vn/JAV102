@@ -127,4 +127,30 @@ public class PhienCaLamViecDAO implements CrudDAO<PhienCaLamViec, Integer> {
         List<PhienCaLamViec> list = findBySql(sql, maCaLam);
         return list.isEmpty() ? null : list.get(0);
     }
+
+    public int addCashTotal(int idCaLam, long amount) {
+        if (idCaLam <= 0 || amount <= 0L) {
+            return 0;
+        }
+        String sql = "UPDATE dbo.PHIEN_CA_LAM_VIEC SET tong_tien_mat_ht = ISNULL(tong_tien_mat_ht, 0) + ? "
+                + "WHERE id_ca_lam = ? AND trang_thai = 'OPEN'";
+        try {
+            return JdbcUtil.executeUpdate(sql, amount, idCaLam);
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cong tien mat PHIEN_CA_LAM_VIEC: " + e.getMessage(), e);
+        }
+    }
+
+    public int addQrTotal(int idCaLam, long amount) {
+        if (idCaLam <= 0 || amount <= 0L) {
+            return 0;
+        }
+        String sql = "UPDATE dbo.PHIEN_CA_LAM_VIEC SET tong_tien_qr_ht = ISNULL(tong_tien_qr_ht, 0) + ? "
+                + "WHERE id_ca_lam = ? AND trang_thai = 'OPEN'";
+        try {
+            return JdbcUtil.executeUpdate(sql, amount, idCaLam);
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cong tien QR PHIEN_CA_LAM_VIEC: " + e.getMessage(), e);
+        }
+    }
 }

@@ -66,7 +66,12 @@ public class ShiftServlet extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=already_open");
                 return;
             }
-            long tienDauCa = Math.max(0L, ParamUtil.getLong(req, "tienDauCa"));
+            long rawStart = ParamUtil.getLong(req, "tienDauCa");
+            if (rawStart < 0L) {
+                resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=invalid_amount");
+                return;
+            }
+            long tienDauCa = rawStart;
             String ma = CodeGeneratorUtil.nextShiftCode();
             shiftDAO.create(PhienCaLamViec.builder()
                     .maCaLam(ma)
@@ -84,7 +89,12 @@ public class ShiftServlet extends HttpServlet {
             int idCa = ParamUtil.getInt(req, "idCaLam");
             PhienCaLamViec ca = idCa > 0 ? shiftDAO.findById(idCa) : null;
             if (ca != null && "OPEN".equals(ca.getTrangThai())) {
-                long tienThucTe = Math.max(0L, ParamUtil.getLong(req, "tienMatThucTe"));
+                long rawActual = ParamUtil.getLong(req, "tienMatThucTe");
+                if (rawActual < 0L) {
+                    resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=invalid_amount");
+                    return;
+                }
+                long tienThucTe = rawActual;
                 String ghiChu = ParamUtil.getString(req, "ghiChuChenhLech");
                 long expectedCash = (ca.getTienDauCa() != null ? ca.getTienDauCa() : 0L)
                         + (ca.getTongTienMatHt() != null ? ca.getTongTienMatHt() : 0L);

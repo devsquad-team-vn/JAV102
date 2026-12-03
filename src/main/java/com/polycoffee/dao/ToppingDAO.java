@@ -11,22 +11,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * DAO thao tac CRUD voi bang TOPPING trong CSDL polycoffee (Assignment 1 - Phu trach: Quy).
+ * DAO thao tac CRUD voi bang TOPPING trong CSDL polycoffee.
  *
- * @author Quý (Nhóm PolyCoffee - JAV102)
+ * @author Nam (Nhóm PolyCoffee - JAV102)
  */
 public class ToppingDAO implements CrudDAO<Topping, Integer> {
 
     @Override
     public int create(Topping entity) {
-        String sql = "INSERT INTO dbo.TOPPING (ma_topping, ten_topping, gia_topping, hinh_anh, trang_thai) " +
-                "VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO dbo.TOPPING (ma_topping, ten_topping, gia_topping, hinh_anh, thu_tu_hien_thi, trang_thai) " +
+                "VALUES (?, ?, ?, ?, ?, ?)";
         try {
             return JdbcUtil.executeUpdate(sql,
                     entity.getMaTopping(),
                     entity.getTenTopping(),
                     entity.getGiaTopping(),
                     entity.getHinhAnh(),
+                    entity.getThuTuHienThi() != null ? Math.max(0, entity.getThuTuHienThi()) : 0,
                     entity.getTrangThai() != null ? entity.getTrangThai() : "AVAILABLE");
         } catch (SQLException e) {
             throw new RuntimeException("Loi them moi TOPPING: " + e.getMessage(), e);
@@ -36,7 +37,7 @@ public class ToppingDAO implements CrudDAO<Topping, Integer> {
     @Override
     public int update(Topping entity) {
         String sql = "UPDATE dbo.TOPPING " +
-                "SET ma_topping = ?, ten_topping = ?, gia_topping = ?, hinh_anh = ?, trang_thai = ? " +
+                "SET ma_topping = ?, ten_topping = ?, gia_topping = ?, hinh_anh = ?, thu_tu_hien_thi = ?, trang_thai = ? " +
                 "WHERE id_topping = ?";
         try {
             return JdbcUtil.executeUpdate(sql,
@@ -44,6 +45,7 @@ public class ToppingDAO implements CrudDAO<Topping, Integer> {
                     entity.getTenTopping(),
                     entity.getGiaTopping(),
                     entity.getHinhAnh(),
+                    entity.getThuTuHienThi() != null ? Math.max(0, entity.getThuTuHienThi()) : 0,
                     entity.getTrangThai(),
                     entity.getIdTopping());
         } catch (SQLException e) {
@@ -63,7 +65,7 @@ public class ToppingDAO implements CrudDAO<Topping, Integer> {
 
     @Override
     public List<Topping> findAll() {
-        String sql = "SELECT * FROM dbo.TOPPING ORDER BY id_topping ASC";
+        String sql = "SELECT * FROM dbo.TOPPING ORDER BY thu_tu_hien_thi ASC, id_topping ASC";
         return findBySql(sql);
     }
 
@@ -87,6 +89,7 @@ public class ToppingDAO implements CrudDAO<Topping, Integer> {
                 tp.setTenTopping(rs.getNString("ten_topping"));
                 tp.setGiaTopping(rs.getLong("gia_topping"));
                 tp.setHinhAnh(rs.getString("hinh_anh"));
+                tp.setThuTuHienThi(rs.getInt("thu_tu_hien_thi"));
                 tp.setTrangThai(rs.getString("trang_thai"));
                 list.add(tp);
             }

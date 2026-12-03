@@ -20,7 +20,21 @@ public class Topping {
     private String tenTopping;
     private Long giaTopping;
     private String hinhAnh;
+    private Integer thuTuHienThi;
     private String trangThai;
+
+    public Topping(Integer idTopping, String maTopping, String tenTopping,
+                   Long giaTopping, String hinhAnh, String trangThai) {
+        this(idTopping, maTopping, tenTopping, giaTopping, hinhAnh, 0, trangThai);
+    }
+
+    public Integer getThuTuHienThi() {
+        return thuTuHienThi;
+    }
+
+    public void setThuTuHienThi(Integer thuTuHienThi) {
+        this.thuTuHienThi = thuTuHienThi;
+    }
 
 
 
