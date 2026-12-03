@@ -233,6 +233,9 @@ public class AuthServlet extends HttpServlet {
         }
 
         nhanVienDAO.updatePassword(user.getIdNhanVien(), newPw);
+        user.setSoLanSaiMk(0);
+        user.setKhoaDenLuc(null);
+        nhanVienDAO.update(user);
         logAuth(user.getIdNhanVien(), "SELF_RESET_PASSWORD", user.getMaNhanVien(), request.getRemoteAddr());
         response.sendRedirect(request.getContextPath() + "/dang-nhap?msg=reset_ok");
     }
