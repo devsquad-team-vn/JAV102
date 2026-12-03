@@ -29,7 +29,7 @@ import java.util.Map;
 /**
  * Servlet quan ly CRUD loai do uong DANH_MUC (tach danh sach & form + PRG).
  *
- * @author Kiệt (Nhóm PolyCoffee - JAV102)
+ * @author Quang (Nhóm PolyCoffee - JAV102)
  */
 @MultipartConfig(maxFileSize = 5 * 1024 * 1024)
 @WebServlet({"/manager/categories", "/manager/categories/add", "/manager/categories/edit", "/manager/categories/delete"})

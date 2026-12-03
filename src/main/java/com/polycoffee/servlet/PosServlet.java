@@ -27,7 +27,6 @@ import com.polycoffee.entity.Topping;
 import com.polycoffee.entity.ViVoucherKhachHang;
 import com.polycoffee.util.AuthUtil;
 import com.polycoffee.util.CodeGeneratorUtil;
-import com.polycoffee.util.JdbcUtil;
 import com.polycoffee.util.ParamUtil;
 import com.polycoffee.util.SePayUtil;
 import com.polycoffee.websocket.OrderNotificationSocket;
@@ -40,7 +39,6 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.security.SecureRandom;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -449,7 +447,7 @@ public class PosServlet extends HttpServlet {
             bill.setTrangThaiTt("PAID");
             long total = bill.getTongThanhToan() != null ? bill.getTongThanhToan() : 0L;
             if (bill.getIdCaLam() != null && total > 0L) {
-                addShiftRevenue(bill.getIdCaLam(), "tong_tien_qr_ht", total);
+                shiftDAO.addQrTotal(bill.getIdCaLam(), total);
             }
             if ((bill.getDiemCongThem() == null || bill.getDiemCongThem() == 0)
                     && bill.getIdKhachHang() != null && total >= 10000L) {
@@ -1267,9 +1265,9 @@ public class PosServlet extends HttpServlet {
 
         if (idCa != null && total > 0L) {
             if ("CASH".equals(method)) {
-                addShiftRevenue(idCa, "tong_tien_mat_ht", total);
+                shiftDAO.addCashTotal(idCa, total);
             } else {
-                addShiftRevenue(idCa, "tong_tien_qr_ht", total);
+                shiftDAO.addQrTotal(idCa, total);
             }
         }
 
@@ -1379,9 +1377,9 @@ public class PosServlet extends HttpServlet {
 
         if (bill.getIdCaLam() != null && total > 0L) {
             if ("CASH".equals(method)) {
-                addShiftRevenue(bill.getIdCaLam(), "tong_tien_mat_ht", total);
+                shiftDAO.addCashTotal(bill.getIdCaLam(), total);
             } else {
-                addShiftRevenue(bill.getIdCaLam(), "tong_tien_qr_ht", total);
+                shiftDAO.addQrTotal(bill.getIdCaLam(), total);
             }
         }
 
@@ -1481,19 +1479,6 @@ public class PosServlet extends HttpServlet {
                     .thoiGian(new Date())
                     .build());
         } catch (Exception ignored) {
-        }
-    }
-
-    private void addShiftRevenue(Integer idCaLam, String col, long amount) {
-        if (idCaLam == null || idCaLam <= 0 || amount <= 0L) {
-            return;
-        }
-        String sql = "UPDATE dbo.PHIEN_CA_LAM_VIEC SET " + col + " = ISNULL(" + col + ", 0) + ? "
-                + "WHERE id_ca_lam = ? AND trang_thai = 'OPEN'";
-        try {
-            JdbcUtil.executeUpdate(sql, amount, idCaLam);
-        } catch (SQLException e) {
-            throw new RuntimeException("Loi cap nhat doanh thu ca lam: " + e.getMessage(), e);
         }
     }
 
