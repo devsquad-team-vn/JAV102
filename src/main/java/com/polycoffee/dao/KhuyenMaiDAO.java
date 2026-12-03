@@ -28,8 +28,8 @@ public class KhuyenMaiDAO implements CrudDAO<KhuyenMai, Integer> {
         String sql = "INSERT INTO dbo.KHUYEN_MAI " +
                      "(ma_code_km, ten_khuyen_mai, mo_ta, loai_giam_gia, gia_tri_giam, giam_toi_da, " +
                      "don_toi_thieu, pham_vi_ap_dung, hang_toi_thieu, diem_can_doi, tong_luot_phat_hanh, so_luot_da_dung, " +
-                     "gioi_han_moi_khach, ngay_bat_dau, ngay_ket_thuc, trang_thai) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                     "gioi_han_moi_khach, ngay_bat_dau, ngay_ket_thuc, thu_tu_hien_thi, trang_thai) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try {
             return JdbcUtil.executeUpdate(sql,
                     entity.getMaCodeKm(),
@@ -47,6 +47,7 @@ public class KhuyenMaiDAO implements CrudDAO<KhuyenMai, Integer> {
                     entity.getGioiHanMoiKhach() != null ? entity.getGioiHanMoiKhach() : 1,
                     toTimestamp(entity.getNgayBatDau()),
                     toTimestamp(entity.getNgayKetThuc()),
+                    entity.getThuTuHienThi() != null ? Math.max(0, entity.getThuTuHienThi()) : 0,
                     entity.getTrangThai() != null ? entity.getTrangThai() : "ACTIVE");
         } catch (SQLException e) {
             throw new RuntimeException("Loi them moi KHUYEN_MAI: " + e.getMessage(), e);
@@ -59,7 +60,7 @@ public class KhuyenMaiDAO implements CrudDAO<KhuyenMai, Integer> {
                      "SET ma_code_km = ?, ten_khuyen_mai = ?, mo_ta = ?, loai_giam_gia = ?, gia_tri_giam = ?, " +
                      "giam_toi_da = ?, don_toi_thieu = ?, pham_vi_ap_dung = ?, hang_toi_thieu = ?, diem_can_doi = ?, " +
                      "tong_luot_phat_hanh = ?, so_luot_da_dung = ?, gioi_han_moi_khach = ?, " +
-                     "ngay_bat_dau = ?, ngay_ket_thuc = ?, trang_thai = ? " +
+                     "ngay_bat_dau = ?, ngay_ket_thuc = ?, thu_tu_hien_thi = ?, trang_thai = ? " +
                      "WHERE id_khuyen_mai = ?";
         try {
             return JdbcUtil.executeUpdate(sql,
@@ -78,6 +79,7 @@ public class KhuyenMaiDAO implements CrudDAO<KhuyenMai, Integer> {
                     entity.getGioiHanMoiKhach(),
                     toTimestamp(entity.getNgayBatDau()),
                     toTimestamp(entity.getNgayKetThuc()),
+                    entity.getThuTuHienThi() != null ? Math.max(0, entity.getThuTuHienThi()) : 0,
                     entity.getTrangThai(),
                     entity.getIdKhuyenMai());
         } catch (SQLException e) {
@@ -97,7 +99,7 @@ public class KhuyenMaiDAO implements CrudDAO<KhuyenMai, Integer> {
 
     @Override
     public List<KhuyenMai> findAll() {
-        String sql = "SELECT * FROM dbo.KHUYEN_MAI ORDER BY ngay_bat_dau DESC";
+        String sql = "SELECT * FROM dbo.KHUYEN_MAI ORDER BY thu_tu_hien_thi ASC, id_khuyen_mai DESC";
         return findBySql(sql);
     }
 
@@ -133,6 +135,7 @@ public class KhuyenMaiDAO implements CrudDAO<KhuyenMai, Integer> {
                 km.setGioiHanMoiKhach(rs.getInt("gioi_han_moi_khach"));
                 km.setNgayBatDau(rs.getTimestamp("ngay_bat_dau"));
                 km.setNgayKetThuc(rs.getTimestamp("ngay_ket_thuc"));
+                km.setThuTuHienThi(rs.getInt("thu_tu_hien_thi"));
                 km.setTrangThai(rs.getString("trang_thai"));
                 list.add(km);
             }

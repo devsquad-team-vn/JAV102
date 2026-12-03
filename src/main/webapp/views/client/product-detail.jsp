@@ -20,53 +20,61 @@
 </nav>
 
 <c:if test="${param.msg eq 'added'}">
-    <div class="alert alert-success py-2 small d-flex justify-content-between align-items-center mb-3">
+    <div class="alert alert-success alert-dismissible fade show py-2 small d-flex justify-content-between align-items-center mb-3">
         <span><i class="bi bi-check-circle-fill me-1"></i>Đã thêm <strong><c:out value="${drink.tenSanPham}"/></strong> vào Giỏ hàng!</span>
         <a href="${ctx}/khach-hang/gio-hang" class="btn btn-sm btn-success fw-bold">Đi tới Giỏ hàng (${sessionScope.cartTotalItems}) &rarr;</a>
+    </div>
+</c:if>
+<c:if test="${param.msg eq 'out_of_stock' or drink.trangThai ne 'AVAILABLE'}">
+    <div class="alert alert-warning py-2 small mb-3">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        <strong>Tạm hết hàng:</strong> Món <strong><c:out value="${drink.tenSanPham}"/></strong> hiện tạm hết tại quầy, vui lòng chọn thức uống khác!
     </div>
 </c:if>
 
 <div class="card-poly p-4 mb-5">
     <div class="row g-4 align-items-start">
-        <!-- Cột trái: Ảnh sản phẩm & thông số -->
+        <!-- Cột trái: Ảnh sản phẩm Sticky (inspired by hetcuu chi_tiet_san_pham.jsp) -->
         <div class="col-lg-5">
-            <div class="rounded-4 overflow-hidden border position-relative bg-cream" style="height:360px;">
-                <c:choose>
-                    <c:when test="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('http')}">
-                        <img src="${drink.hinhAnh}" alt="<c:out value='${drink.tenSanPham}'/>"
-                             class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/drink-default.jpg'">
-                    </c:when>
-                    <c:when test="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('/')}">
-                        <img src="${ctx}${drink.hinhAnh}" alt="<c:out value='${drink.tenSanPham}'/>"
-                             class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/drink-default.jpg'">
-                    </c:when>
-                    <c:otherwise>
-                        <img src="${ctx}/assets/img/drink-default.jpg" alt="<c:out value='${drink.tenSanPham}'/>"
-                             class="w-100 h-100 object-fit-cover">
-                    </c:otherwise>
-                </c:choose>
-                <c:if test="${drink.laMonBanChay}">
-                    <span class="badge-bestseller fs-6 px-3 py-2"><i class="bi bi-fire"></i> Best Seller</span>
-                </c:if>
-            </div>
+            <div class="sticky-top" style="top:86px;">
+                <div class="rounded-4 overflow-hidden border position-relative bg-cream" style="height:360px;">
+                    <c:choose>
+                        <c:when test="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('http')}">
+                            <img src="${drink.hinhAnh}" alt="<c:out value='${drink.tenSanPham}'/>"
+                                 class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/no-image.svg'">
+                        </c:when>
+                        <c:when test="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('/')}">
+                            <img src="${ctx}${drink.hinhAnh}" alt="<c:out value='${drink.tenSanPham}'/>"
+                                 class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/no-image.svg'">
+                        </c:when>
+                        <c:otherwise>
+                            <img src="${ctx}/assets/img/no-image.svg" alt="<c:out value='${drink.tenSanPham}'/>"
+                                 class="w-100 h-100 object-fit-cover">
+                        </c:otherwise>
+                    </c:choose>
+                    <c:if test="${drink.laMonBanChay}">
+                        <span class="badge-bestseller fs-6 px-3 py-2"><i class="bi bi-fire me-1"></i>Bán chạy</span>
+                    </c:if>
+                </div>
 
-            <div class="row g-2 mt-3 small text-center">
-                <div class="col-4">
-                    <div class="p-2 rounded-3 bg-cream border">
-                        <i class="bi bi-sliders text-caramel fs-5 d-block"></i>
-                        <span class="text-muted">${drink.choPhepDuongDa ? 'Chỉnh Đường/Đá' : 'Công thức chuẩn'}</span>
+                <div class="row g-2 mt-3 small text-center">
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-cream border h-100">
+                            <i class="bi bi-sliders text-caramel fs-5 d-block"></i>
+                            <span class="text-muted">${drink.choPhepDuongDa ? 'Chỉnh Đường/Đá' : 'Công thức chuẩn'}</span>
+                        </div>
                     </div>
-                </div>
-                <div class="col-4">
-                    <div class="p-2 rounded-3 bg-cream border">
-                        <i class="bi bi-plus-circle text-caramel fs-5 d-block"></i>
-                        <span class="text-muted">${drink.choPhepTopping ? 'Thêm Topping' : 'Không Topping'}</span>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-cream border h-100">
+                            <i class="bi bi-plus-circle text-caramel fs-5 d-block"></i>
+                            <span class="text-muted">${drink.choPhepTopping ? 'Thêm Topping' : 'Không Topping'}</span>
+                        </div>
                     </div>
-                </div>
-                <div class="col-4">
-                    <div class="p-2 rounded-3 bg-cream border">
-                        <i class="bi bi-lightning-charge text-caramel fs-5 d-block"></i>
-                        <span class="text-muted">Nhận tại quầy</span>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-cream border h-100">
+                            <i class="bi bi-lightning-charge text-caramel fs-5 d-block"></i>
+                            <span class="text-muted">Nhận tại quầy</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -78,15 +86,15 @@
                 <c:if test="${not empty category}">
                     <span class="badge bg-caramel-soft text-espresso border"><c:out value="${category.tenDanhMuc}"/></span>
                 </c:if>
-                <span class="badge bg-light text-muted border font-monospace"><c:out value="${drink.maSanPham}"/></span>
+                <code><c:out value="${drink.maSanPham}"/></code>
             </div>
-            <h2 class="fw-bold text-espresso mb-2"><c:out value="${drink.tenSanPham}"/></h2>
+            <h2 class="fw-bold text-espresso mb-2 font-display"><c:out value="${drink.tenSanPham}"/></h2>
             <p class="text-muted mb-3"><c:out value="${drink.moTa}"/></p>
 
             <div class="p-3 rounded-4 bg-cream border mb-4 d-flex justify-content-between align-items-center">
                 <div>
                     <div class="small text-muted">Đơn giá cấu hình đang chọn</div>
-                    <div class="fs-3 fw-bold text-caramel" id="pdTotalPreview">
+                    <div class="fs-3 fw-bold text-caramel pc-num" id="pdTotalPreview">
                         <c:if test="${not empty sizes}"><fmt:formatNumber value="${sizes[0].giaBan}" type="number"/>đ</c:if>
                     </div>
                 </div>
@@ -108,8 +116,8 @@
                             <input type="radio" class="btn-check pd-size-rad" name="idKichCoSp"
                                    id="pdSz_${kc.idKichCoSp}" value="${kc.idKichCoSp}"
                                    data-price="${kc.giaBan}" ${st.first ? 'checked' : ''} onchange="recalcProductDetail()">
-                            <label class="btn btn-outline-coffee" for="pdSz_${kc.idKichCoSp}">
-                                <c:out value="${kc.tenKichCo}"/> — <strong><fmt:formatNumber value="${kc.giaBan}" type="number"/>đ</strong>
+                            <label class="btn btn-outline-coffee rounded-pill px-3" for="pdSz_${kc.idKichCoSp}">
+                                <c:out value="${kc.tenKichCo}"/> • <strong class="pc-num"><fmt:formatNumber value="${kc.giaBan}" type="number"/>đ</strong>
                             </label>
                         </c:forEach>
                         <c:if test="${empty sizes}">
@@ -122,19 +130,19 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label fw-bold small text-espresso">2. Tỷ lệ Đường</label>
-                            <div class="d-flex flex-wrap gap-1">
+                            <div class="option-pill-group">
                                 <c:forTokens items="100%,70%,50%,30%,0%" delims="," var="sg" varStatus="st">
                                     <input type="radio" class="btn-check" name="mucDuong" id="sg_${st.index}" value="${sg}" ${st.first ? 'checked' : ''}>
-                                    <label class="btn btn-sm btn-outline-secondary" for="sg_${st.index}">${sg}</label>
+                                    <label class="btn" for="sg_${st.index}">${sg}</label>
                                 </c:forTokens>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold small text-espresso">3. Lượng Đá</label>
-                            <div class="d-flex flex-wrap gap-1">
+                            <div class="option-pill-group">
                                 <c:forTokens items="100%,70%,50%,0%,Đá riêng" delims="," var="ic" varStatus="st">
                                     <input type="radio" class="btn-check" name="mucDa" id="ic_${st.index}" value="${ic}" ${st.first ? 'checked' : ''}>
-                                    <label class="btn btn-sm btn-outline-secondary" for="ic_${st.index}">${ic}</label>
+                                    <label class="btn" for="ic_${st.index}">${ic}</label>
                                 </c:forTokens>
                             </div>
                         </div>
@@ -147,13 +155,13 @@
                         <div class="row g-2">
                             <c:forEach items="${availableToppings}" var="tp">
                                 <div class="col-sm-6">
-                                    <label class="border rounded-3 p-2 d-flex justify-content-between align-items-center small bg-light cursor-pointer">
-                                        <span>
+                                    <label class="topping-tile">
+                                        <span class="d-flex align-items-center gap-2 min-w-0">
                                             <input type="checkbox" name="toppingIds" value="${tp.idTopping}"
-                                                   class="form-check-input me-2 pd-tp-cb" data-price="${tp.giaTopping}" onchange="recalcProductDetail()">
-                                            <c:out value="${tp.tenTopping}"/>
+                                                   class="form-check-input m-0 flex-shrink-0 pd-tp-cb" data-price="${tp.giaTopping}" onchange="recalcProductDetail()">
+                                            <span class="fw-semibold text-espresso"><c:out value="${tp.tenTopping}"/></span>
                                         </span>
-                                        <span class="fw-bold text-coffee">+<fmt:formatNumber value="${tp.giaTopping}" type="number"/>đ</span>
+                                        <span class="fw-bold text-caramel text-nowrap pc-num">+<fmt:formatNumber value="${tp.giaTopping}" type="number"/>đ</span>
                                     </label>
                                 </div>
                             </c:forEach>
@@ -165,9 +173,9 @@
                     <div class="col-sm-4">
                         <label class="form-label fw-bold small text-espresso">Số lượng</label>
                         <div class="input-group">
-                            <button type="button" class="btn btn-outline-secondary" onclick="stepPdQty(-1)">-</button>
-                            <input type="number" name="soLuong" id="pdQty" value="1" min="1" class="form-control text-center fw-bold" onchange="recalcProductDetail()">
-                            <button type="button" class="btn btn-outline-secondary" onclick="stepPdQty(1)">+</button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="stepPdQty(-1)" aria-label="Giảm">-</button>
+                            <input type="number" name="soLuong" id="pdQty" value="1" min="1" class="form-control text-center fw-bold pc-num" onchange="recalcProductDetail()">
+                            <button type="button" class="btn btn-outline-secondary" onclick="stepPdQty(1)" aria-label="Tăng">+</button>
                         </div>
                     </div>
                     <div class="col-sm-8">
@@ -177,14 +185,14 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-outline-coffee btn-lg px-4 fw-bold flex-fill"
+                    <button type="submit" class="btn btn-outline-coffee btn-lg rounded-pill px-4 fw-bold flex-fill"
                             onclick="document.getElementById('pdBuyNowInput').value='0'"
-                            <c:if test="${empty sizes}">disabled</c:if>>
+                            <c:if test="${empty sizes or drink.trangThai ne 'AVAILABLE'}">disabled</c:if>>
                         <i class="bi bi-bag-plus me-1"></i> Thêm vào Giỏ hàng
                     </button>
-                    <button type="submit" class="btn btn-caramel btn-lg px-4 fw-bold flex-fill"
+                    <button type="submit" class="btn btn-caramel btn-lg rounded-pill px-4 fw-bold flex-fill"
                             onclick="document.getElementById('pdBuyNowInput').value='1'"
-                            <c:if test="${empty sizes}">disabled</c:if>>
+                            <c:if test="${empty sizes or drink.trangThai ne 'AVAILABLE'}">disabled</c:if>>
                         <i class="bi bi-lightning-fill me-1"></i> Mua ngay &amp; Thanh toán
                     </button>
                 </div>
@@ -196,27 +204,27 @@
 <!-- Món ngon cùng danh mục -->
 <c:if test="${not empty relatedDrinks}">
 <section class="mb-4">
-    <h5 class="fw-bold text-espresso mb-3">Món Ngon Cùng Danh Mục</h5>
+    <h5 class="fw-bold text-espresso mb-3 font-display">Món Ngon Cùng Danh Mục</h5>
     <div class="row g-3">
         <c:forEach items="${relatedDrinks}" var="rel">
             <c:set var="relSizes" value="${sizeMap[rel.idSanPham]}"/>
             <div class="col-6 col-md-3">
                 <a href="${ctx}/khach-hang/san-pham?id=${rel.idSanPham}" class="portal-drink-card text-decoration-none">
-                    <div class="portal-drink-thumb" style="height:130px;">
+                    <div class="portal-drink-thumb" style="height:145px;">
                         <c:choose>
                             <c:when test="${not empty rel.hinhAnh and rel.hinhAnh.startsWith('/')}">
                                 <img src="${ctx}${rel.hinhAnh}" alt="<c:out value='${rel.tenSanPham}'/>"
-                                     onerror="this.src='${ctx}/assets/img/drink-default.jpg'">
+                                     onerror="this.src='${ctx}/assets/img/no-image.svg'">
                             </c:when>
                             <c:otherwise>
-                                <img src="${ctx}/assets/img/drink-default.jpg" alt="<c:out value='${rel.tenSanPham}'/>">
+                                <img src="${ctx}/assets/img/no-image.svg" alt="<c:out value='${rel.tenSanPham}'/>">
                             </c:otherwise>
                         </c:choose>
                     </div>
                     <div class="p-3">
                         <div class="fw-bold text-espresso small"><c:out value="${rel.tenSanPham}"/></div>
                         <c:if test="${not empty relSizes}">
-                            <div class="text-caramel fw-bold small mt-1">Từ <fmt:formatNumber value="${relSizes[0].giaBan}" type="number"/>đ</div>
+                            <div class="text-caramel fw-bold small mt-1 pc-num">Từ <fmt:formatNumber value="${relSizes[0].giaBan}" type="number"/>đ</div>
                         </c:if>
                     </div>
                 </a>

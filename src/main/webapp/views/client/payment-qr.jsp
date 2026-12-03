@@ -26,8 +26,8 @@
             <div class="col-md-5">
                 <div class="card-poly p-4 text-center h-100 d-flex flex-column justify-content-between">
                     <div>
-                        <span class="badge bg-caramel-soft text-espresso border mb-2">${pendingQr.phuongThucTt} • SePay</span>
-                        <h4 class="fw-bold text-espresso mb-1">Cổng Thanh Toán QR</h4>
+                        <span class="badge bg-caramel-soft text-espresso border mb-2">${pendingQr.phuongThucTt eq 'QR_TRANSFER' ? 'VietQR' : pendingQr.phuongThucTt} • SePay</span>
+                        <h4 class="fw-bold text-espresso mb-1 font-display">Cổng Thanh Toán QR</h4>
                         <div class="small text-muted mb-3">Nội dung CK: <strong class="font-monospace text-danger"><c:out value="${pendingQr.maGiaoDichTam}"/></strong></div>
 
                         <c:choose>
@@ -49,7 +49,7 @@
                                     </c:otherwise>
                                 </c:choose>
                                 <div class="small text-muted mt-2">Số tiền cần chuyển khoản:</div>
-                                <div class="fs-3 fw-bold text-caramel mb-2">
+                                <div class="fs-3 fw-bold text-caramel mb-2 pc-num">
                                     <fmt:formatNumber value="${pendingQr.tongThanhToan}" type="number"/>đ
                                 </div>
                                 <div class="small text-coffee" id="sepayStatusHint">

@@ -39,6 +39,9 @@
                 <c:when test="${param.msg eq 'pin_notfound'}">
                     <div class="alert alert-warning small">Không tìm thấy hồ sơ khách hàng khớp số điện thoại này.</div>
                 </c:when>
+                <c:when test="${param.msg eq 'already_activated'}">
+                    <div class="alert alert-info small">Tài khoản này đã được kích hoạt trước đó. <a href="${ctx}/khach-hang/dang-nhap" class="fw-bold ms-1">Đăng nhập ngay &rarr;</a></div>
+                </c:when>
                 <c:when test="${param.msg eq 'pin_email_exists'}">
                     <div class="alert alert-danger small">Email này đã được sử dụng cho một tài khoản khác.</div>
                 </c:when>

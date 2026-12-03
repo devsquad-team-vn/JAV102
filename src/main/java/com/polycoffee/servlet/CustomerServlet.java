@@ -78,7 +78,20 @@ public class CustomerServlet extends HttpServlet {
                 filtered.add(kh);
             }
         }
-        req.setAttribute("customers", filtered);
+        int pageSize = 10;
+        int page = Math.max(1, ParamUtil.getInt(req, "page"));
+        int totalItems = filtered.size();
+        int totalPages = Math.max(1, (int) Math.ceil((double) totalItems / pageSize));
+        if (page > totalPages) {
+            page = totalPages;
+        }
+        int from = Math.min(totalItems, (page - 1) * pageSize);
+        int to = Math.min(totalItems, from + pageSize);
+
+        req.setAttribute("customers", filtered.subList(from, to));
+        req.setAttribute("totalItems", totalItems);
+        req.setAttribute("currentPage", page);
+        req.setAttribute("totalPages", totalPages);
         req.setAttribute("keyword", keyword);
         req.setAttribute("tier", tierTrim);
         req.setAttribute("status", statusTrim);
@@ -124,13 +137,21 @@ public class CustomerServlet extends HttpServlet {
             req.getRequestDispatcher("/views/customer/customer-form.jsp").forward(req, resp);
             return;
         }
+        String cleanEmail = (email != null && !email.isBlank()) ? email.trim() : null;
+        if (cleanEmail != null && !khachHangDAO.findBySql(
+                "SELECT * FROM dbo.KHACH_HANG WHERE LOWER(email) = LOWER(?)", cleanEmail).isEmpty()) {
+            req.setAttribute("error", "Email '" + cleanEmail + "' đã được sử dụng bởi thành viên khác!");
+            req.setAttribute("customer", draft);
+            req.getRequestDispatcher("/views/customer/customer-form.jsp").forward(req, resp);
+            return;
+        }
         String pin = String.format("%06d", RANDOM.nextInt(1_000_000));
         String ma = CodeGeneratorUtil.nextCustomerCode();
         KhachHang kh = KhachHang.builder()
                 .maKhachHang(ma)
                 .soDienThoai(sdt)
                 .hoTen(hoTen.trim())
-                .email(email != null && !email.isBlank() ? email.trim() : null)
+                .email(cleanEmail)
                 .diemKhaDung(0)
                 .tongDiemTichLuy(0)
                 .hangThanhVien("Đồng")
@@ -140,7 +161,14 @@ public class CustomerServlet extends HttpServlet {
                 .dangHoatDong(true)
                 .ngayTao(new Date())
                 .build();
-        khachHangDAO.create(kh);
+        try {
+            khachHangDAO.create(kh);
+        } catch (Exception e) {
+            req.setAttribute("error", "Không thể tạo khách hàng (SĐT hoặc Email đã tồn tại)!");
+            req.setAttribute("customer", draft);
+            req.getRequestDispatcher("/views/customer/customer-form.jsp").forward(req, resp);
+            return;
+        }
         logAction(req, "CREATE_CUSTOMER", ma, null,
                 "{\"ho_ten\":\"" + esc(kh.getHoTen()) + "\",\"sdt\":\"" + esc(sdt) + "\"}");
         resp.sendRedirect(req.getContextPath() + "/manager/customers?msg=created");
@@ -172,17 +200,39 @@ public class CustomerServlet extends HttpServlet {
             return;
         }
 
+        String cleanEmail = (email != null && !email.isBlank()) ? email.trim() : null;
+        if (cleanEmail != null && !khachHangDAO.findBySql(
+                "SELECT * FROM dbo.KHACH_HANG WHERE LOWER(email) = LOWER(?) AND id_khach_hang <> ?",
+                cleanEmail, id).isEmpty()) {
+            kh.setHoTen(hoTen.trim());
+            kh.setEmail(cleanEmail);
+            kh.setDiemKhaDung(diem);
+            kh.setTongDiemTichLuy(tongDiem);
+            kh.setDangHoatDong(active);
+            req.setAttribute("error", "Email '" + cleanEmail + "' đã được sử dụng bởi thành viên khác!");
+            req.setAttribute("customer", kh);
+            req.getRequestDispatcher("/views/customer/customer-form.jsp").forward(req, resp);
+            return;
+        }
+
         String oldJson = "{\"ho_ten\":\"" + esc(kh.getHoTen()) + "\",\"diem_kha_dung\":" + kh.getDiemKhaDung()
                 + ",\"tong_diem\":" + kh.getTongDiemTichLuy() + ",\"hang\":\"" + esc(kh.getHangThanhVien())
                 + "\",\"dang_hoat_dong\":" + kh.getDangHoatDong() + "}";
 
         kh.setHoTen(hoTen.trim());
-        kh.setEmail(email != null && !email.isBlank() ? email.trim() : null);
+        kh.setEmail(cleanEmail);
         kh.setDiemKhaDung(diem);
         kh.setTongDiemTichLuy(tongDiem);
         kh.setHangThanhVien(resolveTier(tongDiem));
         kh.setDangHoatDong(active);
-        khachHangDAO.update(kh);
+        try {
+            khachHangDAO.update(kh);
+        } catch (Exception e) {
+            req.setAttribute("error", "Không thể cập nhật khách hàng (Email có thể đã bị trùng)!");
+            req.setAttribute("customer", kh);
+            req.getRequestDispatcher("/views/customer/customer-form.jsp").forward(req, resp);
+            return;
+        }
         String newJson = "{\"ho_ten\":\"" + esc(kh.getHoTen()) + "\",\"diem_kha_dung\":" + diem
                 + ",\"tong_diem\":" + tongDiem + ",\"hang\":\"" + esc(kh.getHangThanhVien())
                 + "\",\"dang_hoat_dong\":" + active + "}";

@@ -38,17 +38,17 @@
 
             <ul class="nav nav-pills nav-fill mb-4 bg-cream p-1 rounded-3 border" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link ${param.tab ne 'register' ? 'active' : ''}" data-bs-toggle="pill"
+                    <button class="nav-link ${param.tab ne 'register' and activeTab ne 'register' ? 'active' : ''}" data-bs-toggle="pill"
                             data-bs-target="#tabCusLogin" type="button">Đăng nhập</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link ${param.tab eq 'register' ? 'active' : ''}" data-bs-toggle="pill"
+                    <button class="nav-link ${param.tab eq 'register' or activeTab eq 'register' ? 'active' : ''}" data-bs-toggle="pill"
                             data-bs-target="#tabCusReg" type="button">Đăng ký mới</button>
                 </li>
             </ul>
 
             <div class="tab-content">
-                <div class="tab-pane fade ${param.tab ne 'register' ? 'show active' : ''}" id="tabCusLogin">
+                <div class="tab-pane fade ${param.tab ne 'register' and activeTab ne 'register' ? 'show active' : ''}" id="tabCusLogin">
                     <form action="${ctx}/khach-hang/dang-nhap" method="post">
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Số điện thoại hoặc Email</label>
@@ -84,7 +84,7 @@
                     </div>
                 </div>
 
-                <div class="tab-pane fade ${param.tab eq 'register' ? 'show active' : ''}" id="tabCusReg">
+                <div class="tab-pane fade ${param.tab eq 'register' or activeTab eq 'register' ? 'show active' : ''}" id="tabCusReg">
                     <form action="${ctx}/khach-hang/dang-ky" method="post">
                         <div class="row g-2 mb-2">
                             <div class="col-md-6">

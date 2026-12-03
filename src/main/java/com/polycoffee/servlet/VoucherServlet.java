@@ -38,9 +38,14 @@ public class VoucherServlet extends HttpServlet {
             throws ServletException, IOException {
         String uri = req.getRequestURI();
         if (uri.contains("/add") || uri.contains("/edit")) {
-            int id = ParamUtil.getInt(req, "id");
-            if (id > 0) {
-                req.setAttribute("voucher", khuyenMaiDAO.findById(id));
+            if (uri.contains("/edit")) {
+                int id = ParamUtil.getInt(req, "id");
+                KhuyenMai km = id > 0 ? khuyenMaiDAO.findById(id) : null;
+                if (km == null) {
+                    resp.sendRedirect(req.getContextPath() + "/manager/vouchers?msg=notfound");
+                    return;
+                }
+                req.setAttribute("voucher", km);
             }
             req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
             return;
@@ -61,7 +66,20 @@ public class VoucherServlet extends HttpServlet {
                 filtered.add(km);
             }
         }
-        req.setAttribute("vouchers", filtered);
+        int pageSize = 10;
+        int page = Math.max(1, ParamUtil.getInt(req, "page"));
+        int totalItems = filtered.size();
+        int totalPages = Math.max(1, (int) Math.ceil((double) totalItems / pageSize));
+        if (page > totalPages) {
+            page = totalPages;
+        }
+        int from = Math.min(totalItems, (page - 1) * pageSize);
+        int to = Math.min(totalItems, from + pageSize);
+
+        req.setAttribute("vouchers", filtered.subList(from, to));
+        req.setAttribute("totalItems", totalItems);
+        req.setAttribute("currentPage", page);
+        req.setAttribute("totalPages", totalPages);
         req.setAttribute("keyword", keyword);
         req.setAttribute("status", statusTrim);
         req.getRequestDispatcher("/views/voucher/voucher-list.jsp").forward(req, resp);
@@ -87,24 +105,26 @@ public class VoucherServlet extends HttpServlet {
         String ten = ParamUtil.getString(req, "tenKhuyenMai");
         String moTa = ParamUtil.getString(req, "moTa");
         String loaiGiam = ParamUtil.getString(req, "loaiGiamGia");
-        long giaTri = Math.max(0L, ParamUtil.getLong(req, "giaTriGiam"));
-        long giamToiDa = Math.max(0L, ParamUtil.getLong(req, "giamToiDa"));
-        long donToiThieu = Math.max(0L, ParamUtil.getLong(req, "donToiThieu"));
+        long rawGiaTri = ParamUtil.getLong(req, "giaTriGiam");
+        long rawGiamToiDa = ParamUtil.getLong(req, "giamToiDa");
+        long rawDonToiThieu = ParamUtil.getLong(req, "donToiThieu");
         String phamVi = ParamUtil.getString(req, "phamViApDung");
         String hangToiThieu = ParamUtil.getString(req, "hangToiThieu");
-        int diemCanDoi = Math.max(0, ParamUtil.getInt(req, "diemCanDoi"));
-        int tongLuot = Math.max(1, ParamUtil.getInt(req, "tongLuotPhatHanh"));
-        int gioiHan = Math.max(1, ParamUtil.getInt(req, "gioiHanMoiKhach"));
+        int rawDiemCanDoi = ParamUtil.getInt(req, "diemCanDoi");
+        int rawTongLuot = ParamUtil.getInt(req, "tongLuotPhatHanh");
+        int rawGioiHan = ParamUtil.getInt(req, "gioiHanMoiKhach");
         Date start = DateUtil.toDate(ParamUtil.getString(req, "ngayBatDau"), "yyyy-MM-dd");
         Date end = DateUtil.toDate(ParamUtil.getString(req, "ngayKetThuc"), "yyyy-MM-dd");
+        int rawThuTu = ParamUtil.getInt(req, "thuTuHienThi");
         String trangThai = ParamUtil.getString(req, "trangThai");
 
-        if (start == null) start = new Date();
-        if (end == null || end.before(start)) end = DateUtil.addDays(start, 30);
         if (hangToiThieu != null && hangToiThieu.isBlank()) hangToiThieu = null;
         if (loaiGiam == null || (!"PERCENT".equals(loaiGiam) && !"FIXED_AMOUNT".equals(loaiGiam))) loaiGiam = "FIXED_AMOUNT";
         if (phamVi == null || phamVi.isBlank()) phamVi = "ALL";
         if (trangThai == null || trangThai.isBlank()) trangThai = "ACTIVE";
+
+        Date effectiveStart = start != null ? start : new Date();
+        Date effectiveEnd = end != null ? end : DateUtil.addDays(effectiveStart, 30);
 
         KhuyenMai existing = isEdit ? khuyenMaiDAO.findById(id) : null;
         KhuyenMai km = KhuyenMai.builder()
@@ -113,22 +133,56 @@ public class VoucherServlet extends HttpServlet {
                 .tenKhuyenMai(ten)
                 .moTa(moTa)
                 .loaiGiamGia(loaiGiam)
-                .giaTriGiam(giaTri)
-                .giamToiDa(giamToiDa > 0 ? giamToiDa : null)
-                .donToiThieu(donToiThieu)
+                .giaTriGiam(rawGiaTri)
+                .giamToiDa(rawGiamToiDa > 0 ? rawGiamToiDa : null)
+                .donToiThieu(rawDonToiThieu)
                 .phamViApDung(phamVi)
                 .hangToiThieu(hangToiThieu)
-                .diemCanDoi(diemCanDoi)
-                .tongLuotPhatHanh(tongLuot)
+                .diemCanDoi(rawDiemCanDoi)
+                .tongLuotPhatHanh(Math.max(1, rawTongLuot))
                 .soLuotDaDung(existing != null ? existing.getSoLuotDaDung() : 0)
-                .gioiHanMoiKhach(gioiHan)
-                .ngayBatDau(start)
-                .ngayKetThuc(end)
+                .gioiHanMoiKhach(Math.max(1, rawGioiHan))
+                .ngayBatDau(effectiveStart)
+                .ngayKetThuc(effectiveEnd)
+                .thuTuHienThi(rawThuTu)
                 .trangThai(trangThai)
                 .build();
 
         if (code == null || code.isBlank() || ten == null || ten.isBlank()) {
             req.setAttribute("error", "Mã code và tên khuyến mãi không được để trống!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        if (rawGiaTri <= 0L) {
+            req.setAttribute("error", "Giá trị giảm phải lớn hơn 0!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        if ("PERCENT".equals(loaiGiam) && rawGiaTri > 100L) {
+            req.setAttribute("error", "Phần trăm giảm giá phải từ 1% đến 100%!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        if (rawDonToiThieu < 0L || rawGiamToiDa < 0L || rawDiemCanDoi < 0 || rawThuTu < 0) {
+            req.setAttribute("error", "Đơn tối thiểu, giảm tối đa, điểm cần đổi và thứ tự hiển thị không được âm!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        if (start != null && end != null && end.before(start)) {
+            req.setAttribute("error", "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        boolean dupCode = isEdit
+                ? !khuyenMaiDAO.findBySql("SELECT * FROM dbo.KHUYEN_MAI WHERE UPPER(ma_code_km) = UPPER(?) AND id_khuyen_mai <> ?", km.getMaCodeKm(), id).isEmpty()
+                : !khuyenMaiDAO.findBySql("SELECT * FROM dbo.KHUYEN_MAI WHERE UPPER(ma_code_km) = UPPER(?)", km.getMaCodeKm()).isEmpty();
+        if (dupCode) {
+            req.setAttribute("error", "Mã khuyến mãi '" + km.getMaCodeKm() + "' đã tồn tại trên hệ thống!");
             req.setAttribute("voucher", km);
             req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
             return;
@@ -145,7 +199,7 @@ public class VoucherServlet extends HttpServlet {
             }
             resp.sendRedirect(req.getContextPath() + "/manager/vouchers?msg=" + (rs > 0 ? "ok" : "error"));
         } catch (Exception e) {
-            req.setAttribute("error", "Lỗi lưu khuyến mãi: " + e.getMessage());
+            req.setAttribute("error", "Không thể lưu khuyến mãi (vui lòng kiểm tra mã code và dữ liệu nhập).");
             req.setAttribute("voucher", km);
             req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
         }

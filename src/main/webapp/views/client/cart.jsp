@@ -6,7 +6,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h3 class="fw-bold text-espresso mb-0"><i class="bi bi-bag-heart-fill text-caramel me-2"></i>Giỏ Hàng Của Bạn</h3>
+        <h3 class="fw-bold text-espresso mb-0 font-display"><i class="bi bi-bag-heart-fill text-caramel me-2"></i>Giỏ Hàng Của Bạn</h3>
         <div class="small text-muted">Tích chọn các món muốn mua, chỉnh số lượng hoặc nhấn Mua hàng để chuyển sang trang Thanh toán</div>
     </div>
     <div class="d-flex gap-2">
@@ -84,13 +84,13 @@
                                 <a href="${ctx}/khach-hang/san-pham?id=${kc.idSanPham}" class="d-block rounded-3 overflow-hidden border bg-cream" style="height:66px;width:66px;">
                                     <c:choose>
                                         <c:when test="${not empty imgPath and imgPath.startsWith('http')}">
-                                            <img src="${imgPath}" alt="" class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/drink-default.jpg'">
+                                            <img src="${imgPath}" alt="" class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/no-image.svg'">
                                         </c:when>
                                         <c:when test="${not empty imgPath and imgPath.startsWith('/')}">
-                                            <img src="${ctx}${imgPath}" alt="" class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/drink-default.jpg'">
+                                            <img src="${ctx}${imgPath}" alt="" class="w-100 h-100 object-fit-cover" onerror="this.src='${ctx}/assets/img/no-image.svg'">
                                         </c:when>
                                         <c:otherwise>
-                                            <img src="${ctx}/assets/img/drink-default.jpg" alt="" class="w-100 h-100 object-fit-cover">
+                                            <img src="${ctx}/assets/img/no-image.svg" alt="" class="w-100 h-100 object-fit-cover">
                                         </c:otherwise>
                                     </c:choose>
                                 </a>
@@ -152,7 +152,7 @@
                 </c:forEach>
             </div>
 
-            <!-- Sticky Shopee Checkout Footer Bar -->
+            <!-- Sticky Checkout Footer Bar -->
             <form action="${ctx}/khach-hang/dat-mon" method="post" id="prepareCheckoutForm"
                   class="p-3 rounded-4 bg-cream border border-warning-subtle d-flex flex-wrap justify-content-between align-items-center gap-3 sticky-bottom shadow-sm">
                 <input type="hidden" name="action" value="prepare-checkout">
@@ -190,6 +190,8 @@ function toggleAllCartItems(checked) {
 }
 
 function recalcCartSelection() {
+    const lineCountEl = document.getElementById('selLineCount');
+    if (!lineCountEl) return;
     const cbs = document.querySelectorAll('.cart-item-cb');
     let lines = 0, qty = 0, total = 0, allChecked = true;
     cbs.forEach(function (cb) {
@@ -206,7 +208,7 @@ function recalcCartSelection() {
     if (t) t.checked = (cbs.length > 0 && allChecked);
     if (b) b.checked = (cbs.length > 0 && allChecked);
 
-    document.getElementById('selLineCount').textContent = lines;
+    lineCountEl.textContent = lines;
     document.getElementById('selDrinkQty').textContent = qty;
     document.getElementById('btnCheckoutQty').textContent = qty;
     document.getElementById('selSubtotalDisplay').textContent = PolyCoffee.formatVnd(total);

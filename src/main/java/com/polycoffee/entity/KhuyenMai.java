@@ -33,7 +33,26 @@ public class KhuyenMai {
     private Integer gioiHanMoiKhach;
     private Date ngayBatDau;
     private Date ngayKetThuc;
+    private Integer thuTuHienThi;
     private String trangThai;
+
+    public KhuyenMai(Integer idKhuyenMai, String maCodeKm, String tenKhuyenMai, String moTa,
+                     String loaiGiamGia, Long giaTriGiam, Long giamToiDa, Long donToiThieu,
+                     String phamViApDung, String hangToiThieu, Integer diemCanDoi,
+                     Integer tongLuotPhatHanh, Integer soLuotDaDung, Integer gioiHanMoiKhach,
+                     Date ngayBatDau, Date ngayKetThuc, String trangThai) {
+        this(idKhuyenMai, maCodeKm, tenKhuyenMai, moTa, loaiGiamGia, giaTriGiam, giamToiDa,
+                donToiThieu, phamViApDung, hangToiThieu, diemCanDoi, tongLuotPhatHanh,
+                soLuotDaDung, gioiHanMoiKhach, ngayBatDau, ngayKetThuc, 0, trangThai);
+    }
+
+    public Integer getThuTuHienThi() {
+        return thuTuHienThi;
+    }
+
+    public void setThuTuHienThi(Integer thuTuHienThi) {
+        this.thuTuHienThi = thuTuHienThi;
+    }
 
 
 

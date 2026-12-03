@@ -109,6 +109,12 @@
             </div>
 
             <div class="col-md-4">
+                <label class="form-label fw-semibold">Thứ tự hiển thị</label>
+                <input type="number" class="form-control" name="thuTuHienThi" min="0"
+                       value="${empty voucher or empty voucher.thuTuHienThi ? 1 : voucher.thuTuHienThi}">
+                <div class="form-text">Số nhỏ hiển thị trước trên Trang chủ &amp; Ví Voucher</div>
+            </div>
+            <div class="col-md-4">
                 <label class="form-label fw-semibold">Trạng thái</label>
                 <select class="form-select" name="trangThai">
                     <option value="ACTIVE" ${voucher.trangThai eq 'ACTIVE' or empty voucher ? 'selected' : ''}>ACTIVE</option>

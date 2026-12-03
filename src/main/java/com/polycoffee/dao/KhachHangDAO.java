@@ -149,4 +149,17 @@ public class KhachHangDAO implements CrudDAO<KhachHang, Integer> {
         List<KhachHang> list = findBySql(sql, soDienThoai);
         return list.isEmpty() ? null : list.get(0);
     }
+
+    public boolean deductAvailablePointsAtomic(int idKhachHang, int points) {
+        if (idKhachHang <= 0 || points <= 0) {
+            return false;
+        }
+        String sql = "UPDATE dbo.KHACH_HANG SET diem_kha_dung = ISNULL(diem_kha_dung, 0) - ? "
+                + "WHERE id_khach_hang = ? AND ISNULL(diem_kha_dung, 0) >= ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, points, idKhachHang, points) > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi tru diem kha dung KHACH_HANG: " + e.getMessage(), e);
+        }
+    }
 }

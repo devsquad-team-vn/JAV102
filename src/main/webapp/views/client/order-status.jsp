@@ -6,8 +6,8 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-        <h3 class="fw-bold text-espresso mb-0"><i class="bi bi-box-seam-fill text-caramel me-2"></i>Theo Dõi Đơn Mua &amp; Trạng Thái</h3>
-        <div class="small text-muted">Cập nhật tiến trình pha chế tại quầy theo thời gian thực chuẩn Shopee</div>
+        <h3 class="fw-bold text-espresso mb-0 font-display"><i class="bi bi-box-seam-fill text-caramel me-2"></i>Theo Dõi Đơn Mua &amp; Trạng Thái</h3>
+        <div class="small text-muted">Cập nhật tiến trình pha chế tại quầy theo thời gian thực</div>
     </div>
     <div class="d-flex align-items-center gap-2">
         <span class="badge bg-cream text-coffee border px-3 py-2">
@@ -31,32 +31,32 @@
     <c:when test="${param.msg eq 'unauthorized'}"><div class="alert alert-danger py-2 small">Bạn không có quyền truy cập đơn hàng này.</div></c:when>
 </c:choose>
 
-<!-- SHOPEE-STYLE STATUS TABS -->
+<!-- ORDER STATUS FILTER TABS -->
 <div class="card-poly p-2 mb-4">
     <div class="nav nav-pills nav-fill flex-nowrap overflow-auto gap-1 small">
         <a href="${ctx}/khach-hang/don-hang?status=ALL"
-           class="nav-link text-nowrap ${statusFilter eq 'ALL' ? 'bg-espresso text-white fw-bold' : 'text-espresso'}">
-            Tất cả <span class="badge ${statusFilter eq 'ALL' ? 'bg-warning text-dark' : 'bg-light text-dark border'} ms-1">${cntAll}</span>
+           class="nav-link rounded-pill text-nowrap ${statusFilter eq 'ALL' ? 'active bg-espresso text-white fw-bold' : 'text-espresso'}">
+            Tất cả <span class="badge rounded-pill pc-num ${statusFilter eq 'ALL' ? 'bg-warning text-dark' : 'bg-cream text-espresso border'} ms-1">${cntAll}</span>
         </a>
         <a href="${ctx}/khach-hang/don-hang?status=PENDING_CONFIRM"
-           class="nav-link text-nowrap ${statusFilter eq 'PENDING_CONFIRM' ? 'bg-espresso text-white fw-bold' : 'text-espresso'}">
-            Chờ xác nhận <span class="badge ${statusFilter eq 'PENDING_CONFIRM' ? 'bg-warning text-dark' : 'bg-light text-dark border'} ms-1">${cntPending}</span>
+           class="nav-link rounded-pill text-nowrap ${statusFilter eq 'PENDING_CONFIRM' ? 'active bg-espresso text-white fw-bold' : 'text-espresso'}">
+            Chờ xác nhận <span class="badge rounded-pill pc-num ${statusFilter eq 'PENDING_CONFIRM' ? 'bg-warning text-dark' : 'bg-cream text-espresso border'} ms-1">${cntPending}</span>
         </a>
         <a href="${ctx}/khach-hang/don-hang?status=PREPARING"
-           class="nav-link text-nowrap ${statusFilter eq 'PREPARING' ? 'bg-espresso text-white fw-bold' : 'text-espresso'}">
-            Đang pha chế <span class="badge ${statusFilter eq 'PREPARING' ? 'bg-warning text-dark' : 'bg-light text-dark border'} ms-1">${cntPreparing}</span>
+           class="nav-link rounded-pill text-nowrap ${statusFilter eq 'PREPARING' ? 'active bg-espresso text-white fw-bold' : 'text-espresso'}">
+            Đang pha chế <span class="badge rounded-pill pc-num ${statusFilter eq 'PREPARING' ? 'bg-warning text-dark' : 'bg-cream text-espresso border'} ms-1">${cntPreparing}</span>
         </a>
         <a href="${ctx}/khach-hang/don-hang?status=READY"
-           class="nav-link text-nowrap ${statusFilter eq 'READY' ? 'bg-espresso text-white fw-bold' : 'text-espresso'}">
-            Chờ lấy hàng <span class="badge ${statusFilter eq 'READY' ? 'bg-warning text-dark' : 'bg-light text-dark border'} ms-1">${cntReady}</span>
+           class="nav-link rounded-pill text-nowrap ${statusFilter eq 'READY' ? 'active bg-espresso text-white fw-bold' : 'text-espresso'}">
+            Chờ lấy hàng <span class="badge rounded-pill pc-num ${statusFilter eq 'READY' ? 'bg-warning text-dark' : 'bg-cream text-espresso border'} ms-1">${cntReady}</span>
         </a>
         <a href="${ctx}/khach-hang/don-hang?status=COMPLETED"
-           class="nav-link text-nowrap ${statusFilter eq 'COMPLETED' ? 'bg-espresso text-white fw-bold' : 'text-espresso'}">
-            Hoàn tất <span class="badge ${statusFilter eq 'COMPLETED' ? 'bg-warning text-dark' : 'bg-light text-dark border'} ms-1">${cntCompleted}</span>
+           class="nav-link rounded-pill text-nowrap ${statusFilter eq 'COMPLETED' ? 'active bg-espresso text-white fw-bold' : 'text-espresso'}">
+            Hoàn tất <span class="badge rounded-pill pc-num ${statusFilter eq 'COMPLETED' ? 'bg-warning text-dark' : 'bg-cream text-espresso border'} ms-1">${cntCompleted}</span>
         </a>
         <a href="${ctx}/khach-hang/don-hang?status=CANCELLED"
-           class="nav-link text-nowrap ${statusFilter eq 'CANCELLED' ? 'bg-espresso text-white fw-bold' : 'text-espresso'}">
-            Đã hủy <span class="badge ${statusFilter eq 'CANCELLED' ? 'bg-warning text-dark' : 'bg-light text-dark border'} ms-1">${cntCancelled}</span>
+           class="nav-link rounded-pill text-nowrap ${statusFilter eq 'CANCELLED' ? 'active bg-espresso text-white fw-bold' : 'text-espresso'}">
+            Đã hủy <span class="badge rounded-pill pc-num ${statusFilter eq 'CANCELLED' ? 'bg-warning text-dark' : 'bg-cream text-espresso border'} ms-1">${cntCancelled}</span>
         </a>
     </div>
 </div>
@@ -85,10 +85,10 @@
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 mb-3 border-bottom">
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-1">
-                        <span class="badge bg-caramel-soft text-espresso border">${selectedOrder.kenhBan}</span>
+                        <span class="badge bg-caramel-soft text-espresso border">${selectedOrder.kenhBan eq 'WEB' ? 'Đặt Online' : (selectedOrder.kenhBan eq 'POS' ? 'Tại quầy' : selectedOrder.kenhBan)}</span>
                         <h5 class="fw-bold text-espresso mb-0 font-monospace"><c:out value="${selectedOrder.maDonHang}"/></h5>
                     </div>
-                    <div class="small text-muted">
+                    <div class="small text-muted pc-num">
                         Đặt lúc: <fmt:formatDate value="${selectedOrder.ngayTao}" pattern="dd/MM/yyyy HH:mm"/> •
                         Hẹn lấy: <strong><fmt:formatDate value="${selectedOrder.gioHenLay}" pattern="HH:mm dd/MM"/></strong>
                     </div>
@@ -96,19 +96,19 @@
                 <div class="text-end">
                     <c:if test="${not empty selectedOrder.maNhanDo}">
                         <div class="small text-muted">Mã PIN nhận đồ tại quầy</div>
-                        <span class="badge text-bg-dark fs-5 font-monospace px-3 py-2"><c:out value="${selectedOrder.maNhanDo}"/></span>
+                        <span class="badge text-bg-dark fs-5 font-monospace px-3 py-2 pc-num"><c:out value="${selectedOrder.maNhanDo}"/></span>
                     </c:if>
                 </div>
             </div>
 
-            <!-- Shopee Stepper 4 Bước -->
+            <!-- Tiến trình 4 Bước -->
             <c:choose>
                 <c:when test="${selectedOrder.trangThaiDon eq 'CANCELLED'}">
                     <div class="alert alert-danger py-2 small mb-3">
                         <i class="bi bi-x-circle-fill me-1"></i>
                         <strong>Đơn hàng đã bị hủy:</strong> <c:out value="${selectedOrder.lyDoHuy}"/>
                         <c:if test="${not empty selectedOrder.ghiChuHoanTien}">
-                            <div class="mt-1"><strong>Hoàn tiền:</strong> <c:out value="${selectedOrder.ghiChuHoanTien}"/> (${selectedOrder.trangThaiTt})</div>
+                            <div class="mt-1"><strong>Hoàn tiền:</strong> <c:out value="${selectedOrder.ghiChuHoanTien}"/> (${selectedOrder.trangThaiTt eq 'REFUNDED' ? 'Đã hoàn tiền' : (selectedOrder.trangThaiTt eq 'PAID' ? 'Đã thanh toán' : (selectedOrder.trangThaiTt eq 'UNPAID' ? 'Chưa thanh toán' : selectedOrder.trangThaiTt))})</div>
                         </c:if>
                     </div>
                 </c:when>
@@ -143,9 +143,9 @@
                     <c:set var="imgPath" value="${drinkImageMap[kc.idSanPham]}"/>
                     <div class="p-3 d-flex align-items-center justify-content-between gap-3 ${!st.last ? 'border-bottom' : ''} bg-white">
                         <div class="d-flex align-items-center gap-3">
-                            <img src="${not empty imgPath and imgPath.startsWith('/') ? ctx.concat(imgPath) : ctx.concat('/assets/img/drink-default.jpg')}"
+                            <img src="${not empty imgPath and imgPath.startsWith('/') ? ctx.concat(imgPath) : ctx.concat('/assets/img/no-image.svg')}"
                                  alt="" class="rounded-3 border object-fit-cover" style="width:54px;height:54px;"
-                                 onerror="this.src='${ctx}/assets/img/drink-default.jpg'">
+                                 onerror="this.src='${ctx}/assets/img/no-image.svg'">
                             <div>
                                 <div class="fw-bold text-espresso small">
                                     x${ct.soLuong} <c:out value="${drinkNameMap[kc.idSanPham]}"/>
@@ -290,11 +290,18 @@
                        class="text-decoration-none p-3 rounded-3 border ${selectedOrder != null and selectedOrder.idDonHang == dh.idDonHang ? 'border-warning bg-caramel-soft' : 'bg-white'}">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <strong class="font-monospace text-espresso small"><c:out value="${dh.maDonHang}"/></strong>
-                            <span class="badge ${dh.trangThaiDon eq 'COMPLETED' ? 'text-bg-success' : (dh.trangThaiDon eq 'CANCELLED' ? 'text-bg-danger' : (dh.trangThaiDon eq 'READY' ? 'text-bg-primary' : 'text-bg-warning'))}">
-                                ${dh.trangThaiDon eq 'READY' ? 'CHỜ LẤY HÀNG' : dh.trangThaiDon}
+                            <span class="badge rounded-pill ${dh.trangThaiDon eq 'COMPLETED' ? 'bg-success-subtle text-success border border-success-subtle' : (dh.trangThaiDon eq 'CANCELLED' ? 'bg-danger-subtle text-danger border border-danger-subtle' : (dh.trangThaiDon eq 'READY' ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-warning-subtle text-dark border border-warning-subtle'))}">
+                                <c:choose>
+                                    <c:when test="${dh.trangThaiDon eq 'PENDING_CONFIRM'}">Chờ xác nhận</c:when>
+                                    <c:when test="${dh.trangThaiDon eq 'PREPARING'}">Đang pha chế</c:when>
+                                    <c:when test="${dh.trangThaiDon eq 'READY'}">Chờ lấy hàng</c:when>
+                                    <c:when test="${dh.trangThaiDon eq 'COMPLETED'}">Hoàn tất</c:when>
+                                    <c:when test="${dh.trangThaiDon eq 'CANCELLED'}">Đã hủy</c:when>
+                                    <c:otherwise><c:out value="${dh.trangThaiDon}"/></c:otherwise>
+                                </c:choose>
                             </span>
                         </div>
-                        <div class="d-flex justify-content-between small text-muted">
+                        <div class="d-flex justify-content-between small text-muted pc-num">
                             <span><fmt:formatDate value="${dh.ngayTao}" pattern="dd/MM HH:mm"/></span>
                             <strong class="text-caramel"><fmt:formatNumber value="${dh.tongThanhToan}" type="number"/>đ</strong>
                         </div>

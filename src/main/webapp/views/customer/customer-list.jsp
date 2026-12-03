@@ -61,7 +61,7 @@
 </div>
 
 <div class="card card-poly p-3 bg-white">
-    <div class="small text-muted mb-2">Tổng cộng: <strong class="text-espresso pc-num">${customers.size()}</strong> khách hàng</div>
+    <div class="small text-muted mb-2">Tổng cộng: <strong class="text-espresso pc-num">${totalItems}</strong> khách hàng (Trang ${currentPage}/${totalPages})</div>
     <div class="table-responsive">
         <table class="table table-poly table-hover align-middle mb-0">
             <thead>
@@ -88,7 +88,16 @@
                     </td>
                     <td data-col-role="detail"><span class="badge bg-warning text-dark"><c:out value="${kh.hangThanhVien}"/></span></td>
                     <td class="pc-num text-nowrap" data-col-role="detail"><strong>${kh.diemKhaDung}</strong> / ${kh.tongDiemTichLuy}</td>
-                    <td data-col-role="detail"><code><c:out value="${kh.maPinKichHoat}"/></code></td>
+                    <td data-col-role="detail">
+                        <c:choose>
+                            <c:when test="${not empty kh.maPinKichHoat}">
+                                <code title="Mã PIN kích hoạt đã được ẩn bảo mật">••••••</code>
+                            </c:when>
+                            <c:otherwise>
+                                <span class="text-muted">—</span>
+                            </c:otherwise>
+                        </c:choose>
+                    </td>
                     <td data-col-role="meta">
                         <span class="badge ${kh.dangHoatDong ? 'bg-success' : 'bg-secondary'}">
                             ${kh.dangHoatDong ? 'Hoạt động' : 'Đã khóa'}
@@ -118,6 +127,23 @@
             </tbody>
         </table>
     </div>
+    <c:if test="${totalPages > 1}">
+        <nav class="mt-3">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <c:forEach begin="1" end="${totalPages}" var="p">
+                    <c:url var="pageUrl" value="/manager/customers">
+                        <c:param name="page" value="${p}"/>
+                        <c:if test="${not empty keyword}"><c:param name="keyword" value="${keyword}"/></c:if>
+                        <c:if test="${not empty tier}"><c:param name="tier" value="${tier}"/></c:if>
+                        <c:if test="${not empty status}"><c:param name="status" value="${status}"/></c:if>
+                    </c:url>
+                    <li class="page-item ${p == currentPage ? 'active' : ''}">
+                        <a class="page-link" href="${pageUrl}">${p}</a>
+                    </li>
+                </c:forEach>
+            </ul>
+        </nav>
+    </c:if>
 </div>
 
 <jsp:include page="/views/layout/footer.jsp"/>

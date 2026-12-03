@@ -50,7 +50,7 @@
 </div>
 
 <div class="card card-poly p-3 bg-white">
-    <div class="small text-muted mb-2">Tổng cộng: <strong class="text-espresso pc-num">${vouchers.size()}</strong> chương trình khuyến mãi</div>
+    <div class="small text-muted mb-2">Tổng cộng: <strong class="text-espresso pc-num">${totalItems}</strong> chương trình khuyến mãi (Trang ${currentPage}/${totalPages})</div>
     <div class="table-responsive">
         <table class="table table-poly table-hover align-middle mb-0">
             <thead>
@@ -60,6 +60,7 @@
                 <th>Phạm vi / Hạng</th>
                 <th>Lượt dùng</th>
                 <th>Hiệu lực</th>
+                <th class="text-center">Thứ tự</th>
                 <th>Trạng thái</th>
                 <th class="text-end">Hành động</th>
             </tr>
@@ -72,6 +73,8 @@
                     <c:when test="${v.phamViApDung eq 'TIER_REWARD'}"><c:set var="scopeLabel" value="Hạng TV"/></c:when>
                     <c:when test="${v.phamViApDung eq 'WEB'}"><c:set var="scopeLabel" value="Online"/></c:when>
                     <c:when test="${v.phamViApDung eq 'POS'}"><c:set var="scopeLabel" value="Tại quầy"/></c:when>
+                    <c:when test="${v.phamViApDung eq 'PRIVATE'}"><c:set var="scopeLabel" value="Riêng tư"/></c:when>
+                    <c:when test="${v.phamViApDung eq 'PUBLIC'}"><c:set var="scopeLabel" value="Công khai"/></c:when>
                 </c:choose>
                 <tr>
                     <td data-col-role="primary">
@@ -97,6 +100,7 @@
                         <div><fmt:formatDate value="${v.ngayBatDau}" pattern="dd/MM/yy"/></div>
                         <div class="text-muted">&rarr; <fmt:formatDate value="${v.ngayKetThuc}" pattern="dd/MM/yy"/></div>
                     </td>
+                    <td class="text-center pc-num" data-col-role="detail">${v.thuTuHienThi}</td>
                     <td data-col-role="meta">
                         <span class="badge ${v.trangThai eq 'ACTIVE' ? 'bg-success' : (v.trangThai eq 'EXPIRED' ? 'bg-danger' : 'bg-secondary')}">
                             <c:choose>
@@ -120,11 +124,27 @@
                 </tr>
             </c:forEach>
             <c:if test="${empty vouchers}">
-                <tr><td colspan="7" class="text-center text-muted py-4">Không tìm thấy chương trình khuyến mãi nào phù hợp.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-4">Không tìm thấy chương trình khuyến mãi nào phù hợp.</td></tr>
             </c:if>
             </tbody>
         </table>
     </div>
+    <c:if test="${totalPages > 1}">
+        <nav class="mt-3">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <c:forEach begin="1" end="${totalPages}" var="p">
+                    <c:url var="pageUrl" value="/manager/vouchers">
+                        <c:param name="page" value="${p}"/>
+                        <c:if test="${not empty keyword}"><c:param name="keyword" value="${keyword}"/></c:if>
+                        <c:if test="${not empty status}"><c:param name="status" value="${status}"/></c:if>
+                    </c:url>
+                    <li class="page-item ${p == currentPage ? 'active' : ''}">
+                        <a class="page-link" href="${pageUrl}">${p}</a>
+                    </li>
+                </c:forEach>
+            </ul>
+        </nav>
+    </c:if>
 </div>
 
 <jsp:include page="/views/layout/footer.jsp"/>

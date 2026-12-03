@@ -24,18 +24,21 @@ import com.polycoffee.util.AppConfig;
 import com.polycoffee.util.AuthUtil;
 import com.polycoffee.util.CodeGeneratorUtil;
 import com.polycoffee.util.DateUtil;
+import com.polycoffee.util.FileUtil;
 import com.polycoffee.util.MailUtil;
 import com.polycoffee.util.ParamUtil;
 import com.polycoffee.util.PasswordResetTokenUtil;
 import com.polycoffee.util.SePayUtil;
 import com.polycoffee.websocket.OrderNotificationSocket;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.Part;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -47,10 +50,14 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Calendar;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Servlet kenh Khach hang dat mon Online (Click & Collect + VietQR khong COD + Topping + Danh gia sao),
@@ -58,6 +65,7 @@ import java.util.Map;
  *
  * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
+@MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024)
 @WebServlet({
         "/khach-hang/menu",
         "/khach-hang/san-pham",
@@ -86,7 +94,9 @@ public class ClientOrderServlet extends HttpServlet {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String CART_COOKIE_NAME = "POLYCOFFEE_CART";
     private static final Map<String, String> ACCOUNT_CART_STORE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, Object> REDEEM_LOCKS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long QR_TIMEOUT_MS = 5L * 60 * 1000;
+    private static final int MENU_PAGE_SIZE = 9;
 
     @Data
     @NoArgsConstructor
@@ -95,6 +105,51 @@ public class ClientOrderServlet extends HttpServlet {
         private static final long serialVersionUID = 1L;
         private ChiTietDonHang detail;
         private List<Topping> toppings;
+    }
+
+    public static class WalletVoucherGroup implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final ViVoucherKhachHang sample;
+        private int quantity;
+        private Date earliestExpiry;
+
+        public WalletVoucherGroup(ViVoucherKhachHang first) {
+            this.sample = first;
+            this.quantity = 1;
+            this.earliestExpiry = first.getNgayHetHan();
+        }
+
+        public void add(ViVoucherKhachHang w) {
+            this.quantity++;
+            if (w != null && w.getNgayHetHan() != null
+                    && (this.earliestExpiry == null || w.getNgayHetHan().before(this.earliestExpiry))) {
+                this.earliestExpiry = w.getNgayHetHan();
+            }
+        }
+
+        public ViVoucherKhachHang getSample() {
+            return sample;
+        }
+
+        public int getQuantity() {
+            return quantity;
+        }
+
+        public Date getEarliestExpiry() {
+            return earliestExpiry;
+        }
+
+        public Integer getIdKhuyenMai() {
+            return sample != null ? sample.getIdKhuyenMai() : null;
+        }
+
+        public String getTrangThai() {
+            return sample != null ? sample.getTrangThai() : null;
+        }
+
+        public String getNguonNhan() {
+            return sample != null ? sample.getNguonNhan() : null;
+        }
     }
 
     @Data
@@ -162,6 +217,9 @@ public class ClientOrderServlet extends HttpServlet {
             return;
         }
         if (uri.endsWith("/dang-nhap") || uri.endsWith("/dang-ky")) {
+            if (uri.endsWith("/dang-ky")) {
+                req.setAttribute("activeTab", "register");
+            }
             req.getRequestDispatcher("/views/auth/customer_login.jsp").forward(req, resp);
             return;
         }
@@ -170,18 +228,15 @@ public class ClientOrderServlet extends HttpServlet {
             return;
         }
         if (uri.endsWith("/dat-lai-mat-khau")) {
-            String token = ParamUtil.getString(req, "token");
-            PasswordResetTokenUtil.ResetToken rt = PasswordResetTokenUtil.peekValid(token, "CUSTOMER");
-            if (rt != null) {
-                req.setAttribute("resetToken", token);
-                req.setAttribute("prefillEmail", rt.email());
-            } else {
-                req.setAttribute("error", "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (15 phút)!");
+            String email = ParamUtil.getString(req, "email");
+            if (email != null && !email.isBlank()) {
+                req.setAttribute("otpStep", true);
+                req.setAttribute("prefillEmail", email.trim());
             }
             req.getRequestDispatcher("/views/auth/customer_forgot_password.jsp").forward(req, resp);
             return;
         }
-        if (uri.endsWith("/kich-hoat-tai-khoan")) {
+        if (uri.endsWith("/kich-hoat-tai-khoan") || uri.endsWith("/kich-hoat")) {
             req.getRequestDispatcher("/views/auth/activate.jsp").forward(req, resp);
             return;
         }
@@ -333,6 +388,8 @@ public class ClientOrderServlet extends HttpServlet {
         }
         session.setAttribute("cartTotalItems", totalQty);
         session.setAttribute("cartSubtotalSession", subtotal);
+        session.setAttribute("clientCartSerialized", serializeCartPayload(cart));
+        session.setAttribute("clientCartScopeKey", getCartScopeKey(session));
         return subtotal;
     }
 
@@ -529,6 +586,7 @@ public class ClientOrderServlet extends HttpServlet {
             session.setAttribute("clientCart", emptyGuest);
             session.setAttribute("activeCartScope", "GUEST");
             session.setAttribute("cartCookieSynced", Boolean.TRUE);
+            session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
             writeCartCookieForScope(req, resp, "GUEST", emptyGuest);
             syncCartBadge(session, emptyGuest);
             return;
@@ -613,24 +671,92 @@ public class ClientOrderServlet extends HttpServlet {
             throws ServletException, IOException {
         int catFilter = ParamUtil.getInt(req, "categoryId");
         String keyword = ParamUtil.getString(req, "keyword");
+        if (keyword == null || keyword.isBlank()) {
+            keyword = ParamUtil.getString(req, "q");
+        }
+        String filter = ParamUtil.getString(req, "filter");
+        String sort = ParamUtil.getString(req, "sort");
+        int page = Math.max(1, ParamUtil.getInt(req, "page"));
 
-        List<DanhMuc> categories = danhMucDAO.findAll();
-        List<SanPham> menuDrinks = new ArrayList<>();
+        List<DanhMuc> categories = danhMucDAO.findBySql(
+                "SELECT * FROM dbo.DANH_MUC WHERE trang_thai = 'ACTIVE' ORDER BY thu_tu_hien_thi ASC");
+        populateSharedProductMaps(req);
+        @SuppressWarnings("unchecked")
+        Map<Integer, List<KichCoSanPham>> sMap = (Map<Integer, List<KichCoSanPham>>) req.getAttribute("sizeMap");
+
+        String kwLower = keyword != null ? keyword.trim().toLowerCase() : "";
+        List<SanPham> filteredDrinks = new ArrayList<>();
         for (SanPham sp : sanPhamDAO.findAll()) {
             if (!"AVAILABLE".equals(sp.getTrangThai())) {
+                continue;
+            }
+            List<KichCoSanPham> availSizes = sMap != null ? sMap.get(sp.getIdSanPham()) : null;
+            if (availSizes == null || availSizes.isEmpty()) {
                 continue;
             }
             if (catFilter > 0 && !Integer.valueOf(catFilter).equals(sp.getIdDanhMuc())) {
                 continue;
             }
-            if (keyword != null && !keyword.isBlank()
-                    && (sp.getTenSanPham() == null || !sp.getTenSanPham().toLowerCase().contains(keyword.toLowerCase()))) {
+            if ("hot".equalsIgnoreCase(filter) && !Boolean.TRUE.equals(sp.getLaMonBanChay())) {
                 continue;
             }
-            menuDrinks.add(sp);
+            if ("new".equalsIgnoreCase(filter) && !Boolean.TRUE.equals(sp.getLaMonMoi())) {
+                continue;
+            }
+            if (!kwLower.isEmpty()) {
+                boolean matchName = sp.getTenSanPham() != null && sp.getTenSanPham().toLowerCase().contains(kwLower);
+                boolean matchCode = sp.getMaSanPham() != null && sp.getMaSanPham().toLowerCase().contains(kwLower);
+                if (!matchName && !matchCode) {
+                    continue;
+                }
+            }
+            filteredDrinks.add(sp);
         }
 
-        populateSharedProductMaps(req);
+        if ("price_asc".equalsIgnoreCase(sort) || "price_desc".equalsIgnoreCase(sort)) {
+            java.util.Comparator<SanPham> cmp = java.util.Comparator.comparingLong(sp -> {
+                List<KichCoSanPham> list = sMap != null ? sMap.get(sp.getIdSanPham()) : null;
+                return (list != null && !list.isEmpty() && list.get(0).getGiaBan() != null)
+                        ? list.get(0).getGiaBan() : Long.MAX_VALUE;
+            });
+            if ("price_desc".equalsIgnoreCase(sort)) {
+                cmp = cmp.reversed();
+            }
+            filteredDrinks.sort(cmp);
+        } else if ("newest".equalsIgnoreCase(sort)) {
+            filteredDrinks.sort(java.util.Comparator
+                    .comparing((SanPham sp) -> Boolean.TRUE.equals(sp.getLaMonMoi())).reversed()
+                    .thenComparing(SanPham::getIdSanPham, java.util.Comparator.reverseOrder()));
+        } else if ("best_seller".equalsIgnoreCase(sort)) {
+            filteredDrinks.sort(java.util.Comparator
+                    .comparing((SanPham sp) -> Boolean.TRUE.equals(sp.getLaMonBanChay())).reversed()
+                    .thenComparingInt(SanPham::getIdSanPham));
+        } else {
+            filteredDrinks.sort(java.util.Comparator
+                    .comparing((SanPham sp) -> Boolean.TRUE.equals(sp.getLaMonBanChay())).reversed()
+                    .thenComparing(java.util.Comparator.comparing((SanPham sp) -> Boolean.TRUE.equals(sp.getLaMonMoi())).reversed())
+                    .thenComparingInt(SanPham::getIdSanPham));
+        }
+
+        int totalItems = filteredDrinks.size();
+        int totalPages = Math.max(1, (int) Math.ceil((double) totalItems / MENU_PAGE_SIZE));
+        if (page > totalPages) {
+            page = totalPages;
+        }
+        int from = Math.min(totalItems, (page - 1) * MENU_PAGE_SIZE);
+        int to = Math.min(totalItems, from + MENU_PAGE_SIZE);
+        List<SanPham> menuDrinks = new ArrayList<>(filteredDrinks.subList(from, to));
+
+        String selectedCategoryName = null;
+        if (catFilter > 0) {
+            for (DanhMuc dm : categories) {
+                if (Integer.valueOf(catFilter).equals(dm.getIdDanhMuc())) {
+                    selectedCategoryName = dm.getTenDanhMuc();
+                    break;
+                }
+            }
+        }
+
         HttpSession session = req.getSession();
         List<WebCartItem> cart = getOrCreateCart(session);
         consolidateCart(cart);
@@ -648,7 +774,15 @@ public class ClientOrderServlet extends HttpServlet {
         req.setAttribute("menuDrinks", menuDrinks);
         req.setAttribute("cartSubtotal", cartSubtotal);
         req.setAttribute("categoryId", catFilter);
+        req.setAttribute("selectedCategoryName", selectedCategoryName);
         req.setAttribute("keyword", keyword);
+        req.setAttribute("currentFilter", filter);
+        req.setAttribute("currentSort", sort);
+        req.setAttribute("currentPage", page);
+        req.setAttribute("totalPages", totalPages);
+        req.setAttribute("totalItems", totalItems);
+        req.setAttribute("displayFrom", totalItems == 0 ? 0 : from + 1);
+        req.setAttribute("displayTo", to);
         req.getRequestDispatcher("/views/client/order-online.jsp").forward(req, resp);
     }
 
@@ -714,9 +848,16 @@ public class ClientOrderServlet extends HttpServlet {
         List<KhuyenMai> allKm = khuyenMaiDAO.findAll();
         Map<Integer, KhuyenMai> voucherMap = new HashMap<>();
         List<KhuyenMai> activeVouchers = new ArrayList<>();
+        java.sql.Timestamp now = new java.sql.Timestamp(System.currentTimeMillis());
         for (KhuyenMai km : allKm) {
             voucherMap.put(km.getIdKhuyenMai(), km);
-            if ("ACTIVE".equals(km.getTrangThai())) {
+            boolean active = "ACTIVE".equals(km.getTrangThai());
+            boolean webAllowed = !"POS".equalsIgnoreCase(km.getPhamViApDung());
+            boolean inTime = (km.getNgayBatDau() == null || !now.before(km.getNgayBatDau()))
+                    && (km.getNgayKetThuc() == null || !now.after(km.getNgayKetThuc()));
+            int used = km.getSoLuotDaDung() != null ? km.getSoLuotDaDung() : 0;
+            boolean hasQuota = km.getTongLuotPhatHanh() == null || used < km.getTongLuotPhatHanh();
+            if (active && webAllowed && inTime && hasQuota) {
                 activeVouchers.add(km);
             }
         }
@@ -833,6 +974,25 @@ public class ClientOrderServlet extends HttpServlet {
         List<WebCartItem> cart = getOrCreateCart(session);
         String action = ParamUtil.getString(req, "action");
 
+        if ("restore_local".equals(action)) {
+            String payload = ParamUtil.getString(req, "payload");
+            int restored = 0;
+            if (cart.isEmpty() && payload != null && !payload.isBlank()
+                    && !Boolean.TRUE.equals(session.getAttribute("cartExplicitlyCleared"))) {
+                populateCartFromPayload(payload, cart);
+                consolidateCart(cart);
+                if (!cart.isEmpty()) {
+                    session.removeAttribute("cartExplicitlyCleared");
+                }
+                syncCartBadge(session, cart);
+                writeCartCookie(req, resp, cart);
+                restored = cart.size();
+            }
+            resp.setContentType("application/json; charset=UTF-8");
+            resp.getWriter().write("{\"restored\":" + restored + "}");
+            return;
+        }
+
         if ("add".equals(action)) {
             int sizeId = ParamUtil.getInt(req, "idKichCoSp");
             int qty = Math.max(1, ParamUtil.getInt(req, "soLuong"));
@@ -845,7 +1005,17 @@ public class ClientOrderServlet extends HttpServlet {
 
             KichCoSanPham kc = sizeId > 0 ? kichCoDAO.findById(sizeId) : null;
             SanPham sp = kc != null ? sanPhamDAO.findById(kc.getIdSanPham()) : null;
-            if (kc != null && sp != null && "AVAILABLE".equals(kc.getTrangThai()) && "AVAILABLE".equals(sp.getTrangThai())) {
+            if (kc == null || sp == null || !"AVAILABLE".equals(kc.getTrangThai()) || !"AVAILABLE".equals(sp.getTrangThai())) {
+                if ("detail".equals(returnTo) && sp != null) {
+                    resp.sendRedirect(req.getContextPath() + "/khach-hang/san-pham?id=" + sp.getIdSanPham() + "&msg=out_of_stock");
+                } else if ("cart".equals(returnTo)) {
+                    resp.sendRedirect(req.getContextPath() + "/khach-hang/gio-hang?msg=out_of_stock");
+                } else {
+                    resp.sendRedirect(req.getContextPath() + "/khach-hang/menu?msg=out_of_stock");
+                }
+                return;
+            }
+            {
                 boolean allowSugarIce = !Boolean.FALSE.equals(sp.getChoPhepDuongDa());
                 boolean allowTopping = !Boolean.FALSE.equals(sp.getChoPhepTopping());
                 String effectiveSugar = allowSugarIce ? (sugar != null && !sugar.isBlank() ? sugar.trim() : "100%") : "Không áp dụng";
@@ -892,6 +1062,7 @@ public class ClientOrderServlet extends HttpServlet {
                 }
 
                 addOrMergeCartItem(cart, detail, selectedToppings);
+                session.removeAttribute("cartExplicitlyCleared");
                 syncCartBadge(session, cart);
                 writeCartCookie(req, resp, cart);
             }
@@ -914,6 +1085,11 @@ public class ClientOrderServlet extends HttpServlet {
                 } else {
                     cart.get(index).getDetail().setSoLuong(qty);
                 }
+                if (cart.isEmpty()) {
+                    session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
+                } else {
+                    session.removeAttribute("cartExplicitlyCleared");
+                }
                 syncCartBadge(session, cart);
                 writeCartCookie(req, resp, cart);
             }
@@ -925,6 +1101,9 @@ public class ClientOrderServlet extends HttpServlet {
             int index = ParamUtil.getInt(req, "index");
             if (index >= 0 && index < cart.size()) {
                 cart.remove(index);
+                if (cart.isEmpty()) {
+                    session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
+                }
                 syncCartBadge(session, cart);
                 writeCartCookie(req, resp, cart);
             }
@@ -935,6 +1114,7 @@ public class ClientOrderServlet extends HttpServlet {
 
         if ("clear".equals(action)) {
             cart.clear();
+            session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
             syncCartBadge(session, cart);
             writeCartCookie(req, resp, cart);
             String dest = "menu".equals(ParamUtil.getString(req, "returnTo")) ? "/khach-hang/menu" : "/khach-hang/gio-hang";
@@ -1019,32 +1199,88 @@ public class ClientOrderServlet extends HttpServlet {
 
         KhachHang loggedCust = session.getAttribute("customer") instanceof KhachHang
                 ? (KhachHang) session.getAttribute("customer") : null;
+        KhachHang freshCust = null;
+        List<ViVoucherKhachHang> unusedWallet = new ArrayList<>();
+        Set<Integer> walletKmIds = new HashSet<>();
+        Map<Integer, Integer> walletQtyMap = new HashMap<>();
         if (loggedCust != null) {
-            KhachHang freshCust = khachHangDAO.findById(loggedCust.getIdKhachHang());
+            freshCust = khachHangDAO.findById(loggedCust.getIdKhachHang());
             if (freshCust != null) {
                 session.setAttribute("customer", freshCust);
                 session.setAttribute("clientPhone", freshCust.getSoDienThoai());
-                req.setAttribute("unusedWallet", viDAO.findBySql(
+                unusedWallet = viDAO.findBySql(
                         "SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khach_hang = ? AND trang_thai = 'UNUSED'",
-                        freshCust.getIdKhachHang()));
+                        freshCust.getIdKhachHang());
+                for (ViVoucherKhachHang w : unusedWallet) {
+                    if (w.getIdKhuyenMai() != null) {
+                        walletKmIds.add(w.getIdKhuyenMai());
+                        walletQtyMap.merge(w.getIdKhuyenMai(), 1, Integer::sum);
+                    }
+                }
             }
         }
 
         List<KhuyenMai> allKm = khuyenMaiDAO.findAll();
         Map<Integer, KhuyenMai> voucherMap = new HashMap<>();
-        List<KhuyenMai> activeVouchers = new ArrayList<>();
+        List<KhuyenMai> manualVoucherCatalog = new ArrayList<>();
+        List<KhuyenMai> checkoutVouchers = new ArrayList<>();
+        Set<Integer> addedIds = new HashSet<>();
+        java.sql.Timestamp now = new java.sql.Timestamp(System.currentTimeMillis());
+
         for (KhuyenMai km : allKm) {
             voucherMap.put(km.getIdKhuyenMai(), km);
-            if ("ACTIVE".equals(km.getTrangThai())) {
-                activeVouchers.add(km);
+            boolean active = "ACTIVE".equals(km.getTrangThai());
+            boolean inTime = (km.getNgayBatDau() == null || !now.before(km.getNgayBatDau()))
+                    && (km.getNgayKetThuc() == null || !now.after(km.getNgayKetThuc()));
+            int used = km.getSoLuotDaDung() != null ? km.getSoLuotDaDung() : 0;
+            boolean hasQuota = km.getTongLuotPhatHanh() == null || used < km.getTongLuotPhatHanh();
+            if (active && inTime && hasQuota && !"PRIVATE".equalsIgnoreCase(km.getPhamViApDung())) {
+                manualVoucherCatalog.add(km);
             }
         }
 
+        // Uu tien voucher trong Vi cua khach hang (tru ma chi danh cho POS)
+        for (ViVoucherKhachHang w : unusedWallet) {
+            KhuyenMai km = voucherMap.get(w.getIdKhuyenMai());
+            if (km == null) continue;
+            boolean active = "ACTIVE".equals(km.getTrangThai());
+            boolean webAllowed = !"POS".equalsIgnoreCase(km.getPhamViApDung());
+            boolean inTime = (km.getNgayBatDau() == null || !now.before(km.getNgayBatDau()))
+                    && (km.getNgayKetThuc() == null || !now.after(km.getNgayKetThuc()));
+            int used = km.getSoLuotDaDung() != null ? km.getSoLuotDaDung() : 0;
+            boolean hasQuota = km.getTongLuotPhatHanh() == null || used < km.getTongLuotPhatHanh();
+            if (active && webAllowed && inTime && hasQuota && addedIds.add(km.getIdKhuyenMai())) {
+                checkoutVouchers.add(km);
+            }
+        }
+
+        // Cac voucher phu hop pham vi tren kenh Web (ALL, WEB, PUBLIC, TIER_REWARD dat hang)
+        for (KhuyenMai km : manualVoucherCatalog) {
+            if (addedIds.contains(km.getIdKhuyenMai())) continue;
+            String scope = km.getPhamViApDung() == null ? "ALL" : km.getPhamViApDung().trim().toUpperCase();
+            boolean tierMet = km.getHangToiThieu() == null || km.getHangToiThieu().isBlank()
+                    || (freshCust != null && tierRank(freshCust.getHangThanhVien()) >= tierRank(km.getHangToiThieu()));
+            boolean visibleInPicker = false;
+            if (scope.isEmpty() || "ALL".equals(scope) || "WEB".equals(scope) || "PUBLIC".equals(scope)) {
+                visibleInPicker = tierMet;
+            } else if ("TIER_REWARD".equals(scope)) {
+                visibleInPicker = freshCust != null && tierMet;
+            }
+            if (visibleInPicker && addedIds.add(km.getIdKhuyenMai())) {
+                checkoutVouchers.add(km);
+            }
+        }
+
+        req.setAttribute("unusedWallet", unusedWallet);
+        req.setAttribute("walletKmIds", walletKmIds);
+        req.setAttribute("walletQtyMap", walletQtyMap);
         req.setAttribute("checkoutItems", checkoutItems);
         req.setAttribute("checkoutSubtotal", subtotal);
         req.setAttribute("checkoutTotalQty", totalQty);
         req.setAttribute("voucherMap", voucherMap);
-        req.setAttribute("activeVouchers", activeVouchers);
+        req.setAttribute("checkoutVouchers", checkoutVouchers);
+        req.setAttribute("manualVoucherCatalog", manualVoucherCatalog);
+        req.setAttribute("activeVouchers", checkoutVouchers);
         req.getRequestDispatcher("/views/client/checkout.jsp").forward(req, resp);
     }
 
@@ -1061,16 +1297,28 @@ public class ClientOrderServlet extends HttpServlet {
         String method = ParamUtil.getString(req, "phuongThucTt");
         int reqPoints = Math.max(0, ParamUtil.getInt(req, "diemSuDung"));
         String hhmmStr = ParamUtil.getString(req, "gioHenLay");
-        if (hhmmStr != null && hhmmStr.matches("^\\d{2}:\\d{2}$")) {
-            int hh = Integer.parseInt(hhmmStr.substring(0, 2));
-            int mm = Integer.parseInt(hhmmStr.substring(3, 5));
+        if (hhmmStr != null && !hhmmStr.isBlank()) {
+            if (!hhmmStr.trim().matches("^\\d{2}:\\d{2}$")) {
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=outside_hours");
+                return;
+            }
+            int hh = Integer.parseInt(hhmmStr.trim().substring(0, 2));
+            int mm = Integer.parseInt(hhmmStr.trim().substring(3, 5));
             int mins = hh * 60 + mm;
-            if (mins < 7 * 60 || mins > 22 * 60) {
+            if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || mins < 7 * 60 || mins > 22 * 60) {
                 resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=outside_hours");
                 return;
             }
         }
         Date pickupTime = parsePickupTime(hhmmStr);
+        if (hhmmStr != null && !hhmmStr.isBlank() && pickupTime.getTime() < System.currentTimeMillis() - 60_000L) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=past_pickup_time");
+            return;
+        }
+        if (phone != null && !phone.isBlank() && !phone.trim().matches("^0\\d{9}$")) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=invalid_phone");
+            return;
+        }
         method = "QR_TRANSFER";
 
         KhachHang sessionCust = (session.getAttribute("customer") instanceof KhachHang)
@@ -1108,10 +1356,26 @@ public class ClientOrderServlet extends HttpServlet {
                         || (km.getSoLuotDaDung() != null ? km.getSoLuotDaDung() : 0) < km.getTongLuotPhatHanh();
                 boolean webAllowed = !"POS".equalsIgnoreCase(km.getPhamViApDung());
                 boolean minOrderOk = km.getDonToiThieu() == null || subtotal >= km.getDonToiThieu();
-                boolean tierOk = km.getHangToiThieu() == null || km.getHangToiThieu().isBlank()
-                        || (kh != null && tierRank(kh.getHangThanhVien()) >= tierRank(km.getHangToiThieu()));
+                boolean isTierRestricted = (km.getHangToiThieu() != null && !km.getHangToiThieu().isBlank())
+                        || "TIER_REWARD".equalsIgnoreCase(km.getPhamViApDung());
+                boolean tierOk = !isTierRestricted || (sessionCust != null
+                        && (km.getHangToiThieu() == null || km.getHangToiThieu().isBlank()
+                            || tierRank(sessionCust.getHangThanhVien()) >= tierRank(km.getHangToiThieu())));
+                boolean isRedeemPoints = "REDEEM_POINTS".equalsIgnoreCase(km.getPhamViApDung());
+                boolean hasUnusedWallet = sessionCust != null && !viDAO.findBySql(
+                        "SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khach_hang = ? AND id_khuyen_mai = ? AND trang_thai = 'UNUSED'",
+                        sessionCust.getIdKhachHang(), km.getIdKhuyenMai()).isEmpty();
+                boolean redeemOk = !isRedeemPoints || hasUnusedWallet;
+                int maxPerCust = km.getGioiHanMoiKhach() != null ? km.getGioiHanMoiKhach() : 1;
+                boolean custLimitOk = true;
+                if (sessionCust != null && !hasUnusedWallet) {
+                    int usedByCust = donHangDAO.findBySql(
+                            "SELECT * FROM dbo.DON_HANG WHERE id_khach_hang = ? AND id_khuyen_mai = ? AND trang_thai_don <> 'CANCELLED'",
+                            sessionCust.getIdKhachHang(), km.getIdKhuyenMai()).size();
+                    custLimitOk = usedByCust < maxPerCust;
+                }
 
-                if (inTime && hasQuota && webAllowed && minOrderOk && tierOk) {
+                if (inTime && hasQuota && webAllowed && minOrderOk && tierOk && redeemOk && custLimitOk) {
                     idKm = km.getIdKhuyenMai();
                     validCode = km.getMaCodeKm();
                     if ("PERCENT".equals(km.getLoaiGiamGia())) {
@@ -1282,16 +1546,20 @@ public class ClientOrderServlet extends HttpServlet {
             long totalPay = Math.max(0L, p.getTongTienMon() - p.getTienGiamVoucher() - pointDiscount);
             if (totalPay > 0) {
                 SePayUtil.VerificationResult verify = SePayUtil.verifyPayment(p.getMaGiaoDichTam(), totalPay);
-                if (!verify.paid()) {
+                if (!verify.paid() || !SePayUtil.consumePaymentRef(p.getMaGiaoDichTam())) {
                     resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan-qr?msg=not_paid");
                     return;
                 }
             }
             if (kh != null && usedPts > 0) {
-                int avail = kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0;
-                kh.setDiemKhaDung(Math.max(0, avail - usedPts));
-                khachHangDAO.update(kh);
-                session.setAttribute("customer", kh);
+                if (!khachHangDAO.deductAvailablePointsAtomic(kh.getIdKhachHang(), usedPts)) {
+                    resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=low_points");
+                    return;
+                }
+                kh = khachHangDAO.findById(kh.getIdKhachHang());
+                if (kh != null) {
+                    session.setAttribute("customer", kh);
+                }
             }
             int earned = (kh != null) ? (int) (totalPay / 10000L) : 0;
             if (kh != null && earned > 0) {
@@ -1306,7 +1574,7 @@ public class ClientOrderServlet extends HttpServlet {
                 }
             }
 
-            if (kh != null && p.getIdKhuyenMai() != null) {
+            if (kh != null && session.getAttribute("customer") instanceof KhachHang && p.getIdKhuyenMai() != null) {
                 List<ViVoucherKhachHang> walletMatches = viDAO.findBySql(
                         "SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khach_hang = ? AND id_khuyen_mai = ? AND trang_thai = 'UNUSED'",
                         kh.getIdKhachHang(), p.getIdKhuyenMai());
@@ -1373,6 +1641,9 @@ public class ClientOrderServlet extends HttpServlet {
             if ("FROM_CART".equals(mode) && sigObj instanceof java.util.Set) {
                 java.util.Set<String> paidSigs = (java.util.Set<String>) sigObj;
                 cart.removeIf(ci -> paidSigs.contains(buildCartSignature(ci.getDetail(), ci.getToppings())));
+                if (cart.isEmpty()) {
+                    session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
+                }
             }
             syncCartBadge(session, cart);
             writeCartCookie(req, resp, cart);
@@ -1433,18 +1704,24 @@ public class ClientOrderServlet extends HttpServlet {
         int stars = ParamUtil.getInt(req, "soSaoDanhGia");
         String review = ParamUtil.getString(req, "noiDungDanhGia");
         DonHang order = billId > 0 ? donHangDAO.findById(billId) : null;
-        if (order != null && isAuthorizedOrderOwner(req, order) && stars >= 1 && stars <= 5) {
+        if (order != null && isAuthorizedOrderOwner(req, order)
+                && DonHangDAO.STATUS_FINISH.equals(order.getTrangThaiDon())
+                && stars >= 1 && stars <= 5) {
             donHangDAO.updateRating(billId, stars, review);
             req.getSession().setAttribute("lastWebOrder", donHangDAO.findById(billId));
             resp.sendRedirect(req.getContextPath() + "/khach-hang/don-hang?id=" + billId + "&msg=rated");
             return;
         }
-        resp.sendRedirect(req.getContextPath() + "/khach-hang/don-hang" + (billId > 0 ? "?id=" + billId : ""));
+        resp.sendRedirect(req.getContextPath() + "/khach-hang/don-hang" + (billId > 0 ? "?id=" + billId + "&msg=cannot_rate" : ""));
     }
 
     private void showWallet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         HttpSession session = req.getSession();
+        Map<Integer, Integer> ownedTotalMap = new HashMap<>();
+        Map<Integer, Integer> unusedCountMap = new HashMap<>();
+        List<WalletVoucherGroup> walletGroups = new ArrayList<>();
+
         // Chi cho phep xem vi/lich su don cua khach hang da dang nhap trong session (chan IDOR theo SDT)
         if (session.getAttribute("customer") instanceof KhachHang) {
             KhachHang logged = (KhachHang) session.getAttribute("customer");
@@ -1452,7 +1729,35 @@ public class ClientOrderServlet extends HttpServlet {
             req.setAttribute("customer", kh);
             if (kh != null) {
                 session.setAttribute("customer", kh);
-                req.setAttribute("walletItems", viDAO.findByKhachHang(kh.getIdKhachHang()));
+                List<ViVoucherKhachHang> walletItems = viDAO.findByKhachHang(kh.getIdKhachHang());
+                req.setAttribute("walletItems", walletItems);
+
+                Map<String, WalletVoucherGroup> groupMap = new LinkedHashMap<>();
+                for (ViVoucherKhachHang w : walletItems) {
+                    if (w.getIdKhuyenMai() == null) continue;
+                    ownedTotalMap.merge(w.getIdKhuyenMai(), 1, Integer::sum);
+                    String status = w.getTrangThai() != null ? w.getTrangThai().trim().toUpperCase() : "UNUSED";
+                    if ("UNUSED".equals(status)) {
+                        unusedCountMap.merge(w.getIdKhuyenMai(), 1, Integer::sum);
+                    }
+                    String key = w.getIdKhuyenMai() + "|" + status;
+                    WalletVoucherGroup grp = groupMap.get(key);
+                    if (grp == null) {
+                        groupMap.put(key, new WalletVoucherGroup(w));
+                    } else {
+                        grp.add(w);
+                    }
+                }
+                walletGroups = new ArrayList<>(groupMap.values());
+                walletGroups.sort(Comparator.comparingInt(g -> {
+                    String st = g.getTrangThai() != null ? g.getTrangThai().trim().toUpperCase() : "";
+                    if ("UNUSED".equals(st)) return 0;
+                    if ("USED".equals(st)) return 1;
+                    if ("EXPIRED".equals(st)) return 2;
+                    return 3;
+                }));
+                req.setAttribute("walletGroups", walletGroups);
+
                 req.setAttribute("orderHistory", donHangDAO.findByCustomerId(kh.getIdKhachHang()));
                 int totalPts = kh.getTongDiemTichLuy() != null ? kh.getTongDiemTichLuy() : 0;
                 int nextTarget = totalPts >= 1000 ? 1000 : (totalPts >= 400 ? 1000 : (totalPts >= 100 ? 400 : 100));
@@ -1462,14 +1767,28 @@ public class ClientOrderServlet extends HttpServlet {
                 req.setAttribute("tierNextName", nextTier);
                 req.setAttribute("tierProgressPct", pct);
             }
+        } else {
+            req.setAttribute("walletGroups", walletGroups);
         }
 
         List<KhuyenMai> allVouchers = khuyenMaiDAO.findAll();
         Map<Integer, KhuyenMai> voucherMap = new HashMap<>();
         List<KhuyenMai> activeVouchers = new ArrayList<>();
+        Date nowWallet = new Date();
         for (KhuyenMai km : allVouchers) {
             voucherMap.put(km.getIdKhuyenMai(), km);
-            if ("ACTIVE".equals(km.getTrangThai())) {
+            String scope = km.getPhamViApDung() != null ? km.getPhamViApDung().trim().toUpperCase() : "ALL";
+            boolean active = "ACTIVE".equals(km.getTrangThai());
+            boolean webWalletEligible = !"POS".equals(scope) && !"PRIVATE".equals(scope);
+            boolean inTime = (km.getNgayBatDau() == null || !nowWallet.before(km.getNgayBatDau()))
+                    && (km.getNgayKetThuc() == null || !nowWallet.after(km.getNgayKetThuc()));
+            int used = km.getSoLuotDaDung() != null ? km.getSoLuotDaDung() : 0;
+            boolean hasQuota = km.getTongLuotPhatHanh() == null || used < km.getTongLuotPhatHanh();
+            int owned = ownedTotalMap.getOrDefault(km.getIdKhuyenMai(), 0);
+            int unusedOwned = unusedCountMap.getOrDefault(km.getIdKhuyenMai(), 0);
+            int maxPerCust = km.getGioiHanMoiKhach() != null ? km.getGioiHanMoiKhach() : 1;
+            boolean alreadySavedOrMaxed = (unusedOwned > 0) || (owned >= maxPerCust);
+            if (active && webWalletEligible && inTime && hasQuota && !alreadySavedOrMaxed) {
                 activeVouchers.add(km);
             }
         }
@@ -1484,64 +1803,72 @@ public class ClientOrderServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/dang-nhap?msg=require_login");
             return;
         }
-        KhachHang kh = khachHangDAO.findById(((KhachHang) session.getAttribute("customer")).getIdKhachHang());
+        int custId = ((KhachHang) session.getAttribute("customer")).getIdKhachHang();
         int voucherId = ParamUtil.getInt(req, "idKhuyenMai");
         KhuyenMai km = voucherId > 0 ? khuyenMaiDAO.findById(voucherId) : null;
 
-        if (kh == null || km == null || !"ACTIVE".equals(km.getTrangThai())) {
+        Date nowCheck = new Date();
+        String scope = km != null && km.getPhamViApDung() != null ? km.getPhamViApDung().trim().toUpperCase() : "ALL";
+        boolean inTime = km != null
+                && (km.getNgayBatDau() == null || !nowCheck.before(km.getNgayBatDau()))
+                && (km.getNgayKetThuc() == null || !nowCheck.after(km.getNgayKetThuc()));
+        int used = km != null && km.getSoLuotDaDung() != null ? km.getSoLuotDaDung() : 0;
+        boolean hasQuota = km != null && (km.getTongLuotPhatHanh() == null || used < km.getTongLuotPhatHanh());
+        if (km == null || !"ACTIVE".equals(km.getTrangThai()) || "POS".equals(scope) || "PRIVATE".equals(scope)
+                || !inTime || !hasQuota) {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=invalid");
             return;
         }
 
-        if (km.getHangToiThieu() != null && !km.getHangToiThieu().isBlank()
-                && tierRank(kh.getHangThanhVien()) < tierRank(km.getHangToiThieu())) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=tier_low");
-            return;
-        }
-
-        int owned = viDAO.findBySql(
-                "SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khach_hang = ? AND id_khuyen_mai = ?",
-                kh.getIdKhachHang(), km.getIdKhuyenMai()).size();
-        int maxPerCust = km.getGioiHanMoiKhach() != null ? km.getGioiHanMoiKhach() : 1;
-        if (owned >= maxPerCust) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=limit_reached");
-            return;
-        }
-
-        int cost = km.getDiemCanDoi() != null ? km.getDiemCanDoi() : 0;
-        int avail = kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0;
-        if ("REDEEM_POINTS".equals(km.getPhamViApDung()) && avail < cost) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=low_points");
-            return;
-        }
-
-        String nguon = "COLLECT";
-        if ("REDEEM_POINTS".equals(km.getPhamViApDung()) || cost > 0) {
-            nguon = "REDEEM_POINTS";
-            if (avail < cost) {
-                resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=low_points");
+        Object lock = REDEEM_LOCKS.computeIfAbsent(custId, k -> new Object());
+        synchronized (lock) {
+            KhachHang kh = khachHangDAO.findById(custId);
+            if (kh == null) {
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=invalid");
                 return;
             }
-            if (cost > 0) {
-                // REQ-12: Tru diem tieu dung, giu nguyen tongDiemTichLuy
-                kh.setDiemKhaDung(avail - cost);
-                khachHangDAO.update(kh);
-                session.setAttribute("customer", kh);
+            if (km.getHangToiThieu() != null && !km.getHangToiThieu().isBlank()
+                    && tierRank(kh.getHangThanhVien()) < tierRank(km.getHangToiThieu())) {
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=tier_low");
+                return;
             }
-        } else if ("TIER_REWARD".equals(km.getPhamViApDung())) {
-            nguon = "TIER_REWARD";
-        }
 
-        Date now = new Date();
-        Date exp = km.getNgayKetThuc() != null ? km.getNgayKetThuc() : DateUtil.addDays(now, 30);
-        viDAO.create(ViVoucherKhachHang.builder()
-                .idKhachHang(kh.getIdKhachHang())
-                .idKhuyenMai(km.getIdKhuyenMai())
-                .nguonNhan(nguon)
-                .ngayNhan(now)
-                .ngayHetHan(exp)
-                .trangThai("UNUSED")
-                .build());
+            int owned = viDAO.findBySql(
+                    "SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khach_hang = ? AND id_khuyen_mai = ?",
+                    kh.getIdKhachHang(), km.getIdKhuyenMai()).size();
+            int maxPerCust = km.getGioiHanMoiKhach() != null ? km.getGioiHanMoiKhach() : 1;
+            if (owned >= maxPerCust) {
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=limit_reached");
+                return;
+            }
+
+            int cost = km.getDiemCanDoi() != null ? km.getDiemCanDoi() : 0;
+            String nguon = "COLLECT";
+            if ("REDEEM_POINTS".equals(scope) || cost > 0) {
+                nguon = "REDEEM_POINTS";
+                if (cost > 0 && !khachHangDAO.deductAvailablePointsAtomic(kh.getIdKhachHang(), cost)) {
+                    resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=low_points");
+                    return;
+                }
+                KhachHang refreshed = khachHangDAO.findById(kh.getIdKhachHang());
+                if (refreshed != null) {
+                    session.setAttribute("customer", refreshed);
+                }
+            } else if ("TIER_REWARD".equals(scope)) {
+                nguon = "TIER_REWARD";
+            }
+
+            Date now = new Date();
+            Date exp = km.getNgayKetThuc() != null ? km.getNgayKetThuc() : DateUtil.addDays(now, 30);
+            viDAO.create(ViVoucherKhachHang.builder()
+                    .idKhachHang(kh.getIdKhachHang())
+                    .idKhuyenMai(km.getIdKhuyenMai())
+                    .nguonNhan(nguon)
+                    .ngayNhan(now)
+                    .ngayHetHan(exp)
+                    .trangThai("UNUSED")
+                    .build());
+        }
         resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher?msg=redeemed");
     }
 
@@ -1554,6 +1881,10 @@ public class ClientOrderServlet extends HttpServlet {
         KhachHang kh = (phone != null && !phone.isBlank()) ? khachHangDAO.findBySoDienThoai(phone) : null;
         if (kh == null) {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?msg=pin_notfound");
+            return;
+        }
+        if (Boolean.TRUE.equals(kh.getDaKichHoat()) || (kh.getEmail() != null && !kh.getEmail().isBlank())) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=already_activated");
             return;
         }
         Date now = new Date();
@@ -1588,6 +1919,8 @@ public class ClientOrderServlet extends HttpServlet {
         kh.setSoLanSaiMk(0);
         kh.setKhoaDenLuc(null);
         khachHangDAO.update(kh);
+        req.getSession(true);
+        req.changeSessionId();
         switchCartScopeOnAuthChange(req, resp, kh);
         resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=pin_activated");
     }
@@ -1629,6 +1962,8 @@ public class ClientOrderServlet extends HttpServlet {
         kh.setSoLanSaiMk(0);
         kh.setKhoaDenLuc(null);
         khachHangDAO.update(kh);
+        req.getSession(true);
+        req.changeSessionId();
         switchCartScopeOnAuthChange(req, resp, kh);
         resp.sendRedirect(req.getContextPath() + "/khach-hang/vi-voucher");
     }
@@ -1668,7 +2003,11 @@ public class ClientOrderServlet extends HttpServlet {
                 .build());
         KhachHang created = khachHangDAO.findBySoDienThoai(sdt.trim());
         if (created != null) {
+            req.getSession(true);
+            req.changeSessionId();
             switchCartScopeOnAuthChange(req, resp, created);
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/ho-so?msg=registered");
+            return;
         }
         resp.sendRedirect(req.getContextPath() + "/khach-hang/dang-nhap?msg=registered");
     }
@@ -1677,7 +2016,9 @@ public class ClientOrderServlet extends HttpServlet {
         long orderId = ParamUtil.getLong(req, "idDonHang");
         DonHang order = orderId > 0 ? donHangDAO.findById(orderId) : null;
         if (order != null && isAuthorizedOrderOwner(req, order) && DonHangDAO.STATUS_PENDING.equals(order.getTrangThaiDon())) {
-            String refundNote = "PAID".equals(order.getTrangThaiTt())
+            boolean hasPaidAmount = "PAID".equals(order.getTrangThaiTt())
+                    && order.getTongThanhToan() != null && order.getTongThanhToan() > 0L;
+            String refundNote = hasPaidAmount
                     ? "REFUND_PENDING: Khách tự hủy đơn trước khi quầy pha chế"
                     : null;
             donHangDAO.cancelOrRefund(orderId, "Khách hàng hủy trước khi quầy xác nhận", refundNote);
@@ -1799,7 +2140,8 @@ public class ClientOrderServlet extends HttpServlet {
         req.getRequestDispatcher("/views/client/profile.jsp").forward(req, resp);
     }
 
-    private void updateCustomerProfile(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    private void updateCustomerProfile(HttpServletRequest req, HttpServletResponse resp)
+            throws IOException, ServletException {
         HttpSession session = req.getSession();
         if (!(session.getAttribute("customer") instanceof KhachHang)) {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/dang-nhap?msg=require_login");
@@ -1855,14 +2197,44 @@ public class ClientOrderServlet extends HttpServlet {
             return;
         }
 
+        String oldAvatar = kh.getAnhDaiDien();
+        String ct = req.getContentType();
+        boolean isMultipart = ct != null && ct.toLowerCase().startsWith("multipart/");
+        String newAvatar = null;
+        if (isMultipart) {
+            Part avatarPart = req.getPart("avatarFile");
+            if (avatarPart != null && avatarPart.getSize() > 0) {
+                String uploaded = FileUtil.upload(req, "avatarFile");
+                if (uploaded == null || uploaded.isBlank()) {
+                    resp.sendRedirect(req.getContextPath() + "/khach-hang/ho-so?msg=invalid_avatar");
+                    return;
+                }
+                newAvatar = uploaded;
+            }
+        }
+        if (newAvatar == null && anhDaiDien != null && !anhDaiDien.isBlank()) {
+            String trimmedAv = anhDaiDien.trim();
+            if ((trimmedAv.startsWith("/assets/avatar/") && !trimmedAv.contains(".."))
+                    || trimmedAv.equals(oldAvatar)) {
+                newAvatar = trimmedAv;
+            }
+        }
+
         Date dob = (ngaySinhStr != null && !ngaySinhStr.isBlank())
                 ? DateUtil.toDate(ngaySinhStr.trim(), "yyyy-MM-dd") : kh.getNgaySinh();
+        if (ngaySinhStr != null && !ngaySinhStr.isBlank() && (dob == null || dob.after(new Date()))) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/ho-so?msg=invalid_info");
+            return;
+        }
         kh.setHoTen(hoTen.trim());
         kh.setSoDienThoai(sdt.trim());
         kh.setEmail(email.trim());
         kh.setNgaySinh(dob != null ? dob : kh.getNgaySinh());
-        if (anhDaiDien != null && !anhDaiDien.isBlank()) {
-            kh.setAnhDaiDien(anhDaiDien.trim());
+        if (newAvatar != null) {
+            kh.setAnhDaiDien(newAvatar);
+            if (oldAvatar != null && oldAvatar.startsWith("/uploads/") && !oldAvatar.equals(newAvatar)) {
+                FileUtil.delete(req, oldAvatar);
+            }
         }
         khachHangDAO.update(kh);
         session.setAttribute("customer", kh);
@@ -1897,46 +2269,60 @@ public class ClientOrderServlet extends HttpServlet {
         KhachHang kh = matched.get(0);
         String targetMail = (kh.getEmail() != null && !kh.getEmail().isBlank()) ? kh.getEmail().trim() : cleanEmail;
         if (targetMail.isBlank()) {
-            req.setAttribute("error", "Tài khoản này chưa cập nhật Email nên không thể gửi liên kết khôi phục. Vui lòng liên hệ quầy POS để xác minh!");
+            req.setAttribute("error", "Tài khoản này chưa cập nhật Email nên không thể gửi mã OTP khôi phục. Vui lòng liên hệ quầy POS để xác minh!");
             req.getRequestDispatcher("/views/auth/customer_forgot_password.jsp").forward(req, resp);
             return;
         }
 
-        String token = PasswordResetTokenUtil.createToken("CUSTOMER", kh.getIdKhachHang(), targetMail);
-        String resetLink = AppConfig.buildBaseUrl(req) + req.getContextPath() + "/khach-hang/dat-lai-mat-khau?token=" + token;
-        boolean sent = MailUtil.sendPasswordResetLinkEmail(targetMail, kh.getHoTen(), resetLink);
+        String otp = PasswordResetTokenUtil.createOtp("CUSTOMER", kh.getIdKhachHang(), targetMail);
+        boolean sent = MailUtil.sendPasswordResetOtpEmail(targetMail, kh.getHoTen(), otp);
         if (sent) {
-            req.setAttribute("message", "Đã gửi liên kết đặt lại mật khẩu (hiệu lực 15 phút) tới Email " + targetMail + ". Vui lòng kiểm tra hộp thư!");
+            req.setAttribute("otpStep", true);
+            req.setAttribute("prefillEmail", targetMail);
+            req.setAttribute("message", "Đã gửi mã OTP 6 số (hiệu lực 15 phút) tới Email " + targetMail + ". Vui lòng kiểm tra hộp thư và nhập mã xác nhận!");
         } else {
-            req.setAttribute("error", "Không thể gửi Email khôi phục lúc này. Vui lòng kiểm tra cấu hình Gmail SMTP!");
+            req.setAttribute("error", "Không thể gửi Email OTP khôi phục lúc này. Vui lòng kiểm tra cấu hình Gmail SMTP!");
         }
         req.getRequestDispatcher("/views/auth/customer_forgot_password.jsp").forward(req, resp);
     }
 
     private void handleCustomerResetPassword(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        String token = ParamUtil.getString(req, "token");
+        String email = ParamUtil.getString(req, "email");
+        String otpCode = ParamUtil.getString(req, "otpCode");
         String newPw = ParamUtil.getString(req, "matKhauMoi");
         String confirmPw = ParamUtil.getString(req, "xacNhanMatKhau");
+        String cleanEmail = email != null ? email.trim() : "";
+        String cleanOtp = otpCode != null ? otpCode.trim() : "";
 
-        PasswordResetTokenUtil.ResetToken valid = PasswordResetTokenUtil.peekValid(token, "CUSTOMER");
-        if (valid == null) {
-            req.setAttribute("error", "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn!");
+        if (cleanEmail.isEmpty()) {
+            req.setAttribute("error", "Vui lòng yêu cầu mã OTP trước khi đặt lại mật khẩu!");
             req.getRequestDispatcher("/views/auth/customer_forgot_password.jsp").forward(req, resp);
             return;
         }
         if (newPw == null || newPw.length() < 6 || !newPw.equals(confirmPw)) {
-            req.setAttribute("resetToken", token);
-            req.setAttribute("prefillEmail", valid.email());
+            req.setAttribute("otpStep", true);
+            req.setAttribute("prefillEmail", cleanEmail);
+            req.setAttribute("prefillOtp", cleanOtp);
             req.setAttribute("error", "Mật khẩu mới phải từ 6 ký tự và khớp với phần xác nhận!");
             req.getRequestDispatcher("/views/auth/customer_forgot_password.jsp").forward(req, resp);
             return;
         }
 
-        PasswordResetTokenUtil.ResetToken consumed = PasswordResetTokenUtil.consumeValid(token, "CUSTOMER");
-        KhachHang kh = consumed != null ? khachHangDAO.findById(consumed.accountId()) : null;
+        PasswordResetTokenUtil.OtpCheckResult otpResult = PasswordResetTokenUtil.consumeOtp("CUSTOMER", cleanEmail, cleanOtp);
+        if (!otpResult.valid()) {
+            if (!otpResult.exhausted()) {
+                req.setAttribute("otpStep", true);
+                req.setAttribute("prefillEmail", cleanEmail);
+            }
+            req.setAttribute("error", otpResult.errorMessage());
+            req.getRequestDispatcher("/views/auth/customer_forgot_password.jsp").forward(req, resp);
+            return;
+        }
+
+        KhachHang kh = khachHangDAO.findById(otpResult.token().accountId());
         if (kh == null) {
-            req.setAttribute("error", "Không tìm thấy tài khoản khách hàng cho liên kết này!");
+            req.setAttribute("error", "Không tìm thấy tài khoản khách hàng cho mã OTP này!");
             req.getRequestDispatcher("/views/auth/customer_forgot_password.jsp").forward(req, resp);
             return;
         }
