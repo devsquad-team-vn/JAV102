@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * - CAyyyyMMdd-01 (Phiên ca làm việc theo ngày, 2 chữ số)
  * - DHyyyyMMdd-0001 (Đơn hàng POS/WEB theo ngày, 4 chữ số)
  * - PC-001 (Mã nhận đồ theo ngày, 3 chữ số)
+ * @author Quang (Nhóm PolyCoffee - JAV102)
  */
 public final class CodeGeneratorUtil {
 

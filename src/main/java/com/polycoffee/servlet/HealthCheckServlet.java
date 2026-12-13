@@ -17,7 +17,7 @@ import java.util.Date;
 /**
  * Endpoint HealthCheck kiem tra trang thai Tomcat & CSDL SQL Server sau khi deploy (Lab 8 - Slide 8).
  *
- * @author Kiệt (Nhóm PolyCoffee - JAV102)
+ * @author Quang (Nhóm PolyCoffee - JAV102)
  */
 @WebServlet("/health")
 public class HealthCheckServlet extends HttpServlet {

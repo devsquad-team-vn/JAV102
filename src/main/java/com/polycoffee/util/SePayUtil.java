@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
  * - Sinh ma QR VietQR theo dung tai khoan ngan hang lien ket tren SePay.
  * - Xac minh giao dich chuyen khoan thuc te qua cache Webhook hoac goi SePay User API.
  * - Tuan thu rang buoc bao mat: sepay.bypass luon khoa cung = false.
+ * @author Quang (Nhóm PolyCoffee - JAV102)
  */
 public final class SePayUtil {
 

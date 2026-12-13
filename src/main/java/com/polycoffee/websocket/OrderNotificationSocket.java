@@ -13,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 /**
  * WebSocket ServerEndpoint thong bao don hang moi & tien trinh pha che thoi gian thuc (REQ-18 - JAV102).
  *
- * @author Khoa (Nhóm PolyCoffee - JAV102)
+ * @author Quang (Nhóm PolyCoffee - JAV102)
  */
 @ServerEndpoint("/ws/orders")
 public class OrderNotificationSocket {
