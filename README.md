@@ -29,3 +29,13 @@
 3. Build WAR sạch (không đóng gói `application-local.properties` hay `PolyCoffee_DB.sql`) bằng Maven (`mvn clean package`) hoặc script [`deploy/build-war-and-publish.ps1`](deploy/build-war-and-publish.ps1).
 4. Deploy `CODEJAV102.war` lên **Apache Tomcat 10.1+** (JDK 21) và truy cập `http://localhost:8080/CODEJAV102/trang-chu`.
 5. Kiểm tra endpoint trạng thái hệ thống tại `http://localhost:8080/CODEJAV102/health`.
+
+## 4. Phân công 5 thành viên & Phạm vi Module (Assignment 2 — 183 file sạch)
+
+| Làn | Thành viên | Vai trò | Số file | Phạm vi nghiệp vụ & module phụ trách |
+| :-: | :--- | :--- | :-: | :--- |
+| **1** | **Quang** | Nhóm trưởng *(Kiến trúc & Trọng điểm)* | **22** | Kiến trúc MVC & CSDL 13 bảng (`PolyCoffee_DB.sql`, 2 SP), `CrudDAO`, `JdbcUtil`, `SePayUtil`, `SePayWebhookServlet`, `OrderNotificationSocket` (`/ws/orders`), `BillAdminServlet` & `views/bills/*`, `HealthCheckServlet`, `deploy/nginx-polycoffee.conf`, `README.md` |
+| **2** | **Nam** | Bảo mật & Engine Đặt hàng Online | **46** | `Utf8Filter`, `AuthFilter` (2 Role `ADMIN`/`STAFF`), `AuthUtil`, `MailUtil`, `EnvConfigUtil`, `AppConfig`, `AuthServlet`, `StaffServlet`, `AuditLogServlet`, toàn bộ `ClientOrderServlet` + `3 DTO` + `6 Client*Service` + `views/client/*` & `views/auth/*` |
+| **3** | **Khoa** | CRUD Quản trị & Layout/Assets | **63** | `CustomerServlet`, `VoucherServlet`, `DrinkServlet`, `ImageServlet`, `FileUtil`, `DateUtil`, Entity/DAO & Test cho Khách hàng, Khuyến mãi, Ví Voucher, Đồ uống/Size, `7 views/layout/*`, `25 assets/*`, `deploy/deploy-vps-ubuntu.sh` |
+| **4** | **Kiệt** | Engine POS Thu ngân & Đơn hàng | **29** | `DonHang`, `ChiTietDonHang`, `DanhMuc` + DAO/Test, `PosServlet` + `5 Pos*Service` + `pos-drafts.js` + `views/pos/*`, `CategoryServlet`, `HomeServlet`, `TestPosOnlineOrderFilter` |
+| **5** | **Quý** | Ca làm việc, Topping & Thống kê | **23** | `ShiftServlet` (`PhienCaLamViecDAO`), `ToppingServlet` (`ToppingDAO`, `ChiTietToppingDAO`), `StatisticServlet` (`StatisticDAO` gọi 2 SP + `Chart.js`), Bug Report Lab 7 & `deploy/build-war-and-publish.ps1` |

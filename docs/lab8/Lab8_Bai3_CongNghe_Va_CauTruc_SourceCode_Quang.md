@@ -46,8 +46,8 @@
     │   └── webapp/
     │       ├── index.jsp                    # Redirect toi /trang-chu
     │       ├── assets/                      # CSS/JS (portal.css, admin.css, pos-drafts.js, ...)
-    │       └── views/                       # 43 trang JSP (auth, home, categories, topping, drink, staff, voucher, customer, shift, pos, bills, statistics, client, audit, layout)
-    └── test/java/com/polycoffee/test/       # 13 Test*DAO (Lab 3) + 5 TestLab7_* (Lab 7) = 18 lop test
+    │       └── views/                       # 42 trang JSP trong views/ (+ index.jsp = 43 JSP: auth, home, categories, topping, drink, staff, voucher, customer, shift, pos, bills, statistics, client, audit, layout)
+    └── test/java/com/polycoffee/            # 13 Test*DAO (Lab 3) + 5 TestLab7_* (Lab 7) + 1 TestPosOnlineOrderFilter = 19 lop test
 ```
 
 ---
