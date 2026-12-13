@@ -7,6 +7,7 @@ import com.polycoffee.dao.KhachHangDAO;
 import com.polycoffee.dao.KichCoSanPhamDAO;
 import com.polycoffee.dao.NhanVienDAO;
 import com.polycoffee.dao.NhatKyHeThongDAO;
+import com.polycoffee.dao.PhienCaLamViecDAO;
 import com.polycoffee.dao.SanPhamDAO;
 import com.polycoffee.dao.ToppingDAO;
 import com.polycoffee.entity.ChiTietDonHang;
@@ -53,6 +54,7 @@ public class BillAdminServlet extends HttpServlet {
     private final KichCoSanPhamDAO kichCoDAO = new KichCoSanPhamDAO();
     private final SanPhamDAO sanPhamDAO = new SanPhamDAO();
     private final NhatKyHeThongDAO nhatKyDAO = new NhatKyHeThongDAO();
+    private final PhienCaLamViecDAO shiftDAO = new PhienCaLamViecDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -87,23 +89,25 @@ public class BillAdminServlet extends HttpServlet {
             }
             String oldJson = "{\"trang_thai_don\":\"" + cur + "\",\"trang_thai_tt\":\"" + before.getTrangThaiTt() + "\"}";
             if (DonHangDAO.STATUS_FINISH.equals(nextStatus)) {
+                boolean wasUnpaid = "UNPAID".equals(before.getTrangThaiTt());
                 before.setTrangThaiDon(DonHangDAO.STATUS_FINISH);
-                if ("UNPAID".equals(before.getTrangThaiTt())) {
+                if (wasUnpaid) {
                     before.setTrangThaiTt("PAID");
                 }
                 long total = before.getTongThanhToan() != null ? before.getTongThanhToan() : 0L;
+                if (wasUnpaid && before.getIdCaLam() != null && total > 0L) {
+                    if ("CASH".equalsIgnoreCase(before.getPhuongThucTt())) {
+                        shiftDAO.addCashTotal(before.getIdCaLam(), total);
+                    } else {
+                        shiftDAO.addQrTotal(before.getIdCaLam(), total);
+                    }
+                }
                 if ((before.getDiemCongThem() == null || before.getDiemCongThem() == 0)
                         && before.getIdKhachHang() != null && total >= 10000L) {
                     int earned = (int) (total / 10000L);
                     before.setDiemCongThem(earned);
-                    KhachHang kh = khachHangDAO.findById(before.getIdKhachHang());
-                    if (kh != null && earned > 0) {
-                        int newAvail = (kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0) + earned;
-                        int newTotal = (kh.getTongDiemTichLuy() != null ? kh.getTongDiemTichLuy() : 0) + earned;
-                        kh.setDiemKhaDung(newAvail);
-                        kh.setTongDiemTichLuy(newTotal);
-                        kh.setHangThanhVien(newTotal >= 1000 ? "Kim Cương" : (newTotal >= 400 ? "Vàng" : (newTotal >= 100 ? "Bạc" : "Đồng")));
-                        khachHangDAO.update(kh);
+                    if (earned > 0) {
+                        khachHangDAO.creditPointsAtomic(before.getIdKhachHang(), earned);
                     }
                 }
                 donHangDAO.update(before);
@@ -161,11 +165,21 @@ public class BillAdminServlet extends HttpServlet {
             DonHang b = billId > 0 ? donHangDAO.findById(billId) : null;
             if (b != null && DonHangDAO.STATUS_CANCEL.equals(b.getTrangThaiDon()) && "PAID".equals(b.getTrangThaiTt())) {
                 String oldJson = "{\"trang_thai_tt\":\"PAID\",\"ghi_chu_hoan_tien\":\"" + esc(b.getGhiChuHoanTien()) + "\"}";
+                String refundMethodNote = "CASH".equalsIgnoreCase(b.getPhuongThucTt())
+                        ? "REFUNDED: Đã hoàn tiền mặt cho khách"
+                        : "REFUNDED: Đã hoàn tiền QR cho khách";
                 b.setTrangThaiTt("REFUNDED");
-                b.setGhiChuHoanTien("REFUNDED: Đã hoàn tiền QR cho khách");
+                b.setGhiChuHoanTien(refundMethodNote);
                 donHangDAO.update(b);
+                if (b.getIdCaLam() != null && b.getTongThanhToan() != null && b.getTongThanhToan() > 0L) {
+                    if ("CASH".equalsIgnoreCase(b.getPhuongThucTt())) {
+                        shiftDAO.subtractCashTotal(b.getIdCaLam(), b.getTongThanhToan());
+                    } else {
+                        shiftDAO.subtractQrTotal(b.getIdCaLam(), b.getTongThanhToan());
+                    }
+                }
                 logAction(req, "CONFIRM_REFUND", b.getMaDonHang(), oldJson,
-                        "{\"trang_thai_tt\":\"REFUNDED\",\"ghi_chu_hoan_tien\":\"REFUNDED: Đã hoàn tiền QR cho khách\"}");
+                        "{\"trang_thai_tt\":\"REFUNDED\",\"ghi_chu_hoan_tien\":\"" + esc(refundMethodNote) + "\"}");
                 OrderNotificationSocket.broadcast("ORDER_REFUNDED", b.getMaDonHang(), "REFUNDED",
                         "Quản lý đã xác nhận hoàn tiền đơn " + b.getMaDonHang());
             }

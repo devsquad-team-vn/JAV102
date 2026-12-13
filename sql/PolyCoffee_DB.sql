@@ -413,6 +413,7 @@ BEGIN
     INNER JOIN dbo.KICH_CO_SAN_PHAM kc ON kc.id_kich_co_sp = ct.id_kich_co_sp
     INNER JOIN dbo.SAN_PHAM sp ON sp.id_san_pham = kc.id_san_pham
     WHERE dh.trang_thai_don = 'COMPLETED'
+      AND dh.trang_thai_tt = 'PAID'
       AND (@tu_ngay IS NULL OR CAST(dh.ngay_tao AS DATE) >= @tu_ngay)
       AND (@den_ngay IS NULL OR CAST(dh.ngay_tao AS DATE) <= @den_ngay)
     GROUP BY sp.id_san_pham, sp.ma_san_pham, sp.ten_san_pham
