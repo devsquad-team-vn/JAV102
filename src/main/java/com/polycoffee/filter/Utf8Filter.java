@@ -14,7 +14,7 @@ import java.io.IOException;
 /**
  * Filter xu ly ma hoa UTF-8 cho toan bo Request va Response (Lab 4 - Bai 2).
  *
- * @author Khoa (Nhóm PolyCoffee - JAV102)
+ * @author Nam (Nhóm PolyCoffee - JAV102)
  */
 @WebFilter("/*")
 public class Utf8Filter implements Filter {

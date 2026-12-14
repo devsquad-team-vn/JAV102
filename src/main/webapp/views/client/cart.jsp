@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%-- @author Nam (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <jsp:include page="/views/layout/header_portal.jsp"/>
 
@@ -80,7 +81,7 @@
                                        data-qty="${d.soLuong}" data-total="${lineTotal}"
                                        onchange="recalcCartSelection()">
                             </div>
-                            <div class="col-3 col-sm-1">
+                            <div class="col-auto">
                                 <a href="${ctx}/khach-hang/san-pham?id=${kc.idSanPham}" class="d-block rounded-3 overflow-hidden border bg-cream" style="height:66px;width:66px;">
                                     <c:choose>
                                         <c:when test="${not empty imgPath and imgPath.startsWith('http')}">
@@ -95,14 +96,18 @@
                                     </c:choose>
                                 </a>
                             </div>
-                            <div class="col-8 col-sm-5">
+                            <div class="col-12 col-sm">
                                 <a href="${ctx}/khach-hang/san-pham?id=${kc.idSanPham}" class="fw-bold text-espresso text-decoration-none d-block">
                                     <c:out value="${drinkNameMap[kc.idSanPham]}"/>
                                 </a>
                                 <span class="badge bg-caramel-soft text-espresso border my-1">${kc.tenKichCo}</span>
-                                <div class="small text-muted">
-                                    Đường: <strong>${d.mucDuong}</strong> • Đá: <strong>${d.mucDa}</strong>
-                                </div>
+                                <c:if test="${not empty d.mucDuong or not empty d.mucDa}">
+                                    <div class="small text-muted">
+                                        <c:if test="${not empty d.mucDuong}">Đường: <strong>${d.mucDuong}</strong></c:if>
+                                        <c:if test="${not empty d.mucDuong and not empty d.mucDa}"> • </c:if>
+                                        <c:if test="${not empty d.mucDa}">Đá: <strong>${d.mucDa}</strong></c:if>
+                                    </div>
+                                </c:if>
                                 <c:if test="${not empty item.toppings}">
                                     <div class="small text-coffee">
                                         + Topping:

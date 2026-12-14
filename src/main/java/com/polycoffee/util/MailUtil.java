@@ -16,7 +16,7 @@ import java.util.Properties;
  * Doc thong tin xac thuc tu AppConfig (ENV / application-local.properties).
  * Khong in mat khau hoac token ra man hinh o che do demo.
  *
- * @author Khoa (Nhóm PolyCoffee - JAV102)
+ * @author Nam (Nhóm PolyCoffee - JAV102)
  */
 public class MailUtil {
     private static final String CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#";

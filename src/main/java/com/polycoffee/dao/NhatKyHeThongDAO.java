@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * DAO thao tac CRUD voi bang NHAT_KY_HE_THONG trong CSDL polycoffee.
  *
- * @author Quý (Nhóm PolyCoffee - JAV102)
+ * @author Nam (Nhóm PolyCoffee - JAV102)
  */
 public class NhatKyHeThongDAO implements CrudDAO<NhatKyHeThong, Long> {
 

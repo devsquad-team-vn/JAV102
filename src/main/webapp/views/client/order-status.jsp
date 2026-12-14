@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%-- @author Nam (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <jsp:include page="/views/layout/header_portal.jsp"/>
 
@@ -89,8 +90,10 @@
                         <h5 class="fw-bold text-espresso mb-0 font-monospace"><c:out value="${selectedOrder.maDonHang}"/></h5>
                     </div>
                     <div class="small text-muted pc-num">
-                        Đặt lúc: <fmt:formatDate value="${selectedOrder.ngayTao}" pattern="dd/MM/yyyy HH:mm"/> •
-                        Hẹn lấy: <strong><fmt:formatDate value="${selectedOrder.gioHenLay}" pattern="HH:mm dd/MM"/></strong>
+                        Đặt lúc: <fmt:formatDate value="${selectedOrder.ngayTao}" pattern="dd/MM/yyyy HH:mm"/>
+                        <c:if test="${not empty selectedOrder.gioHenLay}">
+                            • Hẹn lấy: <strong><fmt:formatDate value="${selectedOrder.gioHenLay}" pattern="HH:mm dd/MM"/></strong>
+                        </c:if>
                     </div>
                 </div>
                 <div class="text-end">
@@ -151,10 +154,17 @@
                                     x${ct.soLuong} <c:out value="${drinkNameMap[kc.idSanPham]}"/>
                                     <span class="badge bg-cream text-coffee border ms-1">${kc.tenKichCo}</span>
                                 </div>
-                                <div class="text-muted" style="font-size:0.78rem;">
-                                    Đường: ${ct.mucDuong} • Đá: ${ct.mucDa}
-                                    <c:if test="${not empty ct.ghiChuPhaChe}"> • <em><c:out value="${ct.ghiChuPhaChe}"/></em></c:if>
-                                </div>
+                                <c:if test="${not empty ct.mucDuong or not empty ct.mucDa or not empty ct.ghiChuPhaChe}">
+                                    <div class="text-muted" style="font-size:0.78rem;">
+                                        <c:if test="${not empty ct.mucDuong}">Đường: ${ct.mucDuong}</c:if>
+                                        <c:if test="${not empty ct.mucDuong and not empty ct.mucDa}"> • </c:if>
+                                        <c:if test="${not empty ct.mucDa}">Đá: ${ct.mucDa}</c:if>
+                                        <c:if test="${not empty ct.ghiChuPhaChe}">
+                                            <c:if test="${not empty ct.mucDuong or not empty ct.mucDa}"> • </c:if>
+                                            <em><c:out value="${ct.ghiChuPhaChe}"/></em>
+                                        </c:if>
+                                    </div>
+                                </c:if>
                                 <c:if test="${not empty tpList}">
                                     <div class="text-coffee" style="font-size:0.76rem;">
                                         + Topping:

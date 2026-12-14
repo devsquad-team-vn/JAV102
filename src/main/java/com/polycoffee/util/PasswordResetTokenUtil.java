@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Quan ly Ma OTP 6 so (va Token) dat lai mat khau dung 1 lan qua Gmail SMTP (het han sau 15 phut).
+ * @author Nam (Nhóm PolyCoffee - JAV102)
  */
 public final class PasswordResetTokenUtil {
 

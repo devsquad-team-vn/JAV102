@@ -15,7 +15,7 @@ import java.io.IOException;
 /**
  * Filter kiem tra dang nhap va phan quyen ADMIN/STAFF (Lab 4 - Bai 2).
  *
- * @author Khoa (Nhóm PolyCoffee - JAV102)
+ * @author Nam (Nhóm PolyCoffee - JAV102)
  */
 @WebFilter({"/manager/*", "/employee/*", "/pos/*"})
 public class AuthFilter implements Filter {

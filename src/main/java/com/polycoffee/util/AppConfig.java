@@ -19,6 +19,7 @@ import java.util.Properties;
  * 3. Tep mau /application.properties (ho tro placeholder ${ENV_NAME:default})
  *
  * Rang buoc bao mat: sepay.bypass luon bi khoa cung = false.
+ * @author Nam (Nhóm PolyCoffee - JAV102)
  */
 public final class AppConfig {
 
@@ -41,7 +42,7 @@ public final class AppConfig {
     }
 
     public static String getDbPassword() {
-        return get("db.password", new String[]{"DB_PASSWORD", "POLYCOFFEE_DB_PASSWORD"}, "");
+        return get("db.password", new String[]{"DB_PASSWORD", "POLYCOFFEE_DB_PASSWORD", "POLYCOFFEE_DB_PASS"}, "");
     }
 
     public static String getEmailUser() {

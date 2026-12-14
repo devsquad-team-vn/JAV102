@@ -138,7 +138,11 @@ function openAuditDiff(btn) {
     document.getElementById('auditDiffTitle').textContent = btn.dataset.action + ' • ' + btn.dataset.target;
     document.getElementById('auditDiffOld').textContent = formatAuditJson(btn.dataset.old);
     document.getElementById('auditDiffNew').textContent = formatAuditJson(btn.dataset.new);
-    new bootstrap.Modal(document.getElementById('auditDiffModal')).show();
+    const modalEl = document.getElementById('auditDiffModal');
+    if (modalEl && modalEl.parentElement !== document.body) {
+        document.body.appendChild(modalEl);
+    }
+    new bootstrap.Modal(modalEl).show();
 }
 </script>
 
