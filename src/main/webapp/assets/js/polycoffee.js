@@ -232,6 +232,9 @@
                 stack = document.createElement('div');
                 stack.id = 'pcToastStack';
                 stack.className = 'pc-toast-container';
+                stack.style.top = '76px';
+                stack.style.right = '18px';
+                stack.style.bottom = 'auto';
                 document.body.appendChild(stack);
             }
             const tone = variant || 'warning';

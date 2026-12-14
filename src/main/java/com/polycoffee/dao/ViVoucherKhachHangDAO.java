@@ -112,4 +112,17 @@ public class ViVoucherKhachHangDAO implements CrudDAO<ViVoucherKhachHang, Long> 
         String sql = "SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khach_hang = ? ORDER BY ngay_het_han ASC";
         return findBySql(sql, idKhachHang);
     }
+
+    public boolean consumeOneUnusedAtomic(int idKhachHang, int idKhuyenMai) {
+        if (idKhachHang <= 0 || idKhuyenMai <= 0) {
+            return false;
+        }
+        String sql = "UPDATE TOP (1) dbo.VI_VOUCHER_KHACH_HANG SET trang_thai = 'USED' "
+                + "WHERE id_khach_hang = ? AND id_khuyen_mai = ? AND trang_thai = 'UNUSED'";
+        try {
+            return JdbcUtil.executeUpdate(sql, idKhachHang, idKhuyenMai) > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cap nhat VI_VOUCHER_KHACH_HANG: " + e.getMessage(), e);
+        }
+    }
 }

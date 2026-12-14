@@ -1,7 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
-<%-- @author Quang (Nhóm PolyCoffee - JAV102) --%>
+<%-- @author Khoa (Nhóm PolyCoffee - JAV102) --%>
 <jsp:include page="/views/layout/header.jsp"/>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">

@@ -31,7 +31,7 @@ import java.util.Map;
 /**
  * Servlet quan ly CRUD do uong va tim kiem ket hop phan trang 10 mon/trang (Slide 5 & Lab 5 - Bai 1).
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
 @MultipartConfig(maxFileSize = 5 * 1024 * 1024)
 @WebServlet({"/manager/drinks", "/manager/drinks/add", "/manager/drinks/edit", "/manager/drinks/delete"})
@@ -67,7 +67,7 @@ public class DrinkServlet extends HttpServlet {
             return;
         }
 
-        getDrinksManager(req);
+        getDrinksManager(req, categories);
         req.getRequestDispatcher("/views/drink/manager-list.jsp").forward(req, resp);
     }
 
@@ -86,7 +86,7 @@ public class DrinkServlet extends HttpServlet {
         }
     }
 
-    private void getDrinksManager(HttpServletRequest req) {
+    private void getDrinksManager(HttpServletRequest req, List<DanhMuc> categories) {
         String keyword = ParamUtil.getString(req, "keyword");
         int categoryId = ParamUtil.getInt(req, "categoryId");
         String status = ParamUtil.getString(req, "status");
@@ -102,13 +102,16 @@ public class DrinkServlet extends HttpServlet {
                 keyword, categoryId > 0 ? categoryId : null, status, page, PAGE_SIZE);
 
         Map<Integer, String> catNameMap = new HashMap<>();
-        for (DanhMuc dm : danhMucDAO.findAll()) {
+        for (DanhMuc dm : categories) {
             catNameMap.put(dm.getIdDanhMuc(), dm.getTenDanhMuc());
+        }
+        Map<Integer, Long> firstPriceByDrink = new HashMap<>();
+        for (KichCoSanPham kc : kichCoDAO.findAll()) {
+            firstPriceByDrink.putIfAbsent(kc.getIdSanPham(), kc.getGiaBan());
         }
         Map<Integer, Long> priceMap = new HashMap<>();
         for (SanPham sp : drinks) {
-            List<KichCoSanPham> sizes = kichCoDAO.findBySanPham(sp.getIdSanPham());
-            priceMap.put(sp.getIdSanPham(), sizes.isEmpty() ? 0L : sizes.get(0).getGiaBan());
+            priceMap.put(sp.getIdSanPham(), firstPriceByDrink.getOrDefault(sp.getIdSanPham(), 0L));
         }
 
         req.setAttribute("drinks", drinks);
@@ -164,7 +167,11 @@ public class DrinkServlet extends HttpServlet {
         }
 
         String imagePath = ParamUtil.getString(req, "existingImage");
-        Part imagePart = req.getPart("image");
+        Part imagePart = null;
+        try {
+            imagePart = req.getPart("image");
+        } catch (ServletException | IllegalStateException ignored) {
+        }
         if (imagePart != null && imagePart.getSize() > 0) {
             String uploaded = FileUtil.upload(req, "image");
             if (uploaded != null && !uploaded.isBlank()) {
@@ -175,7 +182,12 @@ public class DrinkServlet extends HttpServlet {
             imagePath = "/assets/img/no-image.svg";
         }
         if (ma == null || ma.isBlank()) {
-            ma = CodeGeneratorUtil.nextProductCode();
+            if (isEdit && id > 0) {
+                SanPham existing = sanPhamDAO.findById(id);
+                ma = existing != null ? existing.getMaSanPham() : CodeGeneratorUtil.nextProductCode();
+            } else {
+                ma = CodeGeneratorUtil.nextProductCode();
+            }
         }
         if (trangThai == null || trangThai.isBlank()) {
             trangThai = "AVAILABLE";

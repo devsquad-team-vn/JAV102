@@ -24,7 +24,7 @@ import java.util.Locale;
 /**
  * Servlet quan ly CRM Khach hang, tao nhanh sinh PIN & dieu chinh diem tich luy (tach danh sach & form).
  *
- * @author Kiệt (Nhóm PolyCoffee - JAV102)
+ * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
 @WebServlet({"/manager/customers", "/manager/customers/add", "/manager/customers/edit", "/manager/customers/toggle-status"})
 public class CustomerServlet extends HttpServlet {

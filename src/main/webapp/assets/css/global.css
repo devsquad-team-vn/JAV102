@@ -471,9 +471,9 @@ textarea:focus-visible,
 
 .pc-toast-container {
     position: fixed;
-    bottom: 18px;
+    top: 76px;
     right: 18px;
-    top: auto;
+    bottom: auto;
     z-index: 1090;
     display: flex;
     flex-direction: column;

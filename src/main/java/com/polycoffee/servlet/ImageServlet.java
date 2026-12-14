@@ -14,6 +14,7 @@ import java.nio.file.Path;
 /**
  * Servlet phuc vu anh upload tu thu muc luu tru ngoai WAR (upload.dir).
  * Dam bao anh khong bi mat khi redeploy Tomcat va khop duong dan /uploads/... trong FileUtil.
+ * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
 @WebServlet("/uploads/*")
 public class ImageServlet extends HttpServlet {

@@ -1,5 +1,6 @@
 package com.polycoffee.servlet;
 
+import com.polycoffee.dao.DonHangDAO;
 import com.polycoffee.dao.KhuyenMaiDAO;
 import com.polycoffee.dao.NhatKyHeThongDAO;
 import com.polycoffee.dao.ViVoucherKhachHangDAO;
@@ -31,6 +32,7 @@ public class VoucherServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final KhuyenMaiDAO khuyenMaiDAO = new KhuyenMaiDAO();
     private final ViVoucherKhachHangDAO viDAO = new ViVoucherKhachHangDAO();
+    private final DonHangDAO donHangDAO = new DonHangDAO();
     private final NhatKyHeThongDAO nhatKyDAO = new NhatKyHeThongDAO();
 
     @Override
@@ -139,9 +141,9 @@ public class VoucherServlet extends HttpServlet {
                 .phamViApDung(phamVi)
                 .hangToiThieu(hangToiThieu)
                 .diemCanDoi(rawDiemCanDoi)
-                .tongLuotPhatHanh(Math.max(1, rawTongLuot))
+                .tongLuotPhatHanh(rawTongLuot)
                 .soLuotDaDung(existing != null ? existing.getSoLuotDaDung() : 0)
-                .gioiHanMoiKhach(Math.max(1, rawGioiHan))
+                .gioiHanMoiKhach(rawGioiHan)
                 .ngayBatDau(effectiveStart)
                 .ngayKetThuc(effectiveEnd)
                 .thuTuHienThi(rawThuTu)
@@ -168,6 +170,12 @@ public class VoucherServlet extends HttpServlet {
         }
         if (rawDonToiThieu < 0L || rawGiamToiDa < 0L || rawDiemCanDoi < 0 || rawThuTu < 0) {
             req.setAttribute("error", "Đơn tối thiểu, giảm tối đa, điểm cần đổi và thứ tự hiển thị không được âm!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        if (rawTongLuot <= 0 || rawGioiHan <= 0) {
+            req.setAttribute("error", "Tổng lượt phát hành và giới hạn mỗi khách phải lớn hơn 0!");
             req.setAttribute("voucher", km);
             req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
             return;
@@ -212,8 +220,9 @@ public class VoucherServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/manager/vouchers?msg=notfound");
             return;
         }
-        boolean hasWalletRefs = !viDAO.findBySql("SELECT * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khuyen_mai = ?", id).isEmpty();
-        if (hasWalletRefs) {
+        boolean hasWalletRefs = !viDAO.findBySql("SELECT TOP 1 * FROM dbo.VI_VOUCHER_KHACH_HANG WHERE id_khuyen_mai = ?", id).isEmpty();
+        boolean hasOrderRefs = !donHangDAO.findBySql("SELECT TOP 1 * FROM dbo.DON_HANG WHERE id_khuyen_mai = ?", id).isEmpty();
+        if (hasWalletRefs || hasOrderRefs) {
             String oldJson = "{\"trang_thai\":\"" + km.getTrangThai() + "\"}";
             km.setTrangThai("INACTIVE");
             khuyenMaiDAO.update(km);

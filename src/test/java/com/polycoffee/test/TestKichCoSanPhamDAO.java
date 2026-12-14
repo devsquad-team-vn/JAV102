@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Lop kiem thu minh hoa day du cac phuong thuc CRUD va tim kiem trong KichCoSanPhamDAO (Bai 5 - Lab 3).
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
 public class TestKichCoSanPhamDAO {
     public static void main(String[] args) {

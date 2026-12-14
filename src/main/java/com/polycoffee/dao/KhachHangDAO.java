@@ -9,6 +9,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -150,6 +152,18 @@ public class KhachHangDAO implements CrudDAO<KhachHang, Integer> {
         return list.isEmpty() ? null : list.get(0);
     }
 
+    /**
+     * Tai danh sach khach hang theo tap id_khach_hang trong 1 truy van IN (...).
+     */
+    public List<KhachHang> findByIds(Collection<Integer> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        String sql = "SELECT * FROM dbo.KHACH_HANG WHERE id_khach_hang IN (" + placeholders + ")";
+        return findBySql(sql, ids.toArray());
+    }
+
     public boolean deductAvailablePointsAtomic(int idKhachHang, int points) {
         if (idKhachHang <= 0 || points <= 0) {
             return false;
@@ -160,6 +174,26 @@ public class KhachHangDAO implements CrudDAO<KhachHang, Integer> {
             return JdbcUtil.executeUpdate(sql, points, idKhachHang, points) > 0;
         } catch (SQLException e) {
             throw new RuntimeException("Loi tru diem kha dung KHACH_HANG: " + e.getMessage(), e);
+        }
+    }
+
+    public boolean creditPointsAtomic(int idKhachHang, int earned) {
+        if (idKhachHang <= 0 || earned <= 0) {
+            return false;
+        }
+        String sql = "UPDATE dbo.KHACH_HANG "
+                + "SET diem_kha_dung = ISNULL(diem_kha_dung, 0) + ?, "
+                + "tong_diem_tich_luy = ISNULL(tong_diem_tich_luy, 0) + ?, "
+                + "hang_thanh_vien = CASE "
+                + "WHEN ISNULL(tong_diem_tich_luy, 0) + ? >= 1000 THEN N'Kim Cương' "
+                + "WHEN ISNULL(tong_diem_tich_luy, 0) + ? >= 400 THEN N'Vàng' "
+                + "WHEN ISNULL(tong_diem_tich_luy, 0) + ? >= 100 THEN N'Bạc' "
+                + "ELSE N'Đồng' END "
+                + "WHERE id_khach_hang = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, earned, earned, earned, earned, earned, idKhachHang) > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cong diem tich luy KHACH_HANG: " + e.getMessage(), e);
         }
     }
 }

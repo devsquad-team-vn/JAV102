@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- @author Khoa (Nhóm PolyCoffee - JAV102) --%>
 <%-- Router Layout: Admin/Employee backoffice -> Admin Shell; Web Customer -> Portal Shell --%>
 <c:set var="fwdPath" value="${requestScope['jakarta.servlet.forward.servlet_path']}"/>
 <c:set var="reqUri" value="${not empty fwdPath ? fwdPath : pageContext.request.requestURI}"/>

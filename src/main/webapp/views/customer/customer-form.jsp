@@ -1,6 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- @author Kiệt (Nhóm PolyCoffee - JAV102) --%>
+<%-- @author Khoa (Nhóm PolyCoffee - JAV102) --%>
 <jsp:include page="/views/layout/header.jsp"/>
 
 <c:set var="isEdit" value="${not empty customer and not empty customer.idKhachHang}"/>

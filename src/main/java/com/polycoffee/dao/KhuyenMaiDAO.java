@@ -150,4 +150,18 @@ public class KhuyenMaiDAO implements CrudDAO<KhuyenMai, Integer> {
         List<KhuyenMai> list = findBySql(sql, maCodeKm);
         return list.isEmpty() ? null : list.get(0);
     }
+
+    public boolean incrementUsageAtomic(int idKhuyenMai) {
+        if (idKhuyenMai <= 0) {
+            return false;
+        }
+        String sql = "UPDATE dbo.KHUYEN_MAI SET so_luot_da_dung = ISNULL(so_luot_da_dung, 0) + 1 "
+                + "WHERE id_khuyen_mai = ? AND trang_thai = 'ACTIVE' "
+                + "AND (tong_luot_phat_hanh IS NULL OR ISNULL(so_luot_da_dung, 0) < tong_luot_phat_hanh)";
+        try {
+            return JdbcUtil.executeUpdate(sql, idKhuyenMai) > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi tang luot su dung KHUYEN_MAI: " + e.getMessage(), e);
+        }
+    }
 }

@@ -12,7 +12,7 @@ import java.util.UUID;
 /**
  * Lop tien ich ho tro upload va xoa file anh thong nhat qua AppConfig.getUploadDir() va ImageServlet (/uploads/*).
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
 public class FileUtil {
     private static final String FOLDER = "/uploads/";

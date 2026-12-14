@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * DAO thao tac CRUD voi bang KICH_CO_SAN_PHAM trong CSDL polycoffee.
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
 public class KichCoSanPhamDAO implements CrudDAO<KichCoSanPham, Integer> {
 

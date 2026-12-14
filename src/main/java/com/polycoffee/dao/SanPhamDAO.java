@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * DAO thao tac CRUD voi bang SAN_PHAM trong CSDL polycoffee.
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Khoa (Nhóm PolyCoffee - JAV102)
  */
 public class SanPhamDAO implements CrudDAO<SanPham, Integer> {
 
