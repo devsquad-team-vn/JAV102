@@ -8,13 +8,15 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * DAO thao tac CRUD voi bang DANH_MUC trong CSDL polycoffee.
  * Cai dat theo chuan Bai 3 - Lab 3 JAV102.
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Kiệt (Nhóm PolyCoffee - JAV102)
  */
 public class DanhMucDAO implements CrudDAO<DanhMuc, Integer> {
 
@@ -128,5 +130,26 @@ public class DanhMucDAO implements CrudDAO<DanhMuc, Integer> {
             throw new RuntimeException("Loi dem san pham trong DANH_MUC: " + e.getMessage(), e);
         }
         return 0;
+    }
+
+    /**
+     * Dem so luong san pham theo tung danh muc trong 1 truy van GROUP BY.
+     */
+    public Map<Integer, Integer> countDrinksByCategory() {
+        Map<Integer, Integer> map = new HashMap<>();
+        String sql = "SELECT id_danh_muc, COUNT(*) AS cnt FROM dbo.SAN_PHAM GROUP BY id_danh_muc";
+        try (ResultSet rs = JdbcUtil.executeQuery(sql);
+             Statement stmt = rs.getStatement();
+             Connection conn = stmt.getConnection()) {
+            while (rs.next()) {
+                int idDm = rs.getInt("id_danh_muc");
+                if (!rs.wasNull()) {
+                    map.put(idDm, rs.getInt("cnt"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi dem san pham theo DANH_MUC: " + e.getMessage(), e);
+        }
+        return map;
     }
 }

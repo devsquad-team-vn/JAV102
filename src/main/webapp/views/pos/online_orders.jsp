@@ -1,7 +1,16 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%-- @author Kiệt (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:url var="baseFilterUrl" value="/employee/pos/online-orders">
+    <c:param name="dateField" value="${dateField}"/>
+    <c:if test="${not empty keyword}"><c:param name="keyword" value="${keyword}"/></c:if>
+    <c:if test="${not empty fromDate}"><c:param name="fromDate" value="${fromDate}"/></c:if>
+    <c:if test="${not empty toDate}"><c:param name="toDate" value="${toDate}"/></c:if>
+    <c:if test="${not empty month}"><c:param name="month" value="${month}"/></c:if>
+    <c:if test="${dayOfWeek gt 0}"><c:param name="dayOfWeek" value="${dayOfWeek}"/></c:if>
+</c:url>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -14,8 +23,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css?v=202612" rel="stylesheet">
-    <link href="${ctx}/assets/css/pos.css?v=202612" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202613" rel="stylesheet">
+    <link href="${ctx}/assets/css/pos.css?v=202613" rel="stylesheet">
 </head>
 <body class="bg-cream" style="min-height:100vh;overflow-x:hidden;">
 
@@ -37,7 +46,7 @@
     </div>
     <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
         <span class="badge bg-dark border border-secondary d-none d-lg-inline-flex align-items-center gap-1" id="wsBadgeOnline">Realtime</span>
-        <a href="${ctx}/employee/pos/online-orders?status=${statusFilter}" class="btn btn-sm btn-outline-light rounded-pill text-nowrap" title="Làm mới">
+        <a href="${baseFilterUrl}&status=${statusFilter}&page=${currentPage}" class="btn btn-sm btn-outline-light rounded-pill text-nowrap" title="Làm mới">
             <i class="bi bi-arrow-clockwise"></i><span class="d-none d-sm-inline ms-1">Làm mới</span>
         </a>
         <div class="dropdown">
@@ -71,36 +80,107 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     </c:if>
+    <c:if test="${not empty dateWarning}">
+        <div class="alert alert-warning alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle me-1"></i><c:out value="${dateWarning}"/>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </c:if>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h4 class="fw-bold text-espresso mb-0">Bảng Điều Phối Đơn Click &amp; Collect</h4>
             <div class="small text-muted">Xử lý luồng nhận đơn Online: Chờ xác nhận &rarr; Đang pha chế &rarr; Chờ lấy hàng (READY) &rarr; Hoàn tất / NO_SHOW</div>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="${ctx}/employee/pos/online-orders?status=ALL"
-               class="btn btn-sm ${statusFilter eq 'ALL' ? 'btn-coffee' : 'btn-outline-coffee'}">Tất cả</a>
-            <a href="${ctx}/employee/pos/online-orders?status=PENDING_CONFIRM"
+            <a href="${baseFilterUrl}&status=ALL"
+               class="btn btn-sm ${statusFilter eq 'ALL' ? 'btn-coffee' : 'btn-outline-coffee'}">Tất cả (${totalFilteredAllStatus})</a>
+            <a href="${baseFilterUrl}&status=PENDING_CONFIRM"
                class="btn btn-sm ${statusFilter eq 'PENDING_CONFIRM' ? 'btn-warning fw-bold' : 'btn-outline-warning'}">
                 Chờ xác nhận (${cntPending})
             </a>
-            <a href="${ctx}/employee/pos/online-orders?status=PREPARING"
+            <a href="${baseFilterUrl}&status=PREPARING"
                class="btn btn-sm ${statusFilter eq 'PREPARING' ? 'btn-info fw-bold' : 'btn-outline-info'}">
                 Đang pha chế (${cntPreparing})
             </a>
-            <a href="${ctx}/employee/pos/online-orders?status=READY"
+            <a href="${baseFilterUrl}&status=READY"
                class="btn btn-sm ${statusFilter eq 'READY' ? 'btn-primary fw-bold' : 'btn-outline-primary'}">
                 Chờ lấy hàng (${cntReady})
             </a>
-            <a href="${ctx}/employee/pos/online-orders?status=COMPLETED"
+            <a href="${baseFilterUrl}&status=COMPLETED"
                class="btn btn-sm ${statusFilter eq 'COMPLETED' ? 'btn-success' : 'btn-outline-success'}">
                 Hoàn tất (${cntCompleted})
             </a>
-            <a href="${ctx}/employee/pos/online-orders?status=CANCELLED"
+            <a href="${baseFilterUrl}&status=CANCELLED"
                class="btn btn-sm ${statusFilter eq 'CANCELLED' ? 'btn-danger' : 'btn-outline-danger'}">
                 Đã hủy / No-show (${cntCancelled})
             </a>
         </div>
     </div>
+
+    <form id="onlineFilterForm" method="get" action="${ctx}/employee/pos/online-orders" class="card-poly bg-white p-3 mb-3">
+        <input type="hidden" name="status" value="${statusFilter}">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4 col-xl-3">
+                <label class="form-label small fw-semibold mb-1">Tìm đơn / Khách hàng</label>
+                <input type="text" name="keyword" class="form-control form-control-sm"
+                       value="<c:out value='${keyword}'/>" placeholder="Mã đơn, mã nhận đồ, SĐT, tên...">
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label small fw-semibold mb-1">Lọc theo mốc</label>
+                <select name="dateField" class="form-select form-select-sm">
+                    <option value="ngay_tao" ${dateField eq 'ngay_tao' ? 'selected' : ''}>Ngày đặt đơn</option>
+                    <option value="gio_hen_lay" ${dateField eq 'gio_hen_lay' ? 'selected' : ''}>Giờ hẹn lấy</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label small fw-semibold mb-1">Từ ngày</label>
+                <input type="date" name="fromDate" id="filterFromDate" class="form-control form-control-sm"
+                       value="<c:out value='${fromDate}'/>" onchange="clearMonthFilter()">
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label small fw-semibold mb-1">Đến ngày</label>
+                <input type="date" name="toDate" id="filterToDate" class="form-control form-control-sm"
+                       value="<c:out value='${toDate}'/>" onchange="clearMonthFilter()">
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label small fw-semibold mb-1">Theo tháng</label>
+                <input type="month" name="month" id="filterMonth" class="form-control form-control-sm"
+                       value="<c:out value='${month}'/>" onchange="clearDateRangeFilter()">
+            </div>
+            <div class="col-12 col-md-4 col-xl-1">
+                <label class="form-label small fw-semibold mb-1">Thứ</label>
+                <select name="dayOfWeek" class="form-select form-select-sm">
+                    <option value="0" ${dayOfWeek eq 0 ? 'selected' : ''}>Tất cả</option>
+                    <option value="2" ${dayOfWeek eq 2 ? 'selected' : ''}>Thứ 2</option>
+                    <option value="3" ${dayOfWeek eq 3 ? 'selected' : ''}>Thứ 3</option>
+                    <option value="4" ${dayOfWeek eq 4 ? 'selected' : ''}>Thứ 4</option>
+                    <option value="5" ${dayOfWeek eq 5 ? 'selected' : ''}>Thứ 5</option>
+                    <option value="6" ${dayOfWeek eq 6 ? 'selected' : ''}>Thứ 6</option>
+                    <option value="7" ${dayOfWeek eq 7 ? 'selected' : ''}>Thứ 7</option>
+                    <option value="1" ${dayOfWeek eq 1 ? 'selected' : ''}>Chủ nhật</option>
+                </select>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                <span class="small text-muted me-1">Nhanh:</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('today')">Hôm nay</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('7days')">7 ngày</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('month')">Tháng này</button>
+                <span class="small text-muted ms-2">
+                    Hiển thị <strong>${onlineOrders.size()}</strong> / <strong>${totalItems}</strong> đơn (Trang ${currentPage}/${totalPages})
+                </span>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="${ctx}/employee/pos/online-orders?status=${statusFilter}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Xóa lọc
+                </a>
+                <button type="submit" class="btn btn-sm btn-coffee fw-semibold px-3">
+                    <i class="bi bi-funnel me-1"></i>Lọc đơn
+                </button>
+            </div>
+        </div>
+    </form>
 
     <div class="row g-3">
         <c:forEach items="${onlineOrders}" var="o">
@@ -113,7 +193,8 @@
                             <div>
                                 <div class="fw-bold fs-6 text-espresso"><c:out value="${o.maDonHang}"/></div>
                                 <div class="small text-muted">
-                                    Hẹn lấy: <strong><fmt:formatDate value="${o.gioHenLay}" pattern="HH:mm dd/MM"/></strong> •
+                                    Đặt: <strong><fmt:formatDate value="${o.ngayTao}" pattern="E, HH:mm dd/MM/yyyy"/></strong><br>
+                                    Hẹn lấy: <strong><fmt:formatDate value="${o.gioHenLay}" pattern="HH:mm dd/MM/yyyy"/></strong> •
                                     PIN nhận đồ:
                                     <c:choose>
                                         <c:when test="${o.trangThaiDon eq 'COMPLETED'}">
@@ -226,11 +307,29 @@
         <c:if test="${empty onlineOrders}">
             <div class="col-12">
                 <div class="card-poly p-5 text-center text-muted">
-                    Không có đơn hàng Online nào trong trạng thái đang chọn.
+                    Không có đơn hàng Online nào phù hợp điều kiện lọc đang chọn.
                 </div>
             </div>
         </c:if>
     </div>
+
+    <c:if test="${totalPages gt 1}">
+        <nav class="mt-4 d-flex justify-content-center" aria-label="Phân trang đơn online">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item ${currentPage le 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="${baseFilterUrl}&status=${statusFilter}&page=${currentPage - 1}">&laquo; Trước</a>
+                </li>
+                <c:forEach begin="1" end="${totalPages}" var="p">
+                    <li class="page-item ${p eq currentPage ? 'active' : ''}">
+                        <a class="page-link" href="${baseFilterUrl}&status=${statusFilter}&page=${p}">${p}</a>
+                    </li>
+                </c:forEach>
+                <li class="page-item ${currentPage ge totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="${baseFilterUrl}&status=${statusFilter}&page=${currentPage + 1}">Sau &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </c:if>
 </div>
 
 <!-- Modal Hủy Đơn Online từ Quầy -->
@@ -257,12 +356,55 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="${ctx}/assets/js/polycoffee.js?v=202612"></script>
+<script src="${ctx}/assets/js/polycoffee.js?v=202613"></script>
 <script>
 function openOnlineCancel(id, code) {
     document.getElementById('cancelOnlineId').value = id;
     document.getElementById('cancelOnlineCode').textContent = code;
     new bootstrap.Modal(document.getElementById('onlineCancelModal')).show();
+}
+
+function clearMonthFilter() {
+    const m = document.getElementById('filterMonth');
+    if (m) m.value = '';
+}
+
+function clearDateRangeFilter() {
+    const f = document.getElementById('filterFromDate');
+    const t = document.getElementById('filterToDate');
+    if (f) f.value = '';
+    if (t) t.value = '';
+}
+
+function fmtLocalDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+}
+
+function applyQuickDate(preset) {
+    const now = new Date();
+    const f = document.getElementById('filterFromDate');
+    const t = document.getElementById('filterToDate');
+    const m = document.getElementById('filterMonth');
+    if (preset === 'today') {
+        const s = fmtLocalDate(now);
+        if (f) f.value = s;
+        if (t) t.value = s;
+        if (m) m.value = '';
+    } else if (preset === '7days') {
+        const start = new Date(now);
+        start.setDate(start.getDate() - 6);
+        if (f) f.value = fmtLocalDate(start);
+        if (t) t.value = fmtLocalDate(now);
+        if (m) m.value = '';
+    } else if (preset === 'month') {
+        if (f) f.value = '';
+        if (t) t.value = '';
+        if (m) m.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    }
+    document.getElementById('onlineFilterForm').submit();
 }
 
 PolyCoffee.connectOrderSocket('${ctx}', function (ev) {

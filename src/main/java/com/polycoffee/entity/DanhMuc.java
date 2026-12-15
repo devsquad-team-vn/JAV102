@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 /**
  * Entity anh xa bang DANH_MUC trong CSDL polycoffee.
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Kiệt (Nhóm PolyCoffee - JAV102)
  */
 @Data
 @NoArgsConstructor

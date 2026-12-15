@@ -18,7 +18,7 @@ public class TestDonHangDAO {
 
         // 1. Test create() - Tao don hang thu nghiem POS
         System.out.println("=== 1. TEST create(DonHang) ===");
-        DonHang dhMoi = new DonHang(null, "ORD-TEST-9999", 1, 2, 2, null,
+        DonHang dhMoi = new DonHang(null, "DH20261113-9999", 1, 2, 2, null,
                 "POS", "TAKE_AWAY", "The rung 08", null, "PC-999",
                 70000L, 0L, 0, 0L, 70000L, 7,
                 "CASH", 100000L, 30000L, "PAID", "PREPARING",
@@ -31,7 +31,7 @@ public class TestDonHangDAO {
 
         // 3. Test findBySql()
         System.out.println("\n=== 3. TEST findBySql() ===");
-        List<DonHang> list = dao.findBySql("SELECT * FROM dbo.DON_HANG WHERE ma_don_hang = ?", "ORD-TEST-9999");
+        List<DonHang> list = dao.findBySql("SELECT * FROM dbo.DON_HANG WHERE ma_don_hang = ?", "DH20261113-9999");
         if (!list.isEmpty()) {
             Long idTest = list.get(0).getIdDonHang();
 
@@ -50,7 +50,7 @@ public class TestDonHangDAO {
 
             // 6. Test findByMaDonHang()
             System.out.println("\n=== 6. TEST findByMaDonHang(String) ===");
-            System.out.println("Tim theo ma don: " + dao.findByMaDonHang("ORD-TEST-9999"));
+            System.out.println("Tim theo ma don: " + dao.findByMaDonHang("DH20261113-9999"));
 
             // 7. Test findByTrangThaiDon()
             System.out.println("\n=== 7. TEST findByTrangThaiDon(String) ===");

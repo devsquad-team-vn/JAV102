@@ -8,6 +8,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -111,6 +113,18 @@ public class ChiTietDonHangDAO implements CrudDAO<ChiTietDonHang, Long> {
     public List<ChiTietDonHang> findByDonHang(Long idDonHang) {
         String sql = "SELECT * FROM dbo.CHI_TIET_DON_HANG WHERE id_don_hang = ?";
         return findBySql(sql, idDonHang);
+    }
+
+    /**
+     * Tai danh sach chi tiet theo tap id_don_hang trong 1 truy van IN (...).
+     */
+    public List<ChiTietDonHang> findByDonHangIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        String sql = "SELECT * FROM dbo.CHI_TIET_DON_HANG WHERE id_don_hang IN (" + placeholders + ")";
+        return findBySql(sql, ids.toArray());
     }
 
     // ==================== LAB 6: THEM / TANG GIAM MON TRONG POS ====================

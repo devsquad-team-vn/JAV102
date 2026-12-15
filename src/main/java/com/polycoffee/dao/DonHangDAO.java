@@ -10,7 +10,9 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * DAO thao tac CRUD voi bang DON_HANG trong CSDL polycoffee.
@@ -393,7 +395,7 @@ public class DonHangDAO implements CrudDAO<DonHang, Long> {
 
         try {
             JdbcUtil.executeUpdate(
-                    "UPDATE dbo.DON_HANG SET diem_su_dung = 0, diem_cong_them = 0 WHERE id_don_hang = ?",
+                    "UPDATE dbo.DON_HANG SET diem_su_dung = 0, tien_giam_diem = 0, diem_cong_them = 0 WHERE id_don_hang = ?",
                     billId);
         } catch (java.sql.SQLException e) {
             throw new RuntimeException("Loi dat lai diem khi huy DON_HANG: " + e.getMessage(), e);
@@ -503,6 +505,68 @@ public class DonHangDAO implements CrudDAO<DonHang, Long> {
             return JdbcUtil.executeUpdate(sql, safeStars, review, billId);
         } catch (java.sql.SQLException e) {
             throw new RuntimeException("Loi luu danh gia DON_HANG: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Dem so luong don hang theo tung trang_thai_don trong 1 truy van GROUP BY.
+     */
+    public Map<String, Integer> countByStatus() {
+        Map<String, Integer> map = new HashMap<>();
+        String sql = "SELECT trang_thai_don, COUNT(*) AS cnt FROM dbo.DON_HANG GROUP BY trang_thai_don";
+        try (ResultSet rs = JdbcUtil.executeQuery(sql);
+             Statement stmt = rs.getStatement();
+             Connection conn = stmt.getConnection()) {
+            while (rs.next()) {
+                String st = rs.getString("trang_thai_don");
+                if (st != null) {
+                    map.put(st, rs.getInt("cnt"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi thong ke don hang theo trang thai: " + e.getMessage(), e);
+        }
+        return map;
+    }
+
+    /**
+     * Chuyen trang thai don POS tu PREPARING sang COMPLETED + PAID nguyen tu (chong thanh toan trung).
+     */
+    public boolean markPosBillPaidAtomic(DonHang bill) {
+        if (bill == null || bill.getIdDonHang() == null) {
+            return false;
+        }
+        String sql = "UPDATE dbo.DON_HANG SET phuong_thuc_tt = ?, tien_khach_dua = ?, tien_thoi_lai = ?, "
+                + "trang_thai_tt = 'PAID', trang_thai_don = ?, diem_cong_them = ?, id_ca_lam = ? "
+                + "WHERE id_don_hang = ? AND trang_thai_don = ?";
+        try {
+            return JdbcUtil.executeUpdate(
+                    sql,
+                    bill.getPhuongThucTt(),
+                    bill.getTienKhachDua(),
+                    bill.getTienThoiLai(),
+                    STATUS_FINISH,
+                    bill.getDiemCongThem() != null ? bill.getDiemCongThem() : 0,
+                    bill.getIdCaLam(),
+                    bill.getIdDonHang(),
+                    STATUS_WAITING) > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi chot thanh toan nguyen tu DON_HANG: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Dem nhanh so don Online can xu ly (PENDING_CONFIRM, PREPARING, READY).
+     */
+    public int countActiveOnlineOrders() {
+        String sql = "SELECT COUNT(*) FROM dbo.DON_HANG WHERE kenh_ban = 'WEB' AND trang_thai_tt <> 'UNPAID' "
+                + "AND trang_thai_don IN ('PENDING_CONFIRM', 'PREPARING', 'READY')";
+        try (ResultSet rs = JdbcUtil.executeQuery(sql);
+             Statement stmt = rs.getStatement();
+             Connection conn = stmt.getConnection()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi dem don Online dang hoat dong: " + e.getMessage(), e);
         }
     }
 }

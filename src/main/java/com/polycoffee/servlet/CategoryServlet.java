@@ -29,7 +29,7 @@ import java.util.Map;
 /**
  * Servlet quan ly CRUD loai do uong DANH_MUC (tach danh sach & form + PRG).
  *
- * @author Quang (Nhóm PolyCoffee - JAV102)
+ * @author Kiệt (Nhóm PolyCoffee - JAV102)
  */
 @MultipartConfig(maxFileSize = 5 * 1024 * 1024)
 @WebServlet({"/manager/categories", "/manager/categories/add", "/manager/categories/edit", "/manager/categories/delete"})
@@ -128,9 +128,10 @@ public class CategoryServlet extends HttpServlet {
             }
         }
 
+        Map<Integer, Integer> rawCounts = danhMucDAO.countDrinksByCategory();
         Map<Integer, Integer> drinkCounts = new HashMap<>();
         for (DanhMuc dm : filtered) {
-            drinkCounts.put(dm.getIdDanhMuc(), danhMucDAO.countDrinkInCategory(dm.getIdDanhMuc()));
+            drinkCounts.put(dm.getIdDanhMuc(), rawCounts.getOrDefault(dm.getIdDanhMuc(), 0));
         }
         request.setAttribute("list", filtered);
         request.setAttribute("drinkCounts", drinkCounts);

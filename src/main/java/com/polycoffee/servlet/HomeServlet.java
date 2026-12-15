@@ -96,11 +96,17 @@ public class HomeServlet extends HttpServlet {
             }
         }
 
+        Map<Integer, List<KichCoSanPham>> allAvailableSizes = new HashMap<>();
+        for (KichCoSanPham kc : kichCoDAO.findAll()) {
+            if ("AVAILABLE".equals(kc.getTrangThai())) {
+                allAvailableSizes.computeIfAbsent(kc.getIdSanPham(), k -> new ArrayList<>()).add(kc);
+            }
+        }
         Map<Integer, List<KichCoSanPham>> sizeMap = new HashMap<>();
         List<SanPham> allAvailable = new ArrayList<>();
         for (SanPham sp : rawAvailable) {
-            List<KichCoSanPham> availSizes = getAvailableSizes(sp.getIdSanPham());
-            if (!availSizes.isEmpty()) {
+            List<KichCoSanPham> availSizes = allAvailableSizes.get(sp.getIdSanPham());
+            if (availSizes != null && !availSizes.isEmpty()) {
                 sizeMap.put(sp.getIdSanPham(), availSizes);
                 allAvailable.add(sp);
             }
@@ -146,16 +152,5 @@ public class HomeServlet extends HttpServlet {
         request.setAttribute("isLoggedIn", AuthUtil.isAuthenticated(request));
         request.setAttribute("isManager", AuthUtil.isManager(request));
         request.getRequestDispatcher("/views/home/index.jsp").forward(request, response);
-    }
-
-    private List<KichCoSanPham> getAvailableSizes(int idSanPham) {
-        List<KichCoSanPham> all = kichCoDAO.findBySanPham(idSanPham);
-        List<KichCoSanPham> available = new ArrayList<>();
-        for (KichCoSanPham kc : all) {
-            if ("AVAILABLE".equals(kc.getTrangThai())) {
-                available.add(kc);
-            }
-        }
-        return available;
     }
 }

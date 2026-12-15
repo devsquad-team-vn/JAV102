@@ -12,7 +12,7 @@ import java.util.List;
  */
 public class TestDanhMucDAO {
     public static void main(String[] args) {
-        System.out.println("===== TEST DanhMucDAO (Phu trach: Kiệt) =====");
+        System.out.println("===== TEST DanhMucDAO (Phu trach: Quang) =====");
         DanhMucDAO dao = new DanhMucDAO();
 
         // 1. Test create()
