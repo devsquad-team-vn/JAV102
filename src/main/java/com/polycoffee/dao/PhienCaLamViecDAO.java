@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * DAO thao tac CRUD voi bang PHIEN_CA_LAM_VIEC trong CSDL polycoffee.
  *
- * @author Nam (Nhóm PolyCoffee - JAV102)
+ * @author Quý (Nhóm PolyCoffee - JAV102)
  */
 public class PhienCaLamViecDAO implements CrudDAO<PhienCaLamViec, Integer> {
 
@@ -128,6 +128,12 @@ public class PhienCaLamViecDAO implements CrudDAO<PhienCaLamViec, Integer> {
         return list.isEmpty() ? null : list.get(0);
     }
 
+    public PhienCaLamViec findLatestOpenShift() {
+        String sql = "SELECT TOP 1 * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC";
+        List<PhienCaLamViec> list = findBySql(sql);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
     public int addCashTotal(int idCaLam, long amount) {
         if (idCaLam <= 0 || amount <= 0L) {
             return 0;
@@ -151,6 +157,34 @@ public class PhienCaLamViecDAO implements CrudDAO<PhienCaLamViec, Integer> {
             return JdbcUtil.executeUpdate(sql, amount, idCaLam);
         } catch (SQLException e) {
             throw new RuntimeException("Loi cong tien QR PHIEN_CA_LAM_VIEC: " + e.getMessage(), e);
+        }
+    }
+
+    public int subtractCashTotal(int idCaLam, long amount) {
+        if (idCaLam <= 0 || amount <= 0L) {
+            return 0;
+        }
+        String sql = "UPDATE dbo.PHIEN_CA_LAM_VIEC "
+                + "SET tong_tien_mat_ht = CASE WHEN ISNULL(tong_tien_mat_ht, 0) >= ? THEN ISNULL(tong_tien_mat_ht, 0) - ? ELSE 0 END "
+                + "WHERE id_ca_lam = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, amount, amount, idCaLam);
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi tru tien mat hoan tien PHIEN_CA_LAM_VIEC: " + e.getMessage(), e);
+        }
+    }
+
+    public int subtractQrTotal(int idCaLam, long amount) {
+        if (idCaLam <= 0 || amount <= 0L) {
+            return 0;
+        }
+        String sql = "UPDATE dbo.PHIEN_CA_LAM_VIEC "
+                + "SET tong_tien_qr_ht = CASE WHEN ISNULL(tong_tien_qr_ht, 0) >= ? THEN ISNULL(tong_tien_qr_ht, 0) - ? ELSE 0 END "
+                + "WHERE id_ca_lam = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, amount, amount, idCaLam);
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi tru tien QR hoan tien PHIEN_CA_LAM_VIEC: " + e.getMessage(), e);
         }
     }
 }

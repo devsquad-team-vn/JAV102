@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Lop kiem thu minh hoa day du cac phuong thuc CRUD va tim kiem trong PhienCaLamViecDAO (Bai 5 - Lab 3).
  *
- * @author Nam (Nhóm PolyCoffee - JAV102)
+ * @author Quý (Nhóm PolyCoffee - JAV102)
  */
 public class TestPhienCaLamViecDAO {
     public static void main(String[] args) {

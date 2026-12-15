@@ -81,15 +81,15 @@ public class StatisticServlet extends HttpServlet {
             }
         }
 
-        int pendingWebOrders = donHangDAO.findByTrangThaiDon(DonHangDAO.STATUS_PENDING).size();
-        int preparingOrders = donHangDAO.findByTrangThaiDon(DonHangDAO.STATUS_WAITING).size();
+        Map<String, Integer> statusCounts = donHangDAO.countByStatus();
+        int pendingWebOrders = statusCounts.getOrDefault(DonHangDAO.STATUS_PENDING, 0);
+        int preparingOrders = statusCounts.getOrDefault(DonHangDAO.STATUS_WAITING, 0);
 
-        int readyOrders = 0;
+        int readyOrders = statusCounts.getOrDefault(DonHangDAO.STATUS_READY, 0);
         List<NhanVien> staffMembers = new ArrayList<>();
         Map<Integer, String> drinkImgMap = new HashMap<>();
         List<DonHang> recentOrders = new ArrayList<>();
         try {
-            readyOrders = donHangDAO.findByTrangThaiDon(DonHangDAO.STATUS_READY).size();
             List<NhanVien> allStaff = nhanVienDAO.findAll();
             if (allStaff != null) {
                 for (NhanVien nv : allStaff) {

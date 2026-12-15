@@ -60,55 +60,59 @@ public class ShiftServlet extends HttpServlet {
         }
 
         if (uri.contains("/open")) {
-            List<PhienCaLamViec> existing = shiftDAO.findBySql(
-                    "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN'");
-            if (!existing.isEmpty()) {
-                resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=already_open");
-                return;
-            }
-            long rawStart = ParamUtil.getLong(req, "tienDauCa");
-            if (rawStart < 0L) {
-                resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=invalid_amount");
-                return;
-            }
-            long tienDauCa = rawStart;
-            String ma = CodeGeneratorUtil.nextShiftCode();
-            shiftDAO.create(PhienCaLamViec.builder()
-                    .maCaLam(ma)
-                    .idNhanVien(current.getIdNhanVien())
-                    .thoiGianMoCa(new Date())
-                    .tienDauCa(tienDauCa)
-                    .tongTienMatHt(0L)
-                    .tongTienQrHt(0L)
-                    .trangThai("OPEN")
-                    .build());
-            logAction(req, current, "OPEN_SHIFT", ma, null,
-                    "{\"tien_dau_ca\":" + tienDauCa + ",\"trang_thai\":\"OPEN\"}");
-            resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=opened");
-        } else if (uri.contains("/close")) {
-            int idCa = ParamUtil.getInt(req, "idCaLam");
-            PhienCaLamViec ca = idCa > 0 ? shiftDAO.findById(idCa) : null;
-            if (ca != null && "OPEN".equals(ca.getTrangThai())) {
-                long rawActual = ParamUtil.getLong(req, "tienMatThucTe");
-                if (rawActual < 0L) {
+            synchronized (ShiftServlet.class) {
+                List<PhienCaLamViec> existing = shiftDAO.findBySql(
+                        "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN'");
+                if (!existing.isEmpty()) {
+                    resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=already_open");
+                    return;
+                }
+                long rawStart = ParamUtil.getLong(req, "tienDauCa");
+                if (rawStart < 0L) {
                     resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=invalid_amount");
                     return;
                 }
-                long tienThucTe = rawActual;
-                String ghiChu = ParamUtil.getString(req, "ghiChuChenhLech");
-                long expectedCash = (ca.getTienDauCa() != null ? ca.getTienDauCa() : 0L)
-                        + (ca.getTongTienMatHt() != null ? ca.getTongTienMatHt() : 0L);
-                String oldJson = "{\"trang_thai\":\"OPEN\",\"tien_mat_du_kien\":" + expectedCash + "}";
-                ca.setThoiGianKetCa(new Date());
-                ca.setTienMatThucTe(tienThucTe);
-                ca.setGhiChuChenhLech(ghiChu);
-                ca.setTrangThai("CLOSED");
-                shiftDAO.update(ca);
-                logAction(req, current, "CLOSE_SHIFT", ca.getMaCaLam(), oldJson,
-                        "{\"trang_thai\":\"CLOSED\",\"tien_mat_thuc_te\":" + tienThucTe + ",\"ghi_chu\":\"" + esc(ghiChu) + "\"}");
-                resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=closed");
-            } else {
-                resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=notfound");
+                long tienDauCa = rawStart;
+                String ma = CodeGeneratorUtil.nextShiftCode();
+                shiftDAO.create(PhienCaLamViec.builder()
+                        .maCaLam(ma)
+                        .idNhanVien(current.getIdNhanVien())
+                        .thoiGianMoCa(new Date())
+                        .tienDauCa(tienDauCa)
+                        .tongTienMatHt(0L)
+                        .tongTienQrHt(0L)
+                        .trangThai("OPEN")
+                        .build());
+                logAction(req, current, "OPEN_SHIFT", ma, null,
+                        "{\"tien_dau_ca\":" + tienDauCa + ",\"trang_thai\":\"OPEN\"}");
+                resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=opened");
+            }
+        } else if (uri.contains("/close")) {
+            synchronized (ShiftServlet.class) {
+                int idCa = ParamUtil.getInt(req, "idCaLam");
+                PhienCaLamViec ca = idCa > 0 ? shiftDAO.findById(idCa) : null;
+                if (ca != null && "OPEN".equals(ca.getTrangThai())) {
+                    long rawActual = ParamUtil.getLong(req, "tienMatThucTe");
+                    if (rawActual < 0L) {
+                        resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=invalid_amount");
+                        return;
+                    }
+                    long tienThucTe = rawActual;
+                    String ghiChu = ParamUtil.getString(req, "ghiChuChenhLech");
+                    long expectedCash = (ca.getTienDauCa() != null ? ca.getTienDauCa() : 0L)
+                            + (ca.getTongTienMatHt() != null ? ca.getTongTienMatHt() : 0L);
+                    String oldJson = "{\"trang_thai\":\"OPEN\",\"tien_mat_du_kien\":" + expectedCash + "}";
+                    ca.setThoiGianKetCa(new Date());
+                    ca.setTienMatThucTe(tienThucTe);
+                    ca.setGhiChuChenhLech(ghiChu);
+                    ca.setTrangThai("CLOSED");
+                    shiftDAO.update(ca);
+                    logAction(req, current, "CLOSE_SHIFT", ca.getMaCaLam(), oldJson,
+                            "{\"trang_thai\":\"CLOSED\",\"tien_mat_thuc_te\":" + tienThucTe + ",\"ghi_chu\":\"" + esc(ghiChu) + "\"}");
+                    resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=closed");
+                } else {
+                    resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=notfound");
+                }
             }
         }
     }

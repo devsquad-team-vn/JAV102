@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * DAO thao tac CRUD voi bang TOPPING trong CSDL polycoffee.
  *
- * @author Nam (Nhóm PolyCoffee - JAV102)
+ * @author Quý (Nhóm PolyCoffee - JAV102)
  */
 public class ToppingDAO implements CrudDAO<Topping, Integer> {
 

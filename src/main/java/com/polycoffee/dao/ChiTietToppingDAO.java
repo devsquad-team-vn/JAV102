@@ -8,10 +8,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * DAO thao tac CRUD voi bang CHI_TIET_TOPPING trong CSDL polycoffee (Assignment 1 - Phu trach: Quy).
+ * DAO thao tac CRUD voi bang CHI_TIET_TOPPING trong CSDL polycoffee.
  *
  * @author Quý (Nhóm PolyCoffee - JAV102)
  */
@@ -96,5 +98,17 @@ public class ChiTietToppingDAO implements CrudDAO<ChiTietTopping, Long> {
     public List<ChiTietTopping> findByCtDonHang(Long idCtDonHang) {
         String sql = "SELECT * FROM dbo.CHI_TIET_TOPPING WHERE id_ct_don_hang = ?";
         return findBySql(sql, idCtDonHang);
+    }
+
+    /**
+     * Tai danh sach topping theo tap id_ct_don_hang trong 1 truy van IN (...).
+     */
+    public List<ChiTietTopping> findByCtDonHangIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        String sql = "SELECT * FROM dbo.CHI_TIET_TOPPING WHERE id_ct_don_hang IN (" + placeholders + ")";
+        return findBySql(sql, ids.toArray());
     }
 }

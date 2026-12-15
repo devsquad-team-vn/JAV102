@@ -26,10 +26,14 @@
                             <span class="v22-avatar-circle" title="<c:out value='${nv.hoTen}'/> (${nv.vaiTro})">
                                 <c:choose>
                                     <c:when test="${not empty nv.anhDaiDien and nv.anhDaiDien.startsWith('/')}">
-                                        <img src="${ctx}${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>" onerror="this.remove();">
+                                        <img src="${ctx}${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>"
+                                             onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';">
+                                        <span style="display:none;">${not empty nv.hoTen ? nv.hoTen.substring(0, 1) : 'P'}</span>
                                     </c:when>
                                     <c:when test="${not empty nv.anhDaiDien and nv.anhDaiDien.startsWith('http')}">
-                                        <img src="${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>" onerror="this.remove();">
+                                        <img src="${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>"
+                                             onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';">
+                                        <span style="display:none;">${not empty nv.hoTen ? nv.hoTen.substring(0, 1) : 'P'}</span>
                                     </c:when>
                                     <c:otherwise>
                                         ${not empty nv.hoTen ? nv.hoTen.substring(0, 1) : 'P'}
@@ -104,10 +108,14 @@
                                     <div class="v22-staff-avatar mx-auto mb-1">
                                         <c:choose>
                                             <c:when test="${not empty nv.anhDaiDien and nv.anhDaiDien.startsWith('/')}">
-                                                <img src="${ctx}${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>" onerror="this.remove();">
+                                                <img src="${ctx}${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>"
+                                                     onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';">
+                                                <span style="display:none;">${not empty nv.hoTen ? nv.hoTen.substring(0, 1) : 'P'}</span>
                                             </c:when>
                                             <c:when test="${not empty nv.anhDaiDien and nv.anhDaiDien.startsWith('http')}">
-                                                <img src="${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>" onerror="this.remove();">
+                                                <img src="${nv.anhDaiDien}" alt="<c:out value='${nv.hoTen}'/>"
+                                                     onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';">
+                                                <span style="display:none;">${not empty nv.hoTen ? nv.hoTen.substring(0, 1) : 'P'}</span>
                                             </c:when>
                                             <c:otherwise>
                                                 ${not empty nv.hoTen ? nv.hoTen.substring(0, 1) : 'P'}

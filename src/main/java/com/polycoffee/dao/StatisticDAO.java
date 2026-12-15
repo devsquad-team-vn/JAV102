@@ -64,7 +64,7 @@ public class StatisticDAO {
                         + "JOIN dbo.KICH_CO_SAN_PHAM kc ON ct.id_kich_co_sp = kc.id_kich_co_sp "
                         + "JOIN dbo.SAN_PHAM sp ON kc.id_san_pham = sp.id_san_pham "
                         + "JOIN dbo.DON_HANG dh ON ct.id_don_hang = dh.id_don_hang "
-                        + "WHERE dh.trang_thai_don = 'COMPLETED' "
+                        + "WHERE dh.trang_thai_don = 'COMPLETED' AND dh.trang_thai_tt = 'PAID' "
         );
         List<Object> params = new ArrayList<>();
         if (fromDate != null) {

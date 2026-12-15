@@ -10,7 +10,7 @@ import java.util.Date;
 /**
  * Entity anh xa bang PHIEN_CA_LAM_VIEC trong CSDL polycoffee.
  *
- * @author Nam (Nhóm PolyCoffee - JAV102)
+ * @author Quý (Nhóm PolyCoffee - JAV102)
  */
 @Data
 @NoArgsConstructor

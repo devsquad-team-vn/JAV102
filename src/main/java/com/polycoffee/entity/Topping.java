@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 /**
  * Entity anh xa bang TOPPING trong CSDL polycoffee.
  *
- * @author Nam (Nhóm PolyCoffee - JAV102)
+ * @author Quý (Nhóm PolyCoffee - JAV102)
  */
 @Data
 @NoArgsConstructor
