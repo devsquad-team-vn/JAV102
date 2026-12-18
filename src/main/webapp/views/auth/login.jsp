@@ -100,6 +100,12 @@
                 <span>Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.</span>
             </div>
         </c:if>
+        <c:if test="${param.msg eq 'account_locked'}">
+            <div class="alert alert-danger py-2 small d-flex align-items-center gap-2">
+                <i class="bi bi-shield-lock-fill"></i>
+                <span>Tài khoản của bạn đã bị khóa hoặc thu hồi quyền bởi quản trị viên!</span>
+            </div>
+        </c:if>
         <c:if test="${not empty message}">
             <div class="alert alert-danger py-2 small d-flex align-items-center gap-2">
                 <i class="bi bi-exclamation-triangle-fill"></i>

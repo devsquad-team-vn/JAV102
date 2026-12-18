@@ -17,6 +17,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -176,6 +178,22 @@ public class VoucherServlet extends HttpServlet {
         }
         if (rawTongLuot <= 0 || rawGioiHan <= 0) {
             req.setAttribute("error", "Tổng lượt phát hành và giới hạn mỗi khách phải lớn hơn 0!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        if (rawGioiHan > rawTongLuot) {
+            req.setAttribute("error", "Giới hạn mỗi khách không được vượt quá tổng lượt phát hành!");
+            req.setAttribute("voucher", km);
+            req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
+            return;
+        }
+        int maxYear = LocalDate.now().getYear() + 5;
+        int startYear = start != null ? start.toInstant().atZone(ZoneId.systemDefault()).toLocalDate().getYear() : maxYear;
+        int endYear = end != null ? end.toInstant().atZone(ZoneId.systemDefault()).toLocalDate().getYear() : maxYear;
+        if ((start != null && (startYear < 2020 || startYear > maxYear))
+                || (end != null && (endYear < 2020 || endYear > maxYear))) {
+            req.setAttribute("error", "Ngày áp dụng Voucher chỉ hợp lệ trong khoảng năm 2020 – " + maxYear + "!");
             req.setAttribute("voucher", km);
             req.getRequestDispatcher("/views/voucher/voucher-form.jsp").forward(req, resp);
             return;

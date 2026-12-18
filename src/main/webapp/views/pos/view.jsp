@@ -17,7 +17,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <link href="${ctx}/assets/css/global.css?v=202619" rel="stylesheet">
-    <link href="${ctx}/assets/css/pos.css?v=202619" rel="stylesheet">
+    <link href="${ctx}/assets/css/pos.css?v=202621" rel="stylesheet">
 </head>
 <c:set var="posTotalCups" value="0"/>
 <c:forEach items="${billDetails}" var="ctItem">
@@ -52,6 +52,13 @@
 
     <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
         <c:choose>
+            <c:when test="${not empty openShift and openShiftOverdue}">
+                <a href="${ctx}/employee/shift" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-2 px-lg-3 d-inline-flex align-items-center gap-1.5 text-nowrap"
+                   title="Ca làm việc này mở từ ngày hôm trước chưa chốt">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Ca: <c:out value="${openShift.maCaLam}"/> (Qua ngày!)</span>
+                </a>
+            </c:when>
             <c:when test="${not empty openShift}">
                 <a href="${ctx}/employee/shift" class="pos-shift-pill d-none d-lg-inline-flex align-items-center gap-1.5 text-nowrap">
                     <i class="bi bi-clock-history"></i>
@@ -216,15 +223,19 @@
                                     <div class="pos-drink-img">
                                         <img src="${resolvedImg}" alt="<c:out value='${sp.tenSanPham}'/>"
                                              onerror="this.src='${ctx}/assets/img/no-image.svg'">
-                                        <c:if test="${sp.laMonBanChay}">
-                                            <span class="position-absolute top-0 start-0 m-2 badge bg-dark bg-opacity-75 text-warning" style="font-size:0.68rem;">
-                                                <i class="bi bi-fire me-1"></i>HOT
-                                            </span>
-                                        </c:if>
-                                        <c:if test="${not sp.laMonBanChay and sp.laMonMoi}">
-                                            <span class="position-absolute top-0 start-0 m-2 badge bg-success bg-opacity-90 text-white" style="font-size:0.68rem;">
-                                                <i class="bi bi-stars me-1"></i>MỚI
-                                            </span>
+                                        <c:if test="${sp.laMonBanChay or sp.laMonMoi}">
+                                            <div class="position-absolute top-0 start-0 end-0 p-2 d-flex flex-wrap gap-1" style="pointer-events:none;z-index:2;">
+                                                <c:if test="${sp.laMonBanChay}">
+                                                    <span class="badge bg-dark bg-opacity-75 text-warning" style="font-size:0.68rem;">
+                                                        <i class="bi bi-fire me-1"></i>HOT
+                                                    </span>
+                                                </c:if>
+                                                <c:if test="${sp.laMonMoi}">
+                                                    <span class="badge bg-success bg-opacity-90 text-white" style="font-size:0.68rem;">
+                                                        <i class="bi bi-stars me-1"></i>MỚI
+                                                    </span>
+                                                </c:if>
+                                            </div>
                                         </c:if>
                                     </div>
                                     <div class="pos-drink-title mb-1"><c:out value="${sp.tenSanPham}"/></div>
@@ -335,6 +346,10 @@ function filterPosCatalog() {
 
 // WebSocket Realtime Notifications
 PolyCoffee.connectOrderSocket('${ctx}', function (ev) {
+    if (ev && ev.event === 'ACCOUNT_LOCKED' && String(ev.maDonHang) === '${sessionScope.user.idNhanVien}') {
+        window.location.href = '${ctx}/dang-nhap?msg=account_locked';
+        return;
+    }
     if (ev && (ev.event === 'NEW_WEB_ORDER' || ev.event === 'QR_PAID')) {
         PolyCoffee.playChime();
         PolyCoffee.showToast('Đơn Online mới!', ev.message || ('Đơn ' + ev.maDonHang), 'warning');

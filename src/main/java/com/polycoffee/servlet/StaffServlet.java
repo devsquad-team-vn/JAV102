@@ -9,6 +9,7 @@ import com.polycoffee.util.CodeGeneratorUtil;
 import com.polycoffee.util.JdbcUtil;
 import com.polycoffee.util.MailUtil;
 import com.polycoffee.util.ParamUtil;
+import com.polycoffee.websocket.OrderNotificationSocket;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -35,6 +36,7 @@ public class StaffServlet extends HttpServlet {
     private static final int PAGE_SIZE = 10;
     private static final String FLASH_MSG = "STAFF_FLASH_MSG";
     private static final String FLASH_ERR = "STAFF_FLASH_ERR";
+    private static final Object ADMIN_MUTATION_LOCK = new Object();
 
     private final NhanVienDAO nhanVienDAO = new NhanVienDAO();
     private final NhatKyHeThongDAO nhatKyDAO = new NhatKyHeThongDAO();
@@ -222,53 +224,75 @@ public class StaffServlet extends HttpServlet {
         if (staff == null) {
             return;
         }
-        NhanVien actor = AuthUtil.getUser(req);
-        NhanVien existing = staff.getIdNhanVien() != null ? nhanVienDAO.findById(staff.getIdNhanVien()) : null;
-        if (actor != null && existing != null && actor.getIdNhanVien().equals(existing.getIdNhanVien())) {
-            if (!"ADMIN".equals(staff.getVaiTro()) || Boolean.FALSE.equals(staff.getDangHoatDong())) {
-                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=self_guard");
+        synchronized (ADMIN_MUTATION_LOCK) {
+            NhanVien freshActor = verifyActiveAdminOrKick(req, resp);
+            if (freshActor == null) {
                 return;
             }
-        }
-        if (isLastActiveAdmin(existing) && (!"ADMIN".equals(staff.getVaiTro()) || Boolean.FALSE.equals(staff.getDangHoatDong()))) {
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=last_admin_blocked");
-            return;
-        }
+            NhanVien existing = staff.getIdNhanVien() != null ? nhanVienDAO.findById(staff.getIdNhanVien()) : null;
+            if (existing != null && freshActor.getIdNhanVien().equals(existing.getIdNhanVien())) {
+                if (!"ADMIN".equals(staff.getVaiTro()) || Boolean.FALSE.equals(staff.getDangHoatDong())) {
+                    resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=self_guard");
+                    return;
+                }
+            }
+            if (isLastActiveAdmin(existing) && (!"ADMIN".equals(staff.getVaiTro()) || Boolean.FALSE.equals(staff.getDangHoatDong()))) {
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=last_admin_blocked");
+                return;
+            }
 
-        String oldJson = existing != null
-                ? "{\"ho_ten\":\"" + esc(existing.getHoTen()) + "\",\"vai_tro\":\"" + existing.getVaiTro() + "\",\"dang_hoat_dong\":" + existing.getDangHoatDong() + "}"
-                : null;
-        String newJson = "{\"ho_ten\":\"" + esc(staff.getHoTen()) + "\",\"vai_tro\":\"" + staff.getVaiTro() + "\",\"dang_hoat_dong\":" + staff.getDangHoatDong() + "}";
-        int rs = nhanVienDAO.updateUserInfo(staff);
-        if (rs > 0) {
-            logAction(req, "UPDATE_STAFF", existing != null ? existing.getMaNhanVien() : String.valueOf(staff.getIdNhanVien()), oldJson, newJson);
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=updated");
-        } else {
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
+            String oldJson = existing != null
+                    ? "{\"ho_ten\":\"" + esc(existing.getHoTen()) + "\",\"vai_tro\":\"" + existing.getVaiTro() + "\",\"dang_hoat_dong\":" + existing.getDangHoatDong() + "}"
+                    : null;
+            String newJson = "{\"ho_ten\":\"" + esc(staff.getHoTen()) + "\",\"vai_tro\":\"" + staff.getVaiTro() + "\",\"dang_hoat_dong\":" + staff.getDangHoatDong() + "}";
+            int rs = nhanVienDAO.updateUserInfoSafelyAtomic(staff, freshActor.getIdNhanVien());
+            if (rs > 0) {
+                logAction(req, "UPDATE_STAFF", existing != null ? existing.getMaNhanVien() : String.valueOf(staff.getIdNhanVien()), oldJson, newJson);
+                if (Boolean.FALSE.equals(staff.getDangHoatDong())) {
+                    OrderNotificationSocket.broadcast("ACCOUNT_LOCKED",
+                            String.valueOf(staff.getIdNhanVien()), "LOCKED",
+                            "Tài khoản của bạn đã bị khóa bởi quản trị viên");
+                }
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=updated");
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
+            }
         }
     }
 
     private void updateStatus(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         int userId = ParamUtil.getInt(req, "userId");
         int status = ParamUtil.getInt(req, "status");
-        NhanVien actor = AuthUtil.getUser(req);
-        if (actor != null && actor.getIdNhanVien().equals(userId) && status != 1) {
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=self_lock_blocked");
-            return;
+        synchronized (ADMIN_MUTATION_LOCK) {
+            NhanVien freshActor = verifyActiveAdminOrKick(req, resp);
+            if (freshActor == null) {
+                return;
+            }
+            if (freshActor.getIdNhanVien().equals(userId) && status != 1) {
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=self_lock_blocked");
+                return;
+            }
+            NhanVien existing = userId > 0 ? nhanVienDAO.findById(userId) : null;
+            if (status != 1 && isLastActiveAdmin(existing)) {
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=last_admin_blocked");
+                return;
+            }
+            String oldJson = existing != null ? "{\"dang_hoat_dong\":" + existing.getDangHoatDong() + "}" : null;
+            int rs = (status == 1)
+                    ? nhanVienDAO.updateStatus(userId, true)
+                    : nhanVienDAO.lockStaffSafelyAtomic(userId, freshActor.getIdNhanVien());
+            if (rs > 0) {
+                logAction(req, status == 1 ? "UNLOCK_STAFF" : "LOCK_STAFF",
+                        existing != null ? existing.getMaNhanVien() : String.valueOf(userId),
+                        oldJson, "{\"dang_hoat_dong\":" + (status == 1) + "}");
+                if (status != 1) {
+                    OrderNotificationSocket.broadcast("ACCOUNT_LOCKED",
+                            String.valueOf(userId), "LOCKED",
+                            "Tài khoản của bạn đã bị khóa bởi quản trị viên");
+                }
+            }
+            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=" + (rs > 0 ? "status_ok" : "error"));
         }
-        NhanVien existing = userId > 0 ? nhanVienDAO.findById(userId) : null;
-        if (status != 1 && isLastActiveAdmin(existing)) {
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=last_admin_blocked");
-            return;
-        }
-        String oldJson = existing != null ? "{\"dang_hoat_dong\":" + existing.getDangHoatDong() + "}" : null;
-        int rs = nhanVienDAO.updateStatus(userId, status == 1);
-        if (rs > 0) {
-            logAction(req, status == 1 ? "UNLOCK_STAFF" : "LOCK_STAFF",
-                    existing != null ? existing.getMaNhanVien() : String.valueOf(userId),
-                    oldJson, "{\"dang_hoat_dong\":" + (status == 1) + "}");
-        }
-        resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=" + (rs > 0 ? "status_ok" : "error"));
     }
 
     private void resetPassword(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -301,50 +325,85 @@ public class StaffServlet extends HttpServlet {
         if (userId <= 0) {
             userId = ParamUtil.getInt(req, "id");
         }
+        synchronized (ADMIN_MUTATION_LOCK) {
+            NhanVien freshActor = verifyActiveAdminOrKick(req, resp);
+            if (freshActor == null) {
+                return;
+            }
+            if (freshActor.getIdNhanVien().equals(userId)) {
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=self_delete_blocked");
+                return;
+            }
+            NhanVien existing = userId > 0 ? nhanVienDAO.findById(userId) : null;
+            if (existing == null) {
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
+                return;
+            }
+            if (isLastActiveAdmin(existing)) {
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=last_admin_blocked");
+                return;
+            }
+
+            if (hasLinkedHistory(userId)) {
+                String oldJson = "{\"dang_hoat_dong\":" + existing.getDangHoatDong() + "}";
+                int rs = nhanVienDAO.lockStaffSafelyAtomic(userId, freshActor.getIdNhanVien());
+                if (rs > 0) {
+                    logAction(req, "DEACTIVATE_STAFF", existing.getMaNhanVien(), oldJson, "{\"dang_hoat_dong\":false}");
+                    OrderNotificationSocket.broadcast("ACCOUNT_LOCKED",
+                            String.valueOf(userId), "LOCKED",
+                            "Tài khoản của bạn đã bị khóa bởi quản trị viên");
+                    resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=soft_deleted");
+                    return;
+                }
+                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
+                return;
+            }
+
+            try {
+                String oldJson = "{\"ho_ten\":\"" + esc(existing.getHoTen()) + "\",\"vai_tro\":\"" + esc(existing.getVaiTro()) + "\"}";
+                int rs = nhanVienDAO.delete(userId);
+                if (rs > 0) {
+                    logAction(req, "DELETE_STAFF", existing.getMaNhanVien(), oldJson, null);
+                    OrderNotificationSocket.broadcast("ACCOUNT_LOCKED",
+                            String.valueOf(userId), "LOCKED",
+                            "Tài khoản của bạn đã bị xóa bởi quản trị viên");
+                    resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=deleted");
+                    return;
+                }
+            } catch (Exception e) {
+                int rs = nhanVienDAO.lockStaffSafelyAtomic(userId, freshActor.getIdNhanVien());
+                if (rs > 0) {
+                    logAction(req, "DEACTIVATE_STAFF", existing.getMaNhanVien(), null, "{\"dang_hoat_dong\":false}");
+                    OrderNotificationSocket.broadcast("ACCOUNT_LOCKED",
+                            String.valueOf(userId), "LOCKED",
+                            "Tài khoản của bạn đã bị khóa bởi quản trị viên");
+                    resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=soft_deleted");
+                    return;
+                }
+            }
+            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
+        }
+    }
+
+    private NhanVien verifyActiveAdminOrKick(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         NhanVien actor = AuthUtil.getUser(req);
-        if (actor != null && actor.getIdNhanVien().equals(userId)) {
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=self_delete_blocked");
-            return;
-        }
-        NhanVien existing = userId > 0 ? nhanVienDAO.findById(userId) : null;
-        if (existing == null) {
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
-            return;
-        }
-        if (isLastActiveAdmin(existing)) {
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=last_admin_blocked");
-            return;
-        }
-
-        if (hasLinkedHistory(userId)) {
-            String oldJson = "{\"dang_hoat_dong\":" + existing.getDangHoatDong() + "}";
-            int rs = nhanVienDAO.updateStatus(userId, false);
-            if (rs > 0) {
-                logAction(req, "DEACTIVATE_STAFF", existing.getMaNhanVien(), oldJson, "{\"dang_hoat_dong\":false}");
-                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=soft_deleted");
-                return;
+        NhanVien freshActor = (actor != null && actor.getIdNhanVien() != null)
+                ? nhanVienDAO.findById(actor.getIdNhanVien()) : null;
+        if (freshActor == null || !Boolean.TRUE.equals(freshActor.getDangHoatDong())) {
+            AuthUtil.clear(req);
+            HttpSession s = req.getSession(false);
+            if (s != null) {
+                s.invalidate();
             }
-            resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
-            return;
+            resp.sendRedirect(req.getContextPath() + "/dang-nhap?msg=account_locked");
+            return null;
         }
-
-        try {
-            String oldJson = "{\"ho_ten\":\"" + esc(existing.getHoTen()) + "\",\"vai_tro\":\"" + esc(existing.getVaiTro()) + "\"}";
-            int rs = nhanVienDAO.delete(userId);
-            if (rs > 0) {
-                logAction(req, "DELETE_STAFF", existing.getMaNhanVien(), oldJson, null);
-                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=deleted");
-                return;
-            }
-        } catch (Exception e) {
-            int rs = nhanVienDAO.updateStatus(userId, false);
-            if (rs > 0) {
-                logAction(req, "DEACTIVATE_STAFF", existing.getMaNhanVien(), null, "{\"dang_hoat_dong\":false}");
-                resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=soft_deleted");
-                return;
-            }
+        AuthUtil.setUser(req, freshActor);
+        if (!"ADMIN".equalsIgnoreCase(freshActor.getVaiTro())) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos?error=403");
+            return null;
         }
-        resp.sendRedirect(req.getContextPath() + "/manager/staff?msg=error");
+        return freshActor;
     }
 
     private boolean isLastActiveAdmin(NhanVien existing) {

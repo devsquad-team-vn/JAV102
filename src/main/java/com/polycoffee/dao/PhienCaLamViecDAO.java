@@ -8,6 +8,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -132,6 +134,39 @@ public class PhienCaLamViecDAO implements CrudDAO<PhienCaLamViec, Integer> {
         String sql = "SELECT TOP 1 * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC";
         List<PhienCaLamViec> list = findBySql(sql);
         return list.isEmpty() ? null : list.get(0);
+    }
+
+    public PhienCaLamViec findOpenShiftByStaff(int idNhanVien) {
+        if (idNhanVien <= 0) {
+            return null;
+        }
+        String sql = "SELECT TOP 1 * FROM dbo.PHIEN_CA_LAM_VIEC "
+                + "WHERE id_nhan_vien = ? AND trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC";
+        List<PhienCaLamViec> list = findBySql(sql, idNhanVien);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    public List<PhienCaLamViec> findAllOpenShifts() {
+        String sql = "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC";
+        return findBySql(sql);
+    }
+
+    public PhienCaLamViec resolveOpenShiftForActor(Integer idNhanVien) {
+        if (idNhanVien != null && idNhanVien > 0) {
+            PhienCaLamViec own = findOpenShiftByStaff(idNhanVien);
+            if (own != null) {
+                return own;
+            }
+        }
+        return findLatestOpenShift();
+    }
+
+    public static boolean isOverdueShift(PhienCaLamViec ca) {
+        if (ca == null || !"OPEN".equalsIgnoreCase(ca.getTrangThai()) || ca.getThoiGianMoCa() == null) {
+            return false;
+        }
+        LocalDate openDate = ca.getThoiGianMoCa().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        return openDate.isBefore(LocalDate.now());
     }
 
     public int addCashTotal(int idCaLam, long amount) {

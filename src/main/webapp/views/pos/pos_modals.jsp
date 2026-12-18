@@ -89,7 +89,7 @@
                                     <label class="form-label fw-bold small text-espresso mb-1">Số lượng</label>
                                     <div class="input-group input-group-sm">
                                         <button type="button" class="btn btn-outline-secondary px-2 fw-bold" onclick="stepCustQty(-1)">-</button>
-                                        <input type="number" name="quantity" id="custQty" class="form-control text-center fw-bold pc-num" value="1" min="1" onchange="recalcCustModal()">
+                                        <input type="number" name="quantity" id="custQty" class="form-control text-center fw-bold pc-num" value="1" min="1" max="99" onchange="recalcCustModal()">
                                         <button type="button" class="btn btn-outline-secondary px-2 fw-bold" onclick="stepCustQty(1)">+</button>
                                     </div>
                                 </div>

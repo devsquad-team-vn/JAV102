@@ -358,6 +358,27 @@ body.portal-body {
     box-shadow: 0 3px 10px rgba(6, 27, 23, 0.24);
     border: 1px solid rgba(255, 255, 255, 0.14);
 }
+.portal-drink-badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 2;
+}
+.portal-drink-badges .badge-bestseller {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.25;
+}
+.badge-bestseller.badge-new {
+    background: rgba(15, 118, 110, 0.9);
+    color: #ECFDF5;
+}
 .portal-drink-price {
     font-size: 1.05rem;
     font-weight: 800;

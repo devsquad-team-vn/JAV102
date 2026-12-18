@@ -66,6 +66,7 @@ body.pos-body {
 
 .pos-workspace {
     flex: 1;
+    min-height: 0;
     display: flex;
     overflow: hidden;
     gap: 12px;
@@ -117,6 +118,7 @@ body.pos-body {
 .pos-menu-panel {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -243,6 +245,7 @@ body.pos-body {
 .pos-order-panel {
     width: 416px;
     min-width: 390px;
+    min-height: 0;
     background: #fff;
     border: 1px solid var(--pc-border);
     border-radius: 22px;
@@ -253,6 +256,7 @@ body.pos-body {
 }
 .pos-order-tabs {
     display: flex;
+    flex-shrink: 0;
     gap: 6px;
     padding: 10px 12px;
     background: #F4F8F6;
@@ -263,15 +267,40 @@ body.pos-body {
 .pos-order-tabs .btn {
     border-radius: 999px;
 }
+#posDraftPanelBody {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+#posDraftPanelBody > .border-bottom {
+    flex-shrink: 0;
+}
 .pos-order-items {
-    flex: 1;
+    flex: 1 1 auto;
+    min-height: 96px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 10px 14px;
 }
 .pos-checkout-footer {
+    flex-shrink: 0;
+    max-height: 62%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-top: 1px solid var(--pc-border-strong);
     background: #F4F8F6;
-    padding: 12px 14px;
+    padding: 8px 12px;
+}
+.pos-checkout-footer .mb-2 {
+    margin-bottom: 0.35rem !important;
+}
+#posCheckoutBtn {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    box-shadow: 0 -4px 12px rgba(244, 248, 246, 0.95);
 }
 .cash-preset-btn {
     font-size: 0.8rem;
@@ -453,7 +482,14 @@ body.pos-body {
         border-radius: 18px;
         overflow: visible;
     }
+    #posDraftPanelBody {
+        overflow: visible;
+    }
     .pos-order-items {
+        max-height: none;
+        overflow: visible;
+    }
+    .pos-checkout-footer {
         max-height: none;
         overflow: visible;
     }

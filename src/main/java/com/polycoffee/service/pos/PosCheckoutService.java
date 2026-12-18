@@ -266,7 +266,7 @@ public class PosCheckoutService {
             }
         }
 
-        PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         Integer idCa = openShift != null ? openShift.getIdCaLam() : null;
 
         String maDon = CodeGeneratorUtil.nextOrderCode();
@@ -400,7 +400,7 @@ public class PosCheckoutService {
         long change = "CASH".equals(method) ? Math.max(0L, cashGiven - total) : 0L;
         int earnedPoints = (int) (total / 10000L);
 
-        PhienCaLamViec activeOpenShift = shiftDAO.findLatestOpenShift();
+        PhienCaLamViec activeOpenShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         if (activeOpenShift != null) {
             Integer currentBillShiftId = bill.getIdCaLam();
             PhienCaLamViec billShift = currentBillShiftId != null ? shiftDAO.findById(currentBillShiftId) : null;

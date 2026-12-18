@@ -5,6 +5,9 @@
 <fmt:setLocale value="vi_VN"/>
 <%-- @author Kiệt (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<jsp:useBean id="nowDate" class="java.util.Date"/>
+<fmt:formatDate value="${nowDate}" pattern="yyyy-MM-dd" var="todayStr"/>
+<fmt:formatDate value="${nowDate}" pattern="yyyy-MM" var="currentMonthStr"/>
 <c:url var="baseFilterUrl" value="/employee/pos/online-orders">
     <c:param name="dateField" value="${dateField}"/>
     <c:if test="${not empty keyword}"><c:param name="keyword" value="${keyword}"/></c:if>
@@ -163,17 +166,17 @@
                 <div class="col-6 col-md-4 col-xl-3">
                     <label class="form-label small fw-semibold mb-1">Từ ngày</label>
                     <input type="date" name="fromDate" id="filterFromDate" class="form-control form-control-sm"
-                           value="<c:out value='${fromDate}'/>" onchange="clearMonthFilter()">
+                           value="<c:out value='${fromDate}'/>" min="2020-01-01" max="${todayStr}" onchange="clearMonthFilter(); syncOnlineDateRange('from');">
                 </div>
                 <div class="col-6 col-md-4 col-xl-3">
                     <label class="form-label small fw-semibold mb-1">Đến ngày</label>
                     <input type="date" name="toDate" id="filterToDate" class="form-control form-control-sm"
-                           value="<c:out value='${toDate}'/>" onchange="clearMonthFilter()">
+                           value="<c:out value='${toDate}'/>" min="2020-01-01" max="${todayStr}" onchange="clearMonthFilter(); syncOnlineDateRange('to');">
                 </div>
                 <div class="col-6 col-md-4 col-xl-2">
                     <label class="form-label small fw-semibold mb-1">Theo tháng</label>
                     <input type="month" name="month" id="filterMonth" class="form-control form-control-sm"
-                           value="<c:out value='${month}'/>" onchange="clearDateRangeFilter()">
+                           value="<c:out value='${month}'/>" min="2020-01" max="${currentMonthStr}" onchange="clearDateRangeFilter(); syncOnlineDateRange(null);">
                 </div>
                 <div class="col-12 col-md-4 col-xl-2">
                     <label class="form-label small fw-semibold mb-1">Thứ trong tuần</label>
@@ -407,6 +410,21 @@ function clearDateRangeFilter() {
     if (t) t.value = '';
 }
 
+function syncOnlineDateRange(side) {
+    const f = document.getElementById('filterFromDate');
+    const t = document.getElementById('filterToDate');
+    if (!f || !t) return;
+    const minBase = '2020-01-01';
+    const maxBase = '${todayStr}';
+    t.min = f.value && f.value > minBase ? f.value : minBase;
+    f.max = t.value && t.value < maxBase ? t.value : maxBase;
+    if (f.value && t.value && f.value > t.value) {
+        if (side === 'from') { t.value = f.value; f.max = t.value; }
+        else { f.value = t.value; t.min = f.value; }
+    }
+}
+syncOnlineDateRange(null);
+
 function fmtLocalDate(d) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -439,6 +457,10 @@ function applyQuickDate(preset) {
 }
 
 PolyCoffee.connectOrderSocket('${ctx}', function (ev) {
+    if (ev && ev.event === 'ACCOUNT_LOCKED' && String(ev.maDonHang) === '${sessionScope.user.idNhanVien}') {
+        window.location.href = '${ctx}/dang-nhap?msg=account_locked';
+        return;
+    }
     if (ev && (ev.event === 'NEW_WEB_ORDER' || ev.event === 'QR_PAID' || ev.event === 'ORDER_CANCELLED')) {
         PolyCoffee.playChime();
         PolyCoffee.showToast('Cập nhật Đơn Online', ev.message || ev.maDonHang, 'info');

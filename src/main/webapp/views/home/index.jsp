@@ -213,11 +213,15 @@
                                 <img src="${ctx}/assets/img/no-image.svg" alt="<c:out value='${sp.tenSanPham}'/>">
                             </c:otherwise>
                         </c:choose>
-                        <c:if test="${sp.laMonBanChay}">
-                            <span class="badge-bestseller"><i class="bi bi-fire me-1"></i>Bán chạy</span>
-                        </c:if>
-                        <c:if test="${not sp.laMonBanChay and sp.laMonMoi}">
-                            <span class="badge-bestseller" style="color:#86EFAC;"><i class="bi bi-stars me-1"></i>Món mới</span>
+                        <c:if test="${sp.laMonBanChay or sp.laMonMoi}">
+                            <div class="portal-drink-badges">
+                                <c:if test="${sp.laMonBanChay}">
+                                    <span class="badge-bestseller"><i class="bi bi-fire me-1 text-warning"></i>Bán chạy</span>
+                                </c:if>
+                                <c:if test="${sp.laMonMoi}">
+                                    <span class="badge-bestseller badge-new"><i class="bi bi-stars me-1"></i>Món mới</span>
+                                </c:if>
+                            </div>
                         </c:if>
                     </a>
                     <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
@@ -330,7 +334,16 @@
                                 <img src="${ctx}/assets/img/no-image.svg" alt="<c:out value='${sp.tenSanPham}'/>">
                             </c:otherwise>
                         </c:choose>
-                        <span class="badge-bestseller"><i class="bi bi-fire me-1"></i>Bán chạy</span>
+                        <c:if test="${sp.laMonBanChay or sp.laMonMoi}">
+                            <div class="portal-drink-badges">
+                                <c:if test="${sp.laMonBanChay}">
+                                    <span class="badge-bestseller"><i class="bi bi-fire me-1 text-warning"></i>Bán chạy</span>
+                                </c:if>
+                                <c:if test="${sp.laMonMoi}">
+                                    <span class="badge-bestseller badge-new"><i class="bi bi-stars me-1"></i>Món mới</span>
+                                </c:if>
+                            </div>
+                        </c:if>
                     </a>
                     <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
                         <div>
@@ -423,7 +436,16 @@
                                 <img src="${ctx}/assets/img/no-image.svg" alt="<c:out value='${sp.tenSanPham}'/>">
                             </c:otherwise>
                         </c:choose>
-                        <span class="badge-bestseller" style="color:#86EFAC;"><i class="bi bi-stars me-1"></i>Món mới</span>
+                        <c:if test="${sp.laMonBanChay or sp.laMonMoi}">
+                            <div class="portal-drink-badges">
+                                <c:if test="${sp.laMonBanChay}">
+                                    <span class="badge-bestseller"><i class="bi bi-fire me-1 text-warning"></i>Bán chạy</span>
+                                </c:if>
+                                <c:if test="${sp.laMonMoi}">
+                                    <span class="badge-bestseller badge-new"><i class="bi bi-stars me-1"></i>Món mới</span>
+                                </c:if>
+                            </div>
+                        </c:if>
                     </a>
                     <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
                         <div>

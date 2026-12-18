@@ -53,8 +53,15 @@
                                  class="w-100 h-100 object-fit-cover">
                         </c:otherwise>
                     </c:choose>
-                    <c:if test="${drink.laMonBanChay}">
-                        <span class="badge-bestseller fs-6 px-3 py-2"><i class="bi bi-fire me-1"></i>Bán chạy</span>
+                    <c:if test="${drink.laMonBanChay or drink.laMonMoi}">
+                        <div class="portal-drink-badges">
+                            <c:if test="${drink.laMonBanChay}">
+                                <span class="badge-bestseller fs-6 px-3 py-2"><i class="bi bi-fire me-1 text-warning"></i>Bán chạy</span>
+                            </c:if>
+                            <c:if test="${drink.laMonMoi}">
+                                <span class="badge-bestseller badge-new fs-6 px-3 py-2"><i class="bi bi-stars me-1"></i>Món mới</span>
+                            </c:if>
+                        </div>
                     </c:if>
                 </div>
 
@@ -195,7 +202,7 @@
                         <label class="form-label fw-bold small text-espresso">Số lượng</label>
                         <div class="input-group">
                             <button type="button" class="btn btn-outline-secondary" onclick="stepPdQty(-1)" aria-label="Giảm">-</button>
-                            <input type="number" name="soLuong" id="pdQty" value="1" min="1" class="form-control text-center fw-bold pc-num" onchange="recalcProductDetail()">
+                            <input type="number" name="soLuong" id="pdQty" value="1" min="1" max="99" class="form-control text-center fw-bold pc-num" onchange="recalcProductDetail()">
                             <button type="button" class="btn btn-outline-secondary" onclick="stepPdQty(1)" aria-label="Tăng">+</button>
                         </div>
                     </div>
@@ -423,6 +430,16 @@
                                 <img src="${ctx}/assets/img/no-image.svg" alt="<c:out value='${rel.tenSanPham}'/>">
                             </c:otherwise>
                         </c:choose>
+                        <c:if test="${rel.laMonBanChay or rel.laMonMoi}">
+                            <div class="portal-drink-badges">
+                                <c:if test="${rel.laMonBanChay}">
+                                    <span class="badge-bestseller"><i class="bi bi-fire me-1 text-warning"></i>Bán chạy</span>
+                                </c:if>
+                                <c:if test="${rel.laMonMoi}">
+                                    <span class="badge-bestseller badge-new"><i class="bi bi-stars me-1"></i>Món mới</span>
+                                </c:if>
+                            </div>
+                        </c:if>
                     </div>
                     <div class="p-3">
                         <div class="fw-bold text-espresso small"><c:out value="${rel.tenSanPham}"/></div>

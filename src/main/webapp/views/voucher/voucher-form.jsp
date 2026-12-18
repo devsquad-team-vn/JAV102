@@ -2,6 +2,8 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%-- @author Khoa (Nhóm PolyCoffee - JAV102) --%>
+<jsp:useBean id="nowDate" class="java.util.Date"/>
+<fmt:formatDate value="${nowDate}" pattern="yyyy" var="curYear"/>
 <jsp:include page="/views/layout/header.jsp"/>
 
 <c:set var="isEdit" value="${not empty voucher and not empty voucher.idKhuyenMai}"/>
@@ -49,7 +51,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-semibold" id="voucherValueLabel">Giá trị giảm (VNĐ)</label>
-                <input type="number" class="form-control" name="giaTriGiam" id="voucherValueInput" min="0"
+                <input type="number" class="form-control" name="giaTriGiam" id="voucherValueInput" min="1"
                        value="${empty voucher ? 15000 : voucher.giaTriGiam}">
             </div>
             <div class="col-md-3">
@@ -91,21 +93,23 @@
 
             <div class="col-md-3">
                 <label class="form-label fw-semibold">Tổng lượt phát hành</label>
-                <input type="number" class="form-control" name="tongLuotPhatHanh" min="1" value="${empty voucher ? 100 : voucher.tongLuotPhatHanh}">
+                <input type="number" class="form-control" name="tongLuotPhatHanh" id="voucherTotalQuotaInput" min="1" value="${empty voucher ? 100 : voucher.tongLuotPhatHanh}" oninput="syncVoucherConstraints()">
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-semibold">Giới hạn mỗi khách</label>
-                <input type="number" class="form-control" name="gioiHanMoiKhach" min="1" value="${empty voucher ? 1 : voucher.gioiHanMoiKhach}">
+                <input type="number" class="form-control" name="gioiHanMoiKhach" id="voucherPerCustLimitInput" min="1" value="${empty voucher ? 1 : voucher.gioiHanMoiKhach}">
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-semibold">Ngày bắt đầu</label>
                 <fmt:formatDate value="${voucher.ngayBatDau}" pattern="yyyy-MM-dd" var="startFmt"/>
-                <input type="date" class="form-control" name="ngayBatDau" value="${startFmt}">
+                <input type="date" class="form-control" name="ngayBatDau" id="voucherStartDate" value="${startFmt}"
+                       min="2020-01-01" max="${curYear + 5}-12-31" onchange="syncVoucherConstraints()">
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-semibold">Ngày kết thúc</label>
                 <fmt:formatDate value="${voucher.ngayKetThuc}" pattern="yyyy-MM-dd" var="endFmt"/>
-                <input type="date" class="form-control" name="ngayKetThuc" value="${endFmt}">
+                <input type="date" class="form-control" name="ngayKetThuc" id="voucherEndDate" value="${endFmt}"
+                       min="2020-01-01" max="${curYear + 5}-12-31" onchange="syncVoucherConstraints()">
             </div>
 
             <div class="col-md-4">
@@ -162,8 +166,29 @@ function toggleVoucherScope() {
         inpEl.value = 0;
     }
 }
+function syncVoucherConstraints() {
+    const startEl = document.getElementById('voucherStartDate');
+    const endEl = document.getElementById('voucherEndDate');
+    if (startEl && endEl) {
+        const minBase = '2020-01-01';
+        endEl.min = startEl.value && startEl.value > minBase ? startEl.value : minBase;
+        if (startEl.value && endEl.value && endEl.value < startEl.value) {
+            endEl.value = startEl.value;
+        }
+    }
+    const totalEl = document.getElementById('voucherTotalQuotaInput');
+    const perEl = document.getElementById('voucherPerCustLimitInput');
+    if (totalEl && perEl) {
+        const cap = Math.max(1, parseInt(totalEl.value || '1', 10) || 1);
+        perEl.max = String(cap);
+        if ((parseInt(perEl.value || '0', 10) || 0) > cap) {
+            perEl.value = String(cap);
+        }
+    }
+}
 toggleVoucherType();
 toggleVoucherScope();
+syncVoucherConstraints();
 </script>
 
 <jsp:include page="/views/layout/footer.jsp"/>

@@ -3,6 +3,8 @@
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%-- @author Quý (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<jsp:useBean id="nowDate" class="java.util.Date"/>
+<fmt:formatDate value="${nowDate}" pattern="yyyy-MM-dd" var="todayStr"/>
 <jsp:include page="/views/layout/header.jsp"/>
 
 <c:if test="${not empty dateWarning}">
@@ -225,11 +227,13 @@
                         <form method="get" action="${ctx}/manager/statistics" id="statsFilterForm" class="d-flex flex-column gap-2">
                             <div>
                                 <label class="form-label small mb-0 fw-semibold text-espresso">Từ ngày</label>
-                                <input type="date" class="form-control form-control-sm" id="statsFromDate" name="fromDate" value="${fromDate}">
+                                <input type="date" class="form-control form-control-sm" id="statsFromDate" name="fromDate"
+                                       value="${fromDate}" min="2020-01-01" max="${todayStr}">
                             </div>
                             <div>
                                 <label class="form-label small mb-0 fw-semibold text-espresso">Đến ngày</label>
-                                <input type="date" class="form-control form-control-sm" id="statsToDate" name="toDate" value="${toDate}">
+                                <input type="date" class="form-control form-control-sm" id="statsToDate" name="toDate"
+                                       value="${toDate}" min="2020-01-01" max="${todayStr}">
                             </div>
                             <button type="submit" class="btn btn-coffee btn-sm rounded-pill fw-bold mt-1">
                                 <i class="bi bi-funnel me-1"></i> Áp dụng bộ lọc
@@ -532,6 +536,25 @@
         link.download = 'polycoffee-doanh-thu-${fromDate}-${toDate}.csv';
         link.click();
     }
+
+    (function () {
+        const f = document.getElementById('statsFromDate');
+        const t = document.getElementById('statsToDate');
+        if (!f || !t) return;
+        const minBase = '2020-01-01';
+        const maxBase = '${todayStr}';
+        function sync(changed) {
+            t.min = f.value && f.value > minBase ? f.value : minBase;
+            f.max = t.value && t.value < maxBase ? t.value : maxBase;
+            if (f.value && t.value && f.value > t.value) {
+                if (changed === f) { t.value = f.value; f.max = t.value; }
+                else { f.value = t.value; t.min = f.value; }
+            }
+        }
+        f.addEventListener('change', function () { sync(f); });
+        t.addEventListener('change', function () { sync(t); });
+        sync(null);
+    })();
 </script>
 
 <jsp:include page="/views/layout/footer.jsp"/>

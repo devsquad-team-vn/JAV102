@@ -187,6 +187,79 @@ public class NhanVienDAO implements CrudDAO<NhanVien, Integer> {
     }
 
     /**
+     * Khoa tai khoan nhan vien nguyen tu: chi cho phep khi actor van la ADMIN hoat dong va he thong con it nhat 1 ADMIN khac.
+     */
+    public int lockStaffSafelyAtomic(int targetId, int actorId) {
+        String sql = "UPDATE dbo.NHAN_VIEN " +
+                "SET dang_hoat_dong = 0 " +
+                "WHERE id_nhan_vien = ? " +
+                "  AND id_nhan_vien <> ? " +
+                "  AND EXISTS (" +
+                "      SELECT 1 FROM dbo.NHAN_VIEN " +
+                "      WHERE id_nhan_vien = ? AND vai_tro = 'ADMIN' AND dang_hoat_dong = 1" +
+                "  ) " +
+                "  AND (" +
+                "      vai_tro <> 'ADMIN' " +
+                "      OR (SELECT COUNT(*) FROM dbo.NHAN_VIEN WHERE vai_tro = 'ADMIN' AND dang_hoat_dong = 1 AND id_nhan_vien <> ?) >= 1" +
+                "  )";
+        try {
+            return JdbcUtil.executeUpdate(sql, targetId, actorId, actorId, targetId);
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi khoa tai khoan NHAN_VIEN nguyen tu: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Cap nhat thong tin nhan vien nguyen tu: xac minh actor van la ADMIN active va khong lam mat ADMIN cuoi cung.
+     */
+    public int updateUserInfoSafelyAtomic(NhanVien entity, int actorId) {
+        boolean keepsActiveAdmin = "ADMIN".equals(entity.getVaiTro()) && Boolean.TRUE.equals(entity.getDangHoatDong());
+        if (keepsActiveAdmin) {
+            String sql = "UPDATE dbo.NHAN_VIEN " +
+                    "SET ho_ten = ?, email = ?, so_dien_thoai = ?, dia_chi = ?, vai_tro = ?, dang_hoat_dong = ? " +
+                    "WHERE id_nhan_vien = ? " +
+                    "  AND EXISTS (SELECT 1 FROM dbo.NHAN_VIEN WHERE id_nhan_vien = ? AND vai_tro = 'ADMIN' AND dang_hoat_dong = 1)";
+            try {
+                return JdbcUtil.executeUpdate(sql,
+                        entity.getHoTen(),
+                        entity.getEmail(),
+                        entity.getSoDienThoai(),
+                        entity.getDiaChi(),
+                        entity.getVaiTro(),
+                        entity.getDangHoatDong(),
+                        entity.getIdNhanVien(),
+                        actorId);
+            } catch (SQLException e) {
+                throw new RuntimeException("Loi cap nhat thong tin NHAN_VIEN: " + e.getMessage(), e);
+            }
+        }
+        String sql = "UPDATE dbo.NHAN_VIEN " +
+                "SET ho_ten = ?, email = ?, so_dien_thoai = ?, dia_chi = ?, vai_tro = ?, dang_hoat_dong = ? " +
+                "WHERE id_nhan_vien = ? " +
+                "  AND id_nhan_vien <> ? " +
+                "  AND EXISTS (SELECT 1 FROM dbo.NHAN_VIEN WHERE id_nhan_vien = ? AND vai_tro = 'ADMIN' AND dang_hoat_dong = 1) " +
+                "  AND (" +
+                "      vai_tro <> 'ADMIN' " +
+                "      OR (SELECT COUNT(*) FROM dbo.NHAN_VIEN WHERE vai_tro = 'ADMIN' AND dang_hoat_dong = 1 AND id_nhan_vien <> ?) >= 1" +
+                "  )";
+        try {
+            return JdbcUtil.executeUpdate(sql,
+                    entity.getHoTen(),
+                    entity.getEmail(),
+                    entity.getSoDienThoai(),
+                    entity.getDiaChi(),
+                    entity.getVaiTro(),
+                    entity.getDangHoatDong(),
+                    entity.getIdNhanVien(),
+                    actorId,
+                    actorId,
+                    entity.getIdNhanVien());
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi cap nhat thong tin NHAN_VIEN nguyen tu: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Cap nhat mat khau moi sau khi reset ngau nhien va mo khoa brute-force (Lab 5 - Bai 3).
      */
     public int updatePassword(Integer idNhanVien, String newRawPassword) {

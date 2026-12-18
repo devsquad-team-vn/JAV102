@@ -16,10 +16,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Servlet quan ly Phien ca lam viec & doi soat ket tien POS (PHIEN_CA_LAM_VIEC - Lab 5).
@@ -36,22 +39,39 @@ public class ShiftServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        List<PhienCaLamViec> openList = shiftDAO.findBySql(
-                "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC");
-        req.setAttribute("openShift", openList.isEmpty() ? null : openList.get(0));
-
         NhanVien current = AuthUtil.getUser(req);
+        boolean isAdmin = current != null && "ADMIN".equalsIgnoreCase(current.getVaiTro());
+
+        PhienCaLamViec myOpenShift = current != null ? shiftDAO.findOpenShiftByStaff(current.getIdNhanVien()) : null;
+        List<PhienCaLamViec> allOpenShifts = shiftDAO.findAllOpenShifts();
+        List<PhienCaLamViec> otherOpenShifts = new ArrayList<>();
+        Set<Integer> overdueShiftIds = new HashSet<>();
+        for (PhienCaLamViec os : allOpenShifts) {
+            if (PhienCaLamViecDAO.isOverdueShift(os)) {
+                overdueShiftIds.add(os.getIdCaLam());
+            }
+            if (isAdmin && current != null && (os.getIdNhanVien() == null || !os.getIdNhanVien().equals(current.getIdNhanVien()))) {
+                otherOpenShifts.add(os);
+            }
+        }
+
         List<PhienCaLamViec> allShifts = shiftDAO.findAll();
-        if (current != null && !"ADMIN".equalsIgnoreCase(current.getVaiTro())) {
-            java.util.List<PhienCaLamViec> filteredShifts = new java.util.ArrayList<>();
+        if (current != null && !isAdmin) {
+            List<PhienCaLamViec> filteredShifts = new ArrayList<>();
             for (PhienCaLamViec s : allShifts) {
-                if ((s.getIdNhanVien() != null && s.getIdNhanVien().equals(current.getIdNhanVien()))
-                        || "OPEN".equalsIgnoreCase(s.getTrangThai())) {
+                if (s.getIdNhanVien() != null && s.getIdNhanVien().equals(current.getIdNhanVien())) {
                     filteredShifts.add(s);
                 }
             }
             allShifts = filteredShifts;
         }
+
+        req.setAttribute("openShift", myOpenShift);
+        req.setAttribute("myOpenShiftOverdue", PhienCaLamViecDAO.isOverdueShift(myOpenShift));
+        req.setAttribute("otherOpenShifts", otherOpenShifts);
+        req.setAttribute("openShiftsCount", allOpenShifts.size());
+        req.setAttribute("overdueShiftIds", overdueShiftIds);
+        req.setAttribute("isAdminShiftView", isAdmin);
         req.setAttribute("shifts", allShifts);
 
         Map<Integer, String> staffMap = new HashMap<>();
@@ -74,9 +94,8 @@ public class ShiftServlet extends HttpServlet {
 
         if (uri.contains("/open")) {
             synchronized (ShiftServlet.class) {
-                List<PhienCaLamViec> existing = shiftDAO.findBySql(
-                        "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN'");
-                if (!existing.isEmpty()) {
+                PhienCaLamViec existingOwn = shiftDAO.findOpenShiftByStaff(current.getIdNhanVien());
+                if (existingOwn != null) {
                     resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=already_open");
                     return;
                 }
@@ -105,6 +124,12 @@ public class ShiftServlet extends HttpServlet {
                 int idCa = ParamUtil.getInt(req, "idCaLam");
                 PhienCaLamViec ca = idCa > 0 ? shiftDAO.findById(idCa) : null;
                 if (ca != null && "OPEN".equals(ca.getTrangThai())) {
+                    boolean isOwner = ca.getIdNhanVien() != null && ca.getIdNhanVien().equals(current.getIdNhanVien());
+                    boolean isAdmin = "ADMIN".equalsIgnoreCase(current.getVaiTro());
+                    if (!isOwner && !isAdmin) {
+                        resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=forbidden_close");
+                        return;
+                    }
                     long rawActual = ParamUtil.getLong(req, "tienMatThucTe");
                     if (rawActual < 0L) {
                         resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=invalid_amount");
@@ -112,6 +137,12 @@ public class ShiftServlet extends HttpServlet {
                     }
                     long tienThucTe = rawActual;
                     String ghiChu = ParamUtil.getString(req, "ghiChuChenhLech");
+                    if (!isOwner && isAdmin) {
+                        String prefix = "[Admin chốt hộ: " + current.getHoTen() + "]";
+                        ghiChu = (ghiChu != null && !ghiChu.isBlank())
+                                ? (prefix + " " + ghiChu.trim())
+                                : prefix;
+                    }
                     long expectedCash = (ca.getTienDauCa() != null ? ca.getTienDauCa() : 0L)
                             + (ca.getTongTienMatHt() != null ? ca.getTongTienMatHt() : 0L);
                     String oldJson = "{\"trang_thai\":\"OPEN\",\"tien_mat_du_kien\":" + expectedCash + "}";

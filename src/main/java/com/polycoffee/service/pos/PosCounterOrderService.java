@@ -65,9 +65,11 @@ public class PosCounterOrderService {
         String keyword = ParamUtil.getString(req, "keyword");
         long billId = ParamUtil.getLong(req, "billId");
 
-        List<PhienCaLamViec> openShifts = shiftDAO.findBySql(
-                "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC");
-        req.setAttribute("openShift", openShifts.isEmpty() ? null : openShifts.get(0));
+        NhanVien currentUser = AuthUtil.getUser(req);
+        PhienCaLamViec myOpenShift = currentUser != null
+                ? shiftDAO.findOpenShiftByStaff(currentUser.getIdNhanVien()) : null;
+        req.setAttribute("openShift", myOpenShift);
+        req.setAttribute("openShiftOverdue", PhienCaLamViecDAO.isOverdueShift(myOpenShift));
 
         List<DonHang> pendingWebBills = donHangDAO.findBySql(
                 "SELECT * FROM dbo.DON_HANG WHERE trang_thai_don = ? AND (kenh_ban <> 'WEB' OR trang_thai_tt <> 'UNPAID') ORDER BY ngay_tao ASC",
@@ -197,9 +199,8 @@ public class PosCounterOrderService {
     }
 
     private long createNewEmptyPosBill(NhanVien user, String hinhThuc, String banTheRung, Integer idKh) {
-        List<PhienCaLamViec> openShifts = shiftDAO.findBySql(
-                "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC");
-        Integer idCa = openShifts.isEmpty() ? null : openShifts.get(0).getIdCaLam();
+        PhienCaLamViec myOpenShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        Integer idCa = myOpenShift != null ? myOpenShift.getIdCaLam() : null;
 
         DonHang bill = DonHang.builder()
                 .maDonHang(CodeGeneratorUtil.nextOrderCode())
@@ -360,7 +361,7 @@ public class PosCounterOrderService {
             resp.sendRedirect(redirectBase + "?msg=cannot_cancel");
             return;
         }
-        PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         Integer openShiftId = openShift != null ? openShift.getIdCaLam() : null;
         String openShiftCode = openShift != null ? openShift.getMaCaLam() : "";
         boolean neverAddedToShift = DonHangDAO.STATUS_PENDING.equals(existing.getTrangThaiDon()) && existing.getIdCaLam() == null;

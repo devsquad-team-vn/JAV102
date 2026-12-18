@@ -19,6 +19,8 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -446,11 +448,21 @@ public class ClientAccountService {
             }
         }
 
-        Date dob = (ngaySinhStr != null && !ngaySinhStr.isBlank())
-                ? DateUtil.toDate(ngaySinhStr.trim(), "yyyy-MM-dd") : kh.getNgaySinh();
-        if (ngaySinhStr != null && !ngaySinhStr.isBlank() && (dob == null || dob.after(new Date()))) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/ho-so?msg=invalid_info");
-            return;
+        Date dob = kh.getNgaySinh();
+        if (ngaySinhStr != null && !ngaySinhStr.isBlank()) {
+            try {
+                LocalDate parsedDob = LocalDate.parse(ngaySinhStr.trim());
+                LocalDate minDob = LocalDate.of(1920, 1, 1);
+                LocalDate maxDob = LocalDate.now();
+                if (parsedDob.isBefore(minDob) || parsedDob.isAfter(maxDob)) {
+                    resp.sendRedirect(req.getContextPath() + "/khach-hang/ho-so?msg=invalid_dob");
+                    return;
+                }
+                dob = Date.from(parsedDob.atStartOfDay(ZoneId.systemDefault()).toInstant());
+            } catch (Exception ex) {
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/ho-so?msg=invalid_dob");
+                return;
+            }
         }
         kh.setHoTen(hoTen.trim());
         kh.setSoDienThoai(sdt.trim());

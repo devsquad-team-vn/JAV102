@@ -2,6 +2,8 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%-- @author Quang (Nhóm PolyCoffee - JAV102) --%>
+<jsp:useBean id="nowDate" class="java.util.Date"/>
+<fmt:formatDate value="${nowDate}" pattern="yyyy-MM-dd" var="todayStr"/>
 <jsp:include page="/views/layout/header.jsp"/>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
@@ -111,11 +113,13 @@
                 </div>
                 <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold mb-1">Từ ngày</label>
-                    <input type="date" class="form-control form-control-sm" name="fromDate" value="<c:out value='${fromDate}'/>">
+                    <input type="date" class="form-control form-control-sm" id="billFromDate" name="fromDate"
+                           value="<c:out value='${fromDate}'/>" min="2020-01-01" max="${todayStr}">
                 </div>
                 <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold mb-1">Đến ngày</label>
-                    <input type="date" class="form-control form-control-sm" name="toDate" value="<c:out value='${toDate}'/>">
+                    <input type="date" class="form-control form-control-sm" id="billToDate" name="toDate"
+                           value="<c:out value='${toDate}'/>" min="2020-01-01" max="${todayStr}">
                 </div>
             </div>
         </div>
@@ -247,4 +251,24 @@
     </c:if>
 </div>
 
+<script>
+(function () {
+    const f = document.getElementById('billFromDate');
+    const t = document.getElementById('billToDate');
+    if (!f || !t) return;
+    const minBase = '2020-01-01';
+    const maxBase = '${todayStr}';
+    function sync(changed) {
+        t.min = f.value && f.value > minBase ? f.value : minBase;
+        f.max = t.value && t.value < maxBase ? t.value : maxBase;
+        if (f.value && t.value && f.value > t.value) {
+            if (changed === f) { t.value = f.value; f.max = t.value; }
+            else { f.value = t.value; t.min = f.value; }
+        }
+    }
+    f.addEventListener('change', function () { sync(f); });
+    t.addEventListener('change', function () { sync(t); });
+    sync(null);
+})();
+</script>
 <jsp:include page="/views/layout/footer.jsp"/>

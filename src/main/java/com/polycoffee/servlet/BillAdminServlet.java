@@ -94,7 +94,7 @@ public class BillAdminServlet extends HttpServlet {
                 return;
             }
             NhanVien actor = AuthUtil.getUser(req);
-            PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+            PhienCaLamViec openShift = shiftDAO.resolveOpenShiftForActor(actor != null ? actor.getIdNhanVien() : null);
             String oldJson = "{\"trang_thai_don\":\"" + cur + "\",\"trang_thai_tt\":\"" + before.getTrangThaiTt() + "\",\"id_ca_lam\":" + before.getIdCaLam() + "}";
             if (before.getIdNhanVien() == null && actor != null) {
                 before.setIdNhanVien(actor.getIdNhanVien());
@@ -173,7 +173,7 @@ public class BillAdminServlet extends HttpServlet {
                 return;
             }
             NhanVien actor = AuthUtil.getUser(req);
-            PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+            PhienCaLamViec openShift = shiftDAO.resolveOpenShiftForActor(actor != null ? actor.getIdNhanVien() : null);
             Integer actorId = actor != null ? actor.getIdNhanVien() : null;
             String actorLabel = actor != null ? (actor.getHoTen() + " (" + actor.getMaNhanVien() + ")") : "";
             Integer openShiftId = openShift != null ? openShift.getIdCaLam() : null;
@@ -225,7 +225,7 @@ public class BillAdminServlet extends HttpServlet {
             }
             String customRefundNote = ParamUtil.getString(req, "ghiChuHoanTien");
             NhanVien actor = AuthUtil.getUser(req);
-            PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+            PhienCaLamViec openShift = shiftDAO.resolveOpenShiftForActor(actor != null ? actor.getIdNhanVien() : null);
             PhienCaLamViec billShift = b.getIdCaLam() != null ? shiftDAO.findById(b.getIdCaLam()) : null;
             boolean isCash = "CASH".equalsIgnoreCase(b.getPhuongThucTt());
             boolean neverAddedToShift = b.getGhiChuHoanTien() != null && b.getGhiChuHoanTien().contains("Chưa vào ca");

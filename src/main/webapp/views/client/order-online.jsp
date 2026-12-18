@@ -222,11 +222,15 @@
                             <a href="${ctx}/khach-hang/san-pham?id=${sp.idSanPham}" class="portal-drink-thumb text-decoration-none">
                                 <img src="${resolvedImg}" alt="<c:out value='${sp.tenSanPham}'/>"
                                      onerror="this.src='${ctx}/assets/img/no-image.svg'">
-                                <c:if test="${sp.laMonBanChay}">
-                                    <span class="badge-bestseller"><i class="bi bi-fire me-1"></i>Bán chạy</span>
-                                </c:if>
-                                <c:if test="${not sp.laMonBanChay and sp.laMonMoi}">
-                                    <span class="badge-bestseller" style="color:#86EFAC;"><i class="bi bi-stars me-1"></i>Món mới</span>
+                                <c:if test="${sp.laMonBanChay or sp.laMonMoi}">
+                                    <div class="portal-drink-badges">
+                                        <c:if test="${sp.laMonBanChay}">
+                                            <span class="badge-bestseller"><i class="bi bi-fire me-1 text-warning"></i>Bán chạy</span>
+                                        </c:if>
+                                        <c:if test="${sp.laMonMoi}">
+                                            <span class="badge-bestseller badge-new"><i class="bi bi-stars me-1"></i>Món mới</span>
+                                        </c:if>
+                                    </div>
                                 </c:if>
                             </a>
                             <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
@@ -445,7 +449,7 @@
                             <label class="form-label fw-bold text-espresso mb-2">Số lượng</label>
                             <div class="input-group">
                                 <button type="button" class="btn btn-outline-secondary px-3 fw-bold fs-5" onclick="stepWebQty(-1)" aria-label="Giảm số lượng">-</button>
-                                <input type="number" name="soLuong" id="webCustQty" value="1" min="1" class="form-control text-center fw-bold fs-6 pc-num" onchange="recalcWebModal()">
+                                <input type="number" name="soLuong" id="webCustQty" value="1" min="1" max="99" class="form-control text-center fw-bold fs-6 pc-num" onchange="recalcWebModal()">
                                 <button type="button" class="btn btn-outline-secondary px-3 fw-bold fs-5" onclick="stepWebQty(1)" aria-label="Tăng số lượng">+</button>
                             </div>
                         </div>

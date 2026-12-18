@@ -327,12 +327,11 @@ public class PosOnlineOrderService {
             resp.sendRedirect(req.getContextPath() + ("1".equals(target) ? "/employee/pos/online-orders?msg=invalid_status" : "/employee/pos?msg=invalid_status"));
             return;
         }
-        List<PhienCaLamViec> openShifts = shiftDAO.findBySql(
-                "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC");
+        PhienCaLamViec myOpenShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         bill.setIdNhanVien(user.getIdNhanVien());
         boolean newlyAttachedShift = false;
-        if (bill.getIdCaLam() == null && !openShifts.isEmpty()) {
-            bill.setIdCaLam(openShifts.get(0).getIdCaLam());
+        if (bill.getIdCaLam() == null && myOpenShift != null) {
+            bill.setIdCaLam(myOpenShift.getIdCaLam());
             newlyAttachedShift = true;
         }
         boolean wasUnpaid = "UNPAID".equals(bill.getTrangThaiTt());
@@ -410,7 +409,7 @@ public class PosOnlineOrderService {
                 return;
             }
         }
-        PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         boolean newlyAttachedShift = false;
         if (bill.getIdCaLam() == null && openShift != null) {
             bill.setIdCaLam(openShift.getIdCaLam());
@@ -455,7 +454,7 @@ public class PosOnlineOrderService {
             resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?msg=invalid_status");
             return;
         }
-        PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         Integer openShiftId = openShift != null ? openShift.getIdCaLam() : null;
         String openShiftCode = openShift != null ? openShift.getMaCaLam() : "";
         boolean neverAddedToShift = bill.getIdCaLam() == null;

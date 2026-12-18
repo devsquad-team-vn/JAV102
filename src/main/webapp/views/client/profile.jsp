@@ -4,6 +4,8 @@
 <%-- @author Nam (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:set var="kh" value="${profileCustomer}"/>
+<jsp:useBean id="nowDate" class="java.util.Date"/>
+<fmt:formatDate value="${nowDate}" pattern="yyyy-MM-dd" var="todayStr"/>
 <jsp:include page="/views/layout/header_portal.jsp"/>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -36,6 +38,9 @@
     </c:when>
     <c:when test="${param.msg eq 'invalid_info'}">
         <div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>Họ tên không được để trống, SĐT phải đủ 10 số bắt đầu bằng 0 và Email đúng định dạng!</div>
+    </c:when>
+    <c:when test="${param.msg eq 'invalid_dob'}">
+        <div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>Ngày sinh không hợp lệ! Vui lòng chọn ngày sinh từ năm 1920 đến hôm nay (không chọn ngày trong tương lai).</div>
     </c:when>
     <c:when test="${param.msg eq 'dup_info'}">
         <div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-circle-fill me-1"></i>Số điện thoại hoặc Email đã thuộc về tài khoản khác!</div>
@@ -232,7 +237,8 @@
                             <div class="col-md-6">
                                 <label class="form-label small fw-bold text-espresso">Ngày sinh (Nhận ưu đãi sinh nhật)</label>
                                 <fmt:formatDate value="${kh.ngaySinh}" pattern="yyyy-MM-dd" var="dobStr"/>
-                                <input type="date" name="ngaySinh" class="form-control" value="${dobStr}">
+                                <input type="date" name="ngaySinh" class="form-control" value="${dobStr}"
+                                       min="1920-01-01" max="${todayStr}">
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-bold text-espresso">Email nhận hóa đơn &amp; khôi phục MK <span class="text-danger">*</span></label>
