@@ -151,6 +151,11 @@
     </div>
 </div>
 
+<c:if test="${priceUpdatedNotice or param.msg eq 'price_changed'}">
+    <div class="alert alert-warning py-2 small mb-3">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>Giá bán hoặc trạng thái món trong đơn vừa được cập nhật theo thực đơn mới nhất của quán. Vui lòng kiểm tra lại tổng tiền trước khi thanh toán.
+    </div>
+</c:if>
 <c:choose>
     <c:when test="${param.msg eq 'outside_hours'}">
         <div class="alert alert-danger py-2 small mb-3">
@@ -162,9 +167,14 @@
             Giờ hẹn nhận món không thể nằm trong quá khứ. Vui lòng chọn khung giờ tiếp theo trong ngày hoặc bỏ trống để hệ thống tự hẹn sau 20 phút.
         </div>
     </c:when>
+    <c:when test="${param.msg eq 'phone_required'}">
+        <div class="alert alert-danger py-2 small mb-3">
+            Vui lòng nhập số điện thoại liên hệ (10 số bắt đầu bằng 0) để quán liên hệ khi có thay đổi / hoàn tiền.
+        </div>
+    </c:when>
     <c:when test="${param.msg eq 'invalid_phone'}">
         <div class="alert alert-danger py-2 small mb-3">
-            Số điện thoại tích điểm không hợp lệ (cần đủ 10 chữ số bắt đầu bằng 0).
+            Số điện thoại liên hệ không hợp lệ (cần đủ 10 chữ số bắt đầu bằng 0).
         </div>
     </c:when>
     <c:when test="${param.msg eq 'low_points'}">
@@ -225,10 +235,11 @@
                 <h5 class="fw-bold text-espresso pb-2 mb-3 border-bottom">Thông tin Hẹn lấy &amp; Thanh toán Online</h5>
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold">Số điện thoại tích điểm</label>
-                        <input type="text" name="soDienThoai" class="form-control"
+                        <label class="form-label small fw-bold">Số điện thoại liên hệ &amp; nhận đơn <span class="text-danger">*</span></label>
+                        <input type="text" name="soDienThoai" class="form-control" required pattern="0[0-9]{9}" maxlength="10"
                                value="<c:out value='${not empty sessionScope.customer ? sessionScope.customer.soDienThoai : ""}'/>"
                                placeholder="0912345678">
+                        <div class="small text-muted mt-1">Bắt buộc để quán liên hệ khi cần hỗ trợ / hoàn tiền và cấp mã PIN kích hoạt trên hóa đơn.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">Giờ hẹn nhận tại quầy (07:00 – 22:00)</label>

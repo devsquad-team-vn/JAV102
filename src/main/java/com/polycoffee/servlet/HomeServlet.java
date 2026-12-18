@@ -62,7 +62,10 @@ public class HomeServlet extends HttpServlet {
         List<DanhMuc> categories = danhMucDAO.findBySql(
                 "SELECT * FROM dbo.DANH_MUC WHERE trang_thai = 'ACTIVE' ORDER BY thu_tu_hien_thi ASC, id_danh_muc ASC");
         List<SanPham> rawAvailable = sanPhamDAO.findBySql(
-                "SELECT * FROM dbo.SAN_PHAM WHERE trang_thai = 'AVAILABLE' ORDER BY la_mon_ban_chay DESC, thu_tu_hien_thi ASC, id_san_pham ASC");
+                "SELECT sp.* FROM dbo.SAN_PHAM sp "
+                        + "JOIN dbo.DANH_MUC dm ON sp.id_danh_muc = dm.id_danh_muc "
+                        + "WHERE dm.trang_thai = 'ACTIVE' AND sp.trang_thai = 'AVAILABLE' "
+                        + "ORDER BY sp.la_mon_ban_chay DESC, sp.thu_tu_hien_thi ASC, sp.id_san_pham ASC");
         List<KhuyenMai> rawVouchers = khuyenMaiDAO.findBySql(
                 "SELECT * FROM dbo.KHUYEN_MAI WHERE trang_thai = 'ACTIVE' ORDER BY thu_tu_hien_thi ASC, id_khuyen_mai DESC");
 

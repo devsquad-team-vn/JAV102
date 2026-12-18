@@ -480,7 +480,9 @@ public class BillAdminServlet extends HttpServlet {
             req.setAttribute("staff", nhanVienDAO.findById(bill.getIdNhanVien()));
         }
         if (bill.getIdKhachHang() != null) {
-            req.setAttribute("customer", khachHangDAO.findById(bill.getIdKhachHang()));
+            KhachHang cust = khachHangDAO.findById(bill.getIdKhachHang());
+            req.setAttribute("customer", cust);
+            req.setAttribute("maskedCustomerPhone", cust != null ? ParamUtil.maskPhone(cust.getSoDienThoai()) : null);
         }
         populateBillAuditAttributes(req, bill, nhanVienDAO, shiftDAO, nhatKyDAO);
         req.getRequestDispatcher("/views/bills/bill-detail.jsp").forward(req, resp);

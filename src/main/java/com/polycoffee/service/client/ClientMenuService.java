@@ -21,9 +21,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Service xu ly Menu dat mon Online, Chi tiet san pham va map du lieu dung chung cho kenh Khach hang.
@@ -90,6 +92,12 @@ public class ClientMenuService {
 
         List<DanhMuc> categories = danhMucDAO.findBySql(
                 "SELECT * FROM dbo.DANH_MUC WHERE trang_thai = 'ACTIVE' ORDER BY thu_tu_hien_thi ASC");
+        Set<Integer> activeCatIds = new HashSet<>();
+        for (DanhMuc dm : categories) {
+            if (dm.getIdDanhMuc() != null) {
+                activeCatIds.add(dm.getIdDanhMuc());
+            }
+        }
         populateSharedProductMaps(req);
         @SuppressWarnings("unchecked")
         Map<Integer, List<KichCoSanPham>> sMap = (Map<Integer, List<KichCoSanPham>>) req.getAttribute("sizeMap");
@@ -97,6 +105,9 @@ public class ClientMenuService {
         String kwLower = keyword != null ? keyword.trim().toLowerCase() : "";
         List<SanPham> filteredDrinks = new ArrayList<>();
         for (SanPham sp : sanPhamDAO.findAll()) {
+            if (sp.getIdDanhMuc() == null || !activeCatIds.contains(sp.getIdDanhMuc())) {
+                continue;
+            }
             if (!"AVAILABLE".equals(sp.getTrangThai())) {
                 continue;
             }
@@ -169,8 +180,15 @@ public class ClientMenuService {
 
         HttpSession session = req.getSession();
         List<WebCartItem> cart = cartService.getOrCreateCart(session);
+        boolean priceChanged = cartService.refreshCartPricesAndAvailability(cart);
         cartService.consolidateCart(cart);
         long cartSubtotal = cartService.syncCartBadge(session, cart);
+        if (priceChanged) {
+            if (cart.isEmpty()) {
+                session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
+            }
+            cartService.writeCartCookie(req, resp, cart);
+        }
 
         Object lastObj = session.getAttribute("lastWebOrder");
         if (lastObj instanceof DonHang) {
@@ -205,6 +223,10 @@ public class ClientMenuService {
             return;
         }
         DanhMuc category = drink.getIdDanhMuc() != null ? danhMucDAO.findById(drink.getIdDanhMuc()) : null;
+        if (category == null || !"ACTIVE".equals(category.getTrangThai())) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/menu");
+            return;
+        }
         List<KichCoSanPham> sizes = new ArrayList<>();
         for (KichCoSanPham kc : kichCoDAO.findBySanPham(drink.getIdSanPham())) {
             if ("AVAILABLE".equals(kc.getTrangThai())) {
@@ -264,8 +286,15 @@ public class ClientMenuService {
 
         HttpSession session = req.getSession();
         List<WebCartItem> cart = cartService.getOrCreateCart(session);
+        boolean priceChanged = cartService.refreshCartPricesAndAvailability(cart);
         cartService.consolidateCart(cart);
         long cartSubtotal = cartService.syncCartBadge(session, cart);
+        if (priceChanged) {
+            if (cart.isEmpty()) {
+                session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
+            }
+            cartService.writeCartCookie(req, resp, cart);
+        }
 
         req.setAttribute("drink", drink);
         req.setAttribute("category", category);

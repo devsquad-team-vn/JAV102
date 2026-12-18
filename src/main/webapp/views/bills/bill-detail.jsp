@@ -10,9 +10,14 @@
             <i class="bi bi-receipt text-warning"></i> Chi tiết Hóa đơn <code><c:out value="${bill.maDonHang}"/></code>
         </h4>
     </div>
-    <a href="${not empty backUrl ? backUrl : pageContext.request.contextPath.concat('/manager/bills')}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left"></i> Quay lại danh sách
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-coffee btn-sm" data-bs-toggle="modal" data-bs-target="#billThermalReceiptModal">
+            <i class="bi bi-printer me-1"></i> In / In lại hóa đơn 80mm
+        </button>
+        <a href="${not empty backUrl ? backUrl : pageContext.request.contextPath.concat('/manager/bills')}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Quay lại danh sách
+        </a>
+    </div>
 </div>
 
 <c:if test="${param.msg eq 'cancelled'}">
@@ -53,7 +58,23 @@
                 </li>
                 <li class="list-group-item d-flex justify-content-between"><span>Nhân viên:</span><strong><c:out value="${empty staff ? (empty cancelActorName ? 'Đơn Online' : cancelActorName) : staff.hoTen}"/></strong></li>
                 <li class="list-group-item d-flex justify-content-between"><span>Ca làm việc:</span><strong><code><c:out value="${not empty shift ? shift.maCaLam : (not empty cancelShiftCode ? cancelShiftCode : 'Chưa gắn ca')}"/></code></strong></li>
-                <li class="list-group-item d-flex justify-content-between"><span>Khách hàng:</span><strong><c:out value="${empty customer ? 'Khách vãng lai' : customer.hoTen}"/></strong></li>
+                <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+                    <span>Khách hàng:</span>
+                    <strong class="text-end">
+                        <c:choose>
+                            <c:when test="${not empty customer}">
+                                <c:out value="${customer.hoTen}"/>
+                                <c:if test="${not empty customer.soDienThoai}">
+                                    <span class="text-muted fw-normal pc-num">(<c:out value="${customer.soDienThoai}"/>)</span>
+                                </c:if>
+                                <c:if test="${not customer.daKichHoat}">
+                                    <span class="badge bg-warning-subtle text-dark border ms-1">Chưa kích hoạt</span>
+                                </c:if>
+                            </c:when>
+                            <c:otherwise>Khách vãng lai</c:otherwise>
+                        </c:choose>
+                    </strong>
+                </li>
                 <c:if test="${not empty bill.maNhanDo}">
                     <li class="list-group-item d-flex justify-content-between"><span>Mã nhận đồ:</span><strong class="text-danger fs-6"><c:out value="${bill.maNhanDo}"/></strong></li>
                 </c:if>
@@ -232,5 +253,109 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="billThermalReceiptModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-cream">
+                <h6 class="modal-title fw-bold text-espresso"><i class="bi bi-printer-fill me-1 text-caramel"></i>Hóa đơn nhiệt 80mm — Bản in lại</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-light">
+                <div class="thermal-bill" id="thermalBillPrintArea">
+                    <div class="text-center fw-bold fs-6">POLYCOFFEE ARTISAN</div>
+                    <div class="text-center">120 Nguyễn Văn Linh, Q.7, TP.HCM</div>
+                    <div class="text-center">Hotline: 1900 8868</div>
+                    <div class="text-center fw-bold mt-1" style="font-size:11px;">[BẢN IN LẠI HÓA ĐƠN]</div>
+                    <div class="thermal-divider"></div>
+                    <div>Mã Bill: <strong><c:out value="${bill.maDonHang}"/></strong></div>
+                    <div>Kênh: ${bill.kenhBan} (${bill.hinhThucPhucVu}) ${not empty bill.soBanTheRung ? '- '.concat(bill.soBanTheRung) : ''}</div>
+                    <c:if test="${not empty bill.maNhanDo}">
+                        <div>Mã nhận đồ: <strong><c:out value="${bill.maNhanDo}"/></strong></div>
+                    </c:if>
+                    <div>Ngày: <fmt:formatDate value="${bill.ngayTao}" pattern="dd/MM/yyyy HH:mm"/></div>
+                    <c:if test="${not empty staff}">
+                        <div>Thu ngân: <c:out value="${staff.hoTen}"/></div>
+                    </c:if>
+                    <c:if test="${not empty customer}">
+                        <div>Khách hàng: <c:out value="${customer.hoTen}"/> (${empty maskedCustomerPhone ? '***' : maskedCustomerPhone})</div>
+                        <div>Hạng: <strong><c:out value="${customer.hangThanhVien}"/></strong> • Điểm khả dụng: ${customer.diemKhaDung}đ</div>
+                    </c:if>
+                    <div class="thermal-divider"></div>
+                    <table class="w-100" style="font-size:11px;">
+                        <thead>
+                        <tr><th>Món</th><th class="text-center">SL</th><th class="text-end">T.Tiền</th></tr>
+                        </thead>
+                        <tbody>
+                        <c:forEach items="${details}" var="ct">
+                            <c:set var="kc" value="${sizeMap[ct.idKichCoSp]}"/>
+                            <c:set var="tpList" value="${ctToppingMap[ct.idCtDonHang]}"/>
+                            <tr>
+                                <td>
+                                    <strong><c:out value="${drinkNameMap[kc.idSanPham]}"/></strong> (${kc.tenKichCo})
+                                    <c:if test="${ct.mucDuong ne 'Không áp dụng'}">
+                                        <div style="font-size:10px;color:#555;">Đường ${ct.mucDuong}, Đá ${ct.mucDa}</div>
+                                    </c:if>
+                                    <c:if test="${not empty tpList}">
+                                        <div style="font-size:10px;color:#555;">
+                                            + <c:forEach items="${tpList}" var="tp" varStatus="st"><c:out value="${toppingNameMap[tp.idTopping]}"/><c:if test="${!st.last}">, </c:if></c:forEach>
+                                        </div>
+                                    </c:if>
+                                    <c:if test="${not empty ct.ghiChuPhaChe}">
+                                        <div style="font-size:10px;color:#333;font-style:italic;">Ghi chú: <c:out value="${ct.ghiChuPhaChe}"/></div>
+                                    </c:if>
+                                </td>
+                                <td class="text-center">x${ct.soLuong}</td>
+                                <td class="text-end"><fmt:formatNumber value="${ct.soLuong * (ct.donGiaChot + ct.tongTienTopping)}" type="number"/>đ</td>
+                            </tr>
+                        </c:forEach>
+                        </tbody>
+                    </table>
+                    <div class="thermal-divider"></div>
+                    <div class="d-flex justify-content-between"><span>Tổng tiền món:</span><span><fmt:formatNumber value="${bill.tongTienMon}" type="number"/>đ</span></div>
+                    <c:if test="${bill.tienGiamVoucher > 0}">
+                        <div class="d-flex justify-content-between"><span>Giảm Voucher:</span><span>-<fmt:formatNumber value="${bill.tienGiamVoucher}" type="number"/>đ</span></div>
+                    </c:if>
+                    <c:if test="${bill.tienGiamDiem > 0}">
+                        <div class="d-flex justify-content-between"><span>Đổi ${bill.diemSuDung} điểm:</span><span>-<fmt:formatNumber value="${bill.tienGiamDiem}" type="number"/>đ</span></div>
+                    </c:if>
+                    <div class="d-flex justify-content-between fw-bold fs-6 mt-1">
+                        <span>THANH TOÁN (${bill.phuongThucTt}):</span>
+                        <span><fmt:formatNumber value="${bill.tongThanhToan}" type="number"/>đ</span>
+                    </div>
+                    <c:if test="${bill.phuongThucTt eq 'CASH'}">
+                        <div class="d-flex justify-content-between"><span>Tiền khách đưa:</span><span><fmt:formatNumber value="${bill.tienKhachDua}" type="number"/>đ</span></div>
+                        <div class="d-flex justify-content-between fw-bold"><span>Tiền thối lại:</span><span><fmt:formatNumber value="${bill.tienThoiLai}" type="number"/>đ</span></div>
+                    </c:if>
+                    <c:if test="${not empty customer and not customer.daKichHoat and not empty customer.maPinKichHoat}">
+                        <div class="thermal-pin-box">
+                            <div style="font-size:10px;">KÍCH HOẠT TÀI KHOẢN THÀNH VIÊN</div>
+                            <div style="font-size:16px;font-weight:bold;letter-spacing:3px;"><c:out value="${customer.maPinKichHoat}"/></div>
+                            <div style="font-size:10px;">Dùng SĐT + PIN + OTP Gmail tại /khach-hang/kich-hoat-tai-khoan</div>
+                        </div>
+                    </c:if>
+                    <div class="thermal-divider"></div>
+                    <div class="text-center">Cảm ơn Quý khách — Hẹn gặp lại!</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-coffee" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> In hóa đơn 80mm
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<c:if test="${param.print eq '1'}">
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+    const el = document.getElementById('billThermalReceiptModal');
+    if (el && window.bootstrap) {
+        new bootstrap.Modal(el).show();
+    }
+});
+</script>
+</c:if>
 
 <jsp:include page="/views/layout/footer.jsp"/>

@@ -66,7 +66,7 @@
                 </a>
             </c:when>
             <c:otherwise>
-                <a href="${ctx}/employee/shift" class="btn btn-sm btn-danger rounded-pill px-2 px-sm-3 text-nowrap">
+                <a href="${ctx}/employee/shift?returnTo=pos" class="btn btn-sm btn-danger rounded-pill px-2 px-sm-3 text-nowrap">
                     <i class="bi bi-exclamation-triangle"></i><span class="d-none d-lg-inline ms-1">Chưa mở ca!</span>
                 </a>
             </c:otherwise>
@@ -165,6 +165,14 @@
             </div>
         </div>
 
+        <c:if test="${empty openShift}">
+            <div class="alert alert-danger py-2 px-3 small mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-lock-fill me-1"></i><strong>Chưa mở ca làm việc:</strong> Bạn cần mở ca để kiểm két đầu ngày trước khi thêm món hoặc thanh toán POS.</span>
+                <a href="${ctx}/employee/shift?returnTo=pos" class="btn btn-sm btn-danger fw-bold rounded-pill px-3 text-nowrap">
+                    <i class="bi bi-play-circle me-1"></i>Mở ca ngay &rarr;
+                </a>
+            </div>
+        </c:if>
         <c:if test="${param.error eq '403'}">
             <div class="alert alert-danger py-2 px-3 small mb-2">
                 <i class="bi bi-shield-exclamation me-1"></i>Bạn không có quyền Quản lý (403) để truy cập chức năng vừa rồi!
@@ -174,6 +182,8 @@
             <div class="mb-2 d-flex flex-wrap gap-2">
                 <c:choose>
                     <c:when test="${param.msg eq 'paid'}"><span class="badge text-bg-success py-2 px-3">Đã thanh toán bill ${param.paidBill}</span></c:when>
+                    <c:when test="${param.msg eq 'shift_opened'}"><span class="badge text-bg-success py-2 px-3">Đã mở ca làm việc thành công — Sẵn sàng bán hàng!</span></c:when>
+                    <c:when test="${param.msg eq 'no_shift'}"><span class="badge text-bg-danger py-2 px-3">Bạn chưa mở ca làm việc! Vui lòng mở ca trước khi thao tác POS.</span></c:when>
                     <c:when test="${param.msg eq 'qr_not_paid'}"><span class="badge text-bg-danger py-2 px-3">SePay chưa nhận được chuyển khoản QR!</span></c:when>
                     <c:when test="${param.msg eq 'stock_ok'}"><span class="badge text-bg-info py-2 px-3">Đã cập nhật trạng thái món</span></c:when>
                     <c:when test="${param.msg eq 'cleared'}"><span class="badge text-bg-info py-2 px-3">Đã xóa tất cả món trong đơn</span></c:when>
@@ -299,7 +309,7 @@
 <jsp:include page="/views/pos/pos_modals.jsp"/>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="${ctx}/assets/js/polycoffee.js?v=202618"></script>
-<script src="${ctx}/assets/js/pos-drafts.js?v=202619"></script>
+<script src="${ctx}/assets/js/pos-drafts.js?v=202622"></script>
 <script>
 // Live Clock
 function updatePosClock() {
@@ -389,7 +399,7 @@ function setPosMobileView(view) {
     setPosMobileView(initial);
 })();
 
-initPosDrafts('${ctx}', '<c:out value="${param.clearedDraft}"/>');
+initPosDrafts('${ctx}', '<c:out value="${param.clearedDraft}"/>', ${not empty openShift});
 
 // Auto Open 80mm Receipt Modal & Auto Print after QR Transfer (or autoPrint=1)
 <c:if test="${not empty sessionScope.lastReceiptBill and param.msg eq 'paid'}">

@@ -50,6 +50,26 @@
         </div>
     </div>
     <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+        <c:choose>
+            <c:when test="${not empty openShift and openShiftOverdue}">
+                <a href="${ctx}/employee/shift?returnTo=online" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-2 px-lg-3 d-inline-flex align-items-center gap-1.5 text-nowrap"
+                   title="Ca làm việc này mở từ ngày hôm trước chưa chốt">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Ca: <c:out value="${openShift.maCaLam}"/> (Qua ngày!)</span>
+                </a>
+            </c:when>
+            <c:when test="${not empty openShift}">
+                <a href="${ctx}/employee/shift?returnTo=online" class="pos-shift-pill d-none d-lg-inline-flex align-items-center gap-1.5 text-nowrap">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Ca: <c:out value="${openShift.maCaLam}"/></span>
+                </a>
+            </c:when>
+            <c:otherwise>
+                <a href="${ctx}/employee/shift?returnTo=online" class="btn btn-sm btn-danger rounded-pill px-2 px-sm-3 text-nowrap">
+                    <i class="bi bi-exclamation-triangle"></i><span class="d-none d-lg-inline ms-1">Chưa mở ca!</span>
+                </a>
+            </c:otherwise>
+        </c:choose>
         <span class="badge bg-dark border border-secondary d-none d-lg-inline-flex align-items-center gap-1" id="wsBadgeOnline">Realtime</span>
         <a href="${baseFilterUrl}&status=${statusFilter}&page=${currentPage}" class="btn btn-sm btn-outline-light rounded-pill text-nowrap" title="Làm mới">
             <i class="bi bi-arrow-clockwise"></i><span class="d-none d-sm-inline ms-1">Làm mới</span>
@@ -72,6 +92,17 @@
 </header>
 
 <div class="container-fluid px-4 py-4">
+    <c:if test="${param.msg eq 'shift_opened'}">
+        <div class="alert alert-success alert-dismissible fade show">Đã mở ca làm việc thành công — Bạn đã có thể nhận đơn và giao hàng Online!<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    </c:if>
+    <c:if test="${empty openShift or param.msg eq 'no_shift'}">
+        <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-lock-fill me-1"></i><strong>Chưa mở ca làm việc:</strong> Nhân viên phải mở ca trước khi nhận đơn, pha chế, giao hàng hoặc đánh dấu hủy đơn Online.</span>
+            <a href="${ctx}/employee/shift?returnTo=online" class="btn btn-sm btn-danger fw-bold rounded-pill px-3 text-nowrap">
+                <i class="bi bi-play-circle me-1"></i>Mở ca ngay &rarr;
+            </a>
+        </div>
+    </c:if>
     <c:if test="${param.msg eq 'wrong_pin'}">
         <div class="alert alert-danger alert-dismissible fade show">Sai mã PIN nhận đồ! Vui lòng đối chiếu đúng mã nhận đồ (VD: PC-001) của khách hàng.<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
     </c:if>
@@ -297,22 +328,22 @@
                             <form action="${ctx}/employee/pos/confirm-web" method="post" class="flex-grow-1">
                                 <input type="hidden" name="billId" value="${o.idDonHang}">
                                 <input type="hidden" name="fromOnline" value="1">
-                                <button type="submit" class="btn btn-sm btn-coffee w-100 fw-bold">
+                                <button type="submit" class="btn btn-sm btn-coffee w-100 fw-bold" ${empty openShift ? 'disabled' : ''}>
                                     <i class="bi bi-check-lg"></i> Nhận &amp; Pha chế
                                 </button>
                             </form>
-                            <button type="button" class="btn btn-sm btn-outline-danger"
+                            <button type="button" class="btn btn-sm btn-outline-danger" ${empty openShift ? 'disabled' : ''}
                                     onclick="openOnlineCancel(${o.idDonHang}, '${o.maDonHang}')">Hủy đơn</button>
                         </c:if>
 
                         <c:if test="${o.trangThaiDon eq 'PREPARING'}">
                             <form action="${ctx}/employee/pos/mark-ready" method="post" class="flex-grow-1">
                                 <input type="hidden" name="billId" value="${o.idDonHang}">
-                                <button type="submit" class="btn btn-sm btn-primary w-100 fw-bold">
+                                <button type="submit" class="btn btn-sm btn-primary w-100 fw-bold" ${empty openShift ? 'disabled' : ''}>
                                     <i class="bi bi-cup-straw"></i> Đã pha xong (Chờ lấy)
                                 </button>
                             </form>
-                            <button type="button" class="btn btn-sm btn-outline-danger"
+                            <button type="button" class="btn btn-sm btn-outline-danger" ${empty openShift ? 'disabled' : ''}
                                     onclick="openOnlineCancel(${o.idDonHang}, '${o.maDonHang}')">Hủy</button>
                         </c:if>
 
@@ -322,20 +353,104 @@
                                 <div class="input-group input-group-sm" style="max-width:136px;">
                                     <span class="input-group-text font-monospace fw-bold px-2">PC-</span>
                                     <input type="text" name="maNhanDo" class="form-control font-monospace text-uppercase"
-                                           placeholder="004" maxlength="10" required>
+                                           placeholder="004" maxlength="10" required ${empty openShift ? 'disabled' : ''}>
                                 </div>
-                                <button type="submit" class="btn btn-sm btn-success flex-grow-1 fw-bold text-nowrap">
+                                <button type="submit" class="btn btn-sm btn-success flex-grow-1 fw-bold text-nowrap" ${empty openShift ? 'disabled' : ''}>
                                     <i class="bi bi-bag-check-fill"></i> Giao hàng
                                 </button>
                             </form>
                             <form action="${ctx}/employee/pos/no-show" method="post"
                                   onsubmit="return confirm('Xác nhận khách KHÔNG ĐẾN LẤY cho đơn ${o.maDonHang}?');">
                                 <input type="hidden" name="billId" value="${o.idDonHang}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">Khách không đến</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap" ${empty openShift ? 'disabled' : ''}>Khách không đến</button>
                             </form>
+                            <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap"
+                                    onclick="openOnlineReceipt(${o.idDonHang}, false)">
+                                <i class="bi bi-printer"></i> In hóa đơn
+                            </button>
+                        </c:if>
+
+                        <c:if test="${o.trangThaiDon eq 'COMPLETED'}">
+                            <button type="button" class="btn btn-sm btn-outline-coffee w-100 fw-semibold"
+                                    onclick="openOnlineReceipt(${o.idDonHang}, true)">
+                                <i class="bi bi-printer me-1"></i> In lại hóa đơn 80mm
+                            </button>
                         </c:if>
                     </div>
                 </div>
+                <c:if test="${o.trangThaiDon eq 'READY' or o.trangThaiDon eq 'COMPLETED'}">
+                    <c:set var="maskedCustPhone" value="${customerMaskedPhoneMap[o.idKhachHang]}"/>
+                    <div class="d-none" id="onlineReceiptTpl_${o.idDonHang}">
+                        <div class="text-center fw-bold fs-6">POLYCOFFEE ARTISAN</div>
+                        <div class="text-center">120 Nguyễn Văn Linh, Q.7, TP.HCM</div>
+                        <div class="text-center">Hotline: 1900 8868</div>
+                        <c:if test="${o.trangThaiDon eq 'COMPLETED'}">
+                            <div class="text-center fw-bold mt-1" style="font-size:11px;">[BẢN IN LẠI HÓA ĐƠN]</div>
+                        </c:if>
+                        <div class="thermal-divider"></div>
+                        <div>Mã Bill: <strong><c:out value="${o.maDonHang}"/></strong></div>
+                        <div>Kênh: WEB (Nhận tại quầy)</div>
+                        <c:if test="${not empty o.maNhanDo}">
+                            <div>Mã nhận đồ: <strong><c:out value="${o.maNhanDo}"/></strong></div>
+                        </c:if>
+                        <div>Ngày: <fmt:formatDate value="${o.ngayTao}" pattern="dd/MM/yyyy HH:mm"/></div>
+                        <c:if test="${not empty cust}">
+                            <div>Khách hàng: <c:out value="${cust.hoTen}"/> (${empty maskedCustPhone ? '***' : maskedCustPhone})</div>
+                            <div>Hạng: <strong><c:out value="${cust.hangThanhVien}"/></strong> • Điểm khả dụng: ${cust.diemKhaDung}đ</div>
+                        </c:if>
+                        <div class="thermal-divider"></div>
+                        <table class="w-100" style="font-size:11px;">
+                            <thead>
+                            <tr><th>Món</th><th class="text-center">SL</th><th class="text-end">T.Tiền</th></tr>
+                            </thead>
+                            <tbody>
+                            <c:forEach items="${lines}" var="ct">
+                                <c:set var="kc" value="${sizeDetailMap[ct.idKichCoSp]}"/>
+                                <c:set var="tpList" value="${ctToppingMap[ct.idCtDonHang]}"/>
+                                <tr>
+                                    <td>
+                                        <strong><c:out value="${drinkNameMap[kc.idSanPham]}"/></strong> (${kc.tenKichCo})
+                                        <c:if test="${ct.mucDuong ne 'Không áp dụng'}">
+                                            <div style="font-size:10px;color:#555;">Đường ${ct.mucDuong}, Đá ${ct.mucDa}</div>
+                                        </c:if>
+                                        <c:if test="${not empty tpList}">
+                                            <div style="font-size:10px;color:#555;">
+                                                + <c:forEach items="${tpList}" var="tp" varStatus="st"><c:out value="${toppingNameMap[tp.idTopping]}"/><c:if test="${!st.last}">, </c:if></c:forEach>
+                                            </div>
+                                        </c:if>
+                                        <c:if test="${not empty ct.ghiChuPhaChe}">
+                                            <div style="font-size:10px;color:#333;font-style:italic;">Ghi chú: <c:out value="${ct.ghiChuPhaChe}"/></div>
+                                        </c:if>
+                                    </td>
+                                    <td class="text-center">x${ct.soLuong}</td>
+                                    <td class="text-end"><fmt:formatNumber value="${ct.soLuong * (ct.donGiaChot + ct.tongTienTopping)}" type="number"/>đ</td>
+                                </tr>
+                            </c:forEach>
+                            </tbody>
+                        </table>
+                        <div class="thermal-divider"></div>
+                        <div class="d-flex justify-content-between"><span>Tổng tiền món:</span><span><fmt:formatNumber value="${o.tongTienMon}" type="number"/>đ</span></div>
+                        <c:if test="${o.tienGiamVoucher > 0}">
+                            <div class="d-flex justify-content-between"><span>Giảm Voucher:</span><span>-<fmt:formatNumber value="${o.tienGiamVoucher}" type="number"/>đ</span></div>
+                        </c:if>
+                        <c:if test="${o.tienGiamDiem > 0}">
+                            <div class="d-flex justify-content-between"><span>Đổi ${o.diemSuDung} điểm:</span><span>-<fmt:formatNumber value="${o.tienGiamDiem}" type="number"/>đ</span></div>
+                        </c:if>
+                        <div class="d-flex justify-content-between fw-bold fs-6 mt-1">
+                            <span>THANH TOÁN (${o.phuongThucTt}):</span>
+                            <span><fmt:formatNumber value="${o.tongThanhToan}" type="number"/>đ</span>
+                        </div>
+                        <c:if test="${not empty cust and not cust.daKichHoat and not empty cust.maPinKichHoat}">
+                            <div class="thermal-pin-box">
+                                <div style="font-size:10px;">KÍCH HOẠT TÀI KHOẢN THÀNH VIÊN</div>
+                                <div style="font-size:16px;font-weight:bold;letter-spacing:3px;"><c:out value="${cust.maPinKichHoat}"/></div>
+                                <div style="font-size:10px;">Dùng SĐT + PIN + OTP Gmail tại /khach-hang/kich-hoat-tai-khoan</div>
+                            </div>
+                        </c:if>
+                        <div class="thermal-divider"></div>
+                        <div class="text-center">Cảm ơn Quý khách — Hẹn gặp lại!</div>
+                    </div>
+                </c:if>
             </div>
         </c:forEach>
         <c:if test="${empty onlineOrders}">
@@ -389,9 +504,138 @@
     </div>
 </div>
 
+<!-- Modal In Hóa Đơn Nhiệt 80mm cho Đơn Online -->
+<c:if test="${not empty sessionScope.lastReceiptBill and param.msg eq 'completed'}">
+    <c:set var="lrb" value="${sessionScope.lastReceiptBill}"/>
+    <c:set var="lrc" value="${sessionScope.lastReceiptCustomer}"/>
+    <div class="d-none" id="onlineLastCompletedTpl">
+        <div class="text-center fw-bold fs-6">POLYCOFFEE ARTISAN</div>
+        <div class="text-center">120 Nguyễn Văn Linh, Q.7, TP.HCM</div>
+        <div class="text-center">Hotline: 1900 8868</div>
+        <div class="thermal-divider"></div>
+        <div>Mã Bill: <strong><c:out value="${lrb.maDonHang}"/></strong></div>
+        <div>Kênh: WEB (Nhận tại quầy)</div>
+        <c:if test="${not empty lrb.maNhanDo}">
+            <div>Mã nhận đồ: <strong><c:out value="${lrb.maNhanDo}"/></strong></div>
+        </c:if>
+        <div>Ngày: <fmt:formatDate value="${lrb.ngayTao}" pattern="dd/MM/yyyy HH:mm"/></div>
+        <c:if test="${not empty lrc}">
+            <c:set var="lrMasked" value="${not empty sessionScope.lastReceiptCustomerMaskedPhone ? sessionScope.lastReceiptCustomerMaskedPhone : '***'}"/>
+            <div>Khách hàng: <c:out value="${lrc.hoTen}"/> (<c:out value="${lrMasked}"/>)</div>
+            <div>Hạng: <strong><c:out value="${lrc.hangThanhVien}"/></strong> • Điểm khả dụng: ${lrc.diemKhaDung}đ</div>
+        </c:if>
+        <div class="thermal-divider"></div>
+        <table class="w-100" style="font-size:11px;">
+            <thead>
+            <tr><th>Món</th><th class="text-center">SL</th><th class="text-end">T.Tiền</th></tr>
+            </thead>
+            <tbody>
+            <c:forEach items="${sessionScope.lastReceiptDetails}" var="ct">
+                <c:set var="kc" value="${sizeDetailMap[ct.idKichCoSp]}"/>
+                <c:set var="tpList" value="${sessionScope.lastReceiptToppingMap[ct.idCtDonHang]}"/>
+                <tr>
+                    <td>
+                        <strong><c:out value="${drinkNameMap[kc.idSanPham]}"/></strong> (${kc.tenKichCo})
+                        <c:if test="${ct.mucDuong ne 'Không áp dụng'}">
+                            <div style="font-size:10px;color:#555;">Đường ${ct.mucDuong}, Đá ${ct.mucDa}</div>
+                        </c:if>
+                        <c:if test="${not empty tpList}">
+                            <div style="font-size:10px;color:#555;">
+                                + <c:forEach items="${tpList}" var="tp" varStatus="st"><c:out value="${toppingNameMap[tp.idTopping]}"/><c:if test="${!st.last}">, </c:if></c:forEach>
+                            </div>
+                        </c:if>
+                        <c:if test="${not empty ct.ghiChuPhaChe}">
+                            <div style="font-size:10px;color:#333;font-style:italic;">Ghi chú: <c:out value="${ct.ghiChuPhaChe}"/></div>
+                        </c:if>
+                    </td>
+                    <td class="text-center">x${ct.soLuong}</td>
+                    <td class="text-end"><fmt:formatNumber value="${ct.soLuong * (ct.donGiaChot + ct.tongTienTopping)}" type="number"/>đ</td>
+                </tr>
+            </c:forEach>
+            </tbody>
+        </table>
+        <div class="thermal-divider"></div>
+        <div class="d-flex justify-content-between"><span>Tổng tiền món:</span><span><fmt:formatNumber value="${lrb.tongTienMon}" type="number"/>đ</span></div>
+        <c:if test="${lrb.tienGiamVoucher > 0}">
+            <div class="d-flex justify-content-between"><span>Giảm Voucher:</span><span>-<fmt:formatNumber value="${lrb.tienGiamVoucher}" type="number"/>đ</span></div>
+        </c:if>
+        <c:if test="${lrb.tienGiamDiem > 0}">
+            <div class="d-flex justify-content-between"><span>Đổi ${lrb.diemSuDung} điểm:</span><span>-<fmt:formatNumber value="${lrb.tienGiamDiem}" type="number"/>đ</span></div>
+        </c:if>
+        <div class="d-flex justify-content-between fw-bold fs-6 mt-1">
+            <span>THANH TOÁN (${lrb.phuongThucTt}):</span>
+            <span><fmt:formatNumber value="${lrb.tongThanhToan}" type="number"/>đ</span>
+        </div>
+        <c:if test="${not empty lrc and not lrc.daKichHoat and not empty lrc.maPinKichHoat}">
+            <div class="thermal-pin-box">
+                <div style="font-size:10px;">KÍCH HOẠT TÀI KHOẢN THÀNH VIÊN</div>
+                <div style="font-size:16px;font-weight:bold;letter-spacing:3px;"><c:out value="${lrc.maPinKichHoat}"/></div>
+                <div style="font-size:10px;">Dùng SĐT + PIN + OTP Gmail tại /khach-hang/kich-hoat-tai-khoan</div>
+            </div>
+        </c:if>
+        <div class="thermal-divider"></div>
+        <div class="text-center">Cảm ơn Quý khách — Hẹn gặp lại!</div>
+    </div>
+</c:if>
+
+<div class="modal fade" id="onlineThermalReceiptModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-cream">
+                <h6 class="modal-title fw-bold text-success" id="onlineReceiptModalTitle"><i class="bi bi-printer-fill me-1"></i>Hóa đơn đơn Online 80mm</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-light">
+                <div class="thermal-bill" id="thermalBillPrintArea"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-coffee" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> In hóa đơn 80mm
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="${ctx}/assets/js/polycoffee.js?v=202618"></script>
 <script>
+function openOnlineReceipt(orderId, isReprint) {
+    const tpl = document.getElementById('onlineReceiptTpl_' + orderId);
+    const area = document.getElementById('thermalBillPrintArea');
+    const title = document.getElementById('onlineReceiptModalTitle');
+    if (!tpl || !area) return;
+    area.innerHTML = tpl.innerHTML;
+    if (title) {
+        title.innerHTML = isReprint
+            ? '<i class="bi bi-printer-fill me-1"></i>In lại hóa đơn 80mm'
+            : '<i class="bi bi-printer-fill me-1"></i>Hóa đơn đơn Online 80mm';
+    }
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('onlineThermalReceiptModal')).show();
+}
+
+<c:if test="${not empty sessionScope.lastReceiptBill and param.msg eq 'completed'}">
+window.addEventListener('DOMContentLoaded', function () {
+    const tpl = document.getElementById('onlineLastCompletedTpl');
+    const area = document.getElementById('thermalBillPrintArea');
+    const title = document.getElementById('onlineReceiptModalTitle');
+    const modalEl = document.getElementById('onlineThermalReceiptModal');
+    if (tpl && area && modalEl) {
+        area.innerHTML = tpl.innerHTML;
+        if (title) {
+            title.innerHTML = '<i class="bi bi-printer-fill me-1"></i>Giao hàng thành công — Hóa đơn 80mm';
+        }
+        if ('${param.autoPrint}' === '1') {
+            modalEl.addEventListener('shown.bs.modal', function () {
+                setTimeout(function () { window.print(); }, 350);
+            }, { once: true });
+        }
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+});
+</c:if>
+
 function openOnlineCancel(id, code) {
     document.getElementById('cancelOnlineId').value = id;
     document.getElementById('cancelOnlineCode').textContent = code;

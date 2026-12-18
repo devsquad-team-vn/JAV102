@@ -30,6 +30,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -47,6 +48,7 @@ import java.util.Set;
 public class ClientCheckoutService {
 
     private static final long QR_TIMEOUT_MS = 5L * 60 * 1000;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final DonHangDAO donHangDAO = new DonHangDAO();
     private final ChiTietDonHangDAO ctDAO = new ChiTietDonHangDAO();
@@ -91,6 +93,30 @@ public class ClientCheckoutService {
         }
         if (checkoutItems.isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/gio-hang?msg=no_selection");
+            return;
+        }
+        boolean checkoutChanged = cartService.refreshCartPricesAndAvailability(checkoutItems);
+        cartService.consolidateCart(checkoutItems);
+        if (checkoutChanged) {
+            Set<String> refreshedSigs = new HashSet<>();
+            for (WebCartItem item : checkoutItems) {
+                refreshedSigs.add(cartService.buildCartSignature(item.getDetail(), item.getToppings()));
+            }
+            session.setAttribute("checkoutSelectedSignatures", refreshedSigs);
+            session.removeAttribute("pendingQrCheckout");
+            req.setAttribute("priceUpdatedNotice", Boolean.TRUE);
+        }
+        List<WebCartItem> cart = cartService.getOrCreateCart(session);
+        if (cartService.refreshCartPricesAndAvailability(cart)) {
+            cartService.consolidateCart(cart);
+            if (cart.isEmpty()) {
+                session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
+            }
+            cartService.syncCartBadge(session, cart);
+            cartService.writeCartCookie(req, resp, cart);
+        }
+        if (checkoutItems.isEmpty()) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/gio-hang?msg=price_changed");
             return;
         }
         menuService.populateSharedProductMaps(req);
@@ -199,6 +225,31 @@ public class ClientCheckoutService {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/gio-hang?msg=empty");
             return;
         }
+        boolean checkoutChanged = cartService.refreshCartPricesAndAvailability(checkoutItems);
+        cartService.consolidateCart(checkoutItems);
+        List<WebCartItem> cart = cartService.getOrCreateCart(session);
+        if (cartService.refreshCartPricesAndAvailability(cart)) {
+            cartService.consolidateCart(cart);
+            if (cart.isEmpty()) {
+                session.setAttribute("cartExplicitlyCleared", Boolean.TRUE);
+            }
+            cartService.syncCartBadge(session, cart);
+            cartService.writeCartCookie(req, resp, cart);
+        }
+        if (checkoutChanged) {
+            Set<String> refreshedSigs = new HashSet<>();
+            for (WebCartItem item : checkoutItems) {
+                refreshedSigs.add(cartService.buildCartSignature(item.getDetail(), item.getToppings()));
+            }
+            session.setAttribute("checkoutSelectedSignatures", refreshedSigs);
+            session.removeAttribute("pendingQrCheckout");
+            if (checkoutItems.isEmpty()) {
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/gio-hang?msg=price_changed");
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=price_changed");
+            }
+            return;
+        }
 
         String phone = ParamUtil.getString(req, "soDienThoai");
         String voucherCode = ParamUtil.getString(req, "voucherCode");
@@ -223,19 +274,27 @@ public class ClientCheckoutService {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=past_pickup_time");
             return;
         }
-        if (phone != null && !phone.isBlank() && !phone.trim().matches("^0\\d{9}$")) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=invalid_phone");
-            return;
-        }
         method = "QR_TRANSFER";
 
         KhachHang sessionCust = (session.getAttribute("customer") instanceof KhachHang)
                 ? khachHangDAO.findById(((KhachHang) session.getAttribute("customer")).getIdKhachHang())
                 : null;
+        if ((phone == null || phone.isBlank()) && sessionCust != null && sessionCust.getSoDienThoai() != null) {
+            phone = sessionCust.getSoDienThoai();
+        }
+        phone = phone != null ? phone.trim() : "";
+        if (phone.isEmpty()) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=phone_required");
+            return;
+        }
+        if (!phone.matches("^0\\d{9}$")) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/thanh-toan?msg=invalid_phone");
+            return;
+        }
         boolean allowPointRedeem = sessionCust != null;
         KhachHang kh = sessionCust;
-        if (kh == null && phone != null && !phone.isBlank()) {
-            kh = khachHangDAO.findBySoDienThoai(phone.trim());
+        if (kh == null) {
+            kh = khachHangDAO.findBySoDienThoai(phone);
             reqPoints = 0;
         }
         if (!allowPointRedeem) {
@@ -485,12 +544,36 @@ public class ClientCheckoutService {
                     }
                 }
 
+                if (kh == null && p.getSoDienThoai() != null && p.getSoDienThoai().matches("^0\\d{9}$")) {
+                    kh = khachHangDAO.findBySoDienThoai(p.getSoDienThoai());
+                    if (kh == null) {
+                        String pin = String.format("%06d", RANDOM.nextInt(1_000_000));
+                        String maKh = CodeGeneratorUtil.nextCustomerCode();
+                        khachHangDAO.create(KhachHang.builder()
+                                .maKhachHang(maKh)
+                                .soDienThoai(p.getSoDienThoai())
+                                .hoTen("Khách vãng lai")
+                                .email(null)
+                                .diemKhaDung(0)
+                                .tongDiemTichLuy(0)
+                                .hangThanhVien("Đồng")
+                                .maPinKichHoat(pin)
+                                .daKichHoat(false)
+                                .soLanSaiMk(0)
+                                .dangHoatDong(true)
+                                .ngayTao(new Date())
+                                .build());
+                        kh = khachHangDAO.findBySoDienThoai(p.getSoDienThoai());
+                    }
+                }
+                Integer resolvedCustId = kh != null ? kh.getIdKhachHang() : p.getIdKhachHang();
+
                 int earned = (kh != null) ? (int) (totalPay / 10000L) : 0;
                 String pickupCode = CodeGeneratorUtil.nextPickupCode();
                 String maDon = CodeGeneratorUtil.nextOrderCode();
                 DonHang order = DonHang.builder()
                         .maDonHang(maDon)
-                        .idKhachHang(p.getIdKhachHang())
+                        .idKhachHang(resolvedCustId)
                         .idKhuyenMai(p.getIdKhuyenMai())
                         .kenhBan("WEB")
                         .hinhThucPhucVu("PICKUP_AT_COUNTER")

@@ -2,6 +2,7 @@ package com.polycoffee.service.client;
 
 import com.polycoffee.dao.ChiTietDonHangDAO;
 import com.polycoffee.dao.ChiTietToppingDAO;
+import com.polycoffee.dao.DanhMucDAO;
 import com.polycoffee.dao.DonHangDAO;
 import com.polycoffee.dao.KhachHangDAO;
 import com.polycoffee.dao.KichCoSanPhamDAO;
@@ -10,6 +11,7 @@ import com.polycoffee.dao.ToppingDAO;
 import com.polycoffee.dto.WebCartItem;
 import com.polycoffee.entity.ChiTietDonHang;
 import com.polycoffee.entity.ChiTietTopping;
+import com.polycoffee.entity.DanhMuc;
 import com.polycoffee.entity.DonHang;
 import com.polycoffee.entity.KhachHang;
 import com.polycoffee.entity.KichCoSanPham;
@@ -39,6 +41,7 @@ public class ClientOrderHistoryService {
     private final DonHangDAO donHangDAO = new DonHangDAO();
     private final ChiTietDonHangDAO ctDAO = new ChiTietDonHangDAO();
     private final ChiTietToppingDAO ctToppingDAO = new ChiTietToppingDAO();
+    private final DanhMucDAO danhMucDAO = new DanhMucDAO();
     private final KhachHangDAO khachHangDAO = new KhachHangDAO();
     private final KichCoSanPhamDAO kichCoDAO = new KichCoSanPhamDAO();
     private final SanPhamDAO sanPhamDAO = new SanPhamDAO();
@@ -224,7 +227,11 @@ public class ClientOrderHistoryService {
         for (ChiTietDonHang line : lines) {
             KichCoSanPham kc = kichCoDAO.findById(line.getIdKichCoSp());
             SanPham sp = kc != null ? sanPhamDAO.findById(kc.getIdSanPham()) : null;
-            if (kc != null && sp != null && "AVAILABLE".equals(kc.getTrangThai()) && "AVAILABLE".equals(sp.getTrangThai())) {
+            DanhMuc dm = (sp != null && sp.getIdDanhMuc() != null) ? danhMucDAO.findById(sp.getIdDanhMuc()) : null;
+            if (kc != null && sp != null && dm != null
+                    && "AVAILABLE".equals(kc.getTrangThai())
+                    && "AVAILABLE".equals(sp.getTrangThai())
+                    && "ACTIVE".equals(dm.getTrangThai())) {
                 List<ChiTietTopping> oldTps = ctToppingDAO.findByCtDonHang(line.getIdCtDonHang());
                 List<Topping> newTps = new ArrayList<>();
                 long tpTotal = 0L;

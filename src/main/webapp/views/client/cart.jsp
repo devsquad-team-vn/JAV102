@@ -29,6 +29,9 @@
     <c:when test="${param.msg eq 'qr_cancelled'}"><div class="alert alert-warning py-2 small"><i class="bi bi-arrow-counterclockwise me-1"></i>Giao dịch QR chưa hoàn tất nên đơn chưa gửi lên quầy POS — các món đã được giữ nguyên / trả về Giỏ hàng.</div></c:when>
     <c:when test="${param.msg eq 'empty'}"><div class="alert alert-warning py-2 small">Giỏ hàng đang trống. Vui lòng chọn món trước khi thanh toán.</div></c:when>
 </c:choose>
+<c:if test="${priceUpdatedNotice or param.msg eq 'price_changed'}">
+    <div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>Giá bán hoặc trạng thái phục vụ của một số món trong giỏ hàng vừa được quán cập nhật theo thực đơn mới nhất. Vui lòng kiểm tra lại trước khi thanh toán.</div>
+</c:if>
 
 <div class="card-poly p-4 mb-5 pb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">

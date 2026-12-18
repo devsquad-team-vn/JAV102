@@ -34,8 +34,10 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Service xu ly man hinh ban hang POS tai quay, thao tac mon/gio, bat/tat het mon & huy hoa don.
@@ -129,13 +131,23 @@ public class PosCounterOrderService {
         }
         req.setAttribute("ctToppingMap", ctToppingMap);
 
-        List<DanhMuc> categories = danhMucDAO.findAll();
+        List<DanhMuc> categories = danhMucDAO.findBySql(
+                "SELECT * FROM dbo.DANH_MUC WHERE trang_thai = 'ACTIVE' ORDER BY thu_tu_hien_thi ASC, id_danh_muc ASC");
+        Set<Integer> activeCatIds = new HashSet<>();
+        for (DanhMuc dm : categories) {
+            if (dm.getIdDanhMuc() != null) {
+                activeCatIds.add(dm.getIdDanhMuc());
+            }
+        }
         List<SanPham> allDrinks = sanPhamDAO.findAll();
         List<SanPham> menuDrinks = new ArrayList<>();
         List<SanPham> stockToggleDrinks = new ArrayList<>();
         Map<Integer, String> drinkNameMap = new HashMap<>();
         for (SanPham sp : allDrinks) {
             drinkNameMap.put(sp.getIdSanPham(), sp.getTenSanPham());
+            if (sp.getIdDanhMuc() == null || !activeCatIds.contains(sp.getIdDanhMuc())) {
+                continue;
+            }
             if (!"DISCONTINUED".equals(sp.getTrangThai())) {
                 stockToggleDrinks.add(sp);
             }
@@ -227,6 +239,10 @@ public class PosCounterOrderService {
     }
 
     public void createBill(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
+        if (user == null || shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) == null) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos?msg=no_shift");
+            return;
+        }
         String hinhThuc = ParamUtil.getString(req, "hinhThucPhucVu");
         String banThe = ParamUtil.getString(req, "soBanTheRung");
         String phone = ParamUtil.getString(req, "customerPhone");
@@ -258,6 +274,10 @@ public class PosCounterOrderService {
     }
 
     public void addItem(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
+        if (user == null || shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) == null) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos?msg=no_shift");
+            return;
+        }
         long billId = ParamUtil.getLong(req, "billId");
         int sizeId = ParamUtil.getInt(req, "idKichCoSp");
         int qty = Math.max(1, ParamUtil.getInt(req, "quantity"));
@@ -347,6 +367,11 @@ public class PosCounterOrderService {
                 ? (req.getContextPath() + "/employee/pos/online-orders")
                 : (req.getContextPath() + "/employee/pos");
 
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        if (openShift == null) {
+            resp.sendRedirect(redirectBase + "?msg=no_shift");
+            return;
+        }
         if (reason == null || reason.isBlank()) {
             resp.sendRedirect(redirectBase + "?msg=reason_required");
             return;
@@ -361,9 +386,8 @@ public class PosCounterOrderService {
             resp.sendRedirect(redirectBase + "?msg=cannot_cancel");
             return;
         }
-        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
-        Integer openShiftId = openShift != null ? openShift.getIdCaLam() : null;
-        String openShiftCode = openShift != null ? openShift.getMaCaLam() : "";
+        Integer openShiftId = openShift.getIdCaLam();
+        String openShiftCode = openShift.getMaCaLam();
         boolean neverAddedToShift = DonHangDAO.STATUS_PENDING.equals(existing.getTrangThaiDon()) && existing.getIdCaLam() == null;
 
         boolean hasPaidAmount = "PAID".equals(existing.getTrangThaiTt())

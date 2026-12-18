@@ -139,7 +139,14 @@ public class ChiTietDonHangDAO implements CrudDAO<ChiTietDonHang, Long> {
             return false;
         }
         com.polycoffee.entity.KichCoSanPham kc = new KichCoSanPhamDAO().findById(idKichCoSp);
-        if (kc == null) {
+        if (kc == null || !"AVAILABLE".equals(kc.getTrangThai())) {
+            return false;
+        }
+        com.polycoffee.entity.SanPham sp = new SanPhamDAO().findById(kc.getIdSanPham());
+        com.polycoffee.entity.DanhMuc dm = (sp != null && sp.getIdDanhMuc() != null)
+                ? new DanhMucDAO().findById(sp.getIdDanhMuc()) : null;
+        if (sp == null || !"AVAILABLE".equals(sp.getTrangThai())
+                || dm == null || !"ACTIVE".equals(dm.getTrangThai())) {
             return false;
         }
 
@@ -258,7 +265,10 @@ public class ChiTietDonHangDAO implements CrudDAO<ChiTietDonHang, Long> {
             return false;
         }
         com.polycoffee.entity.SanPham sp = new SanPhamDAO().findById(kc.getIdSanPham());
-        if (sp == null || !"AVAILABLE".equals(sp.getTrangThai())) {
+        com.polycoffee.entity.DanhMuc dm = (sp != null && sp.getIdDanhMuc() != null)
+                ? new DanhMucDAO().findById(sp.getIdDanhMuc()) : null;
+        if (sp == null || !"AVAILABLE".equals(sp.getTrangThai())
+                || dm == null || !"ACTIVE".equals(dm.getTrangThai())) {
             return false;
         }
 

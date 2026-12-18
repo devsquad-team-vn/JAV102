@@ -216,6 +216,8 @@
                         <div class="action-group">
                             <a href="${pageContext.request.contextPath}/manager/bills/detail?id=${b.idDonHang}"
                                class="btn btn-outline-coffee btn-sm"><i class="bi bi-eye"></i><span>Chi tiết</span></a>
+                            <a href="${pageContext.request.contextPath}/manager/bills/detail?id=${b.idDonHang}&print=1"
+                               class="btn btn-outline-secondary btn-sm" title="In hóa đơn 80mm"><i class="bi bi-printer"></i><span>In bill</span></a>
                         </div>
                     </td>
                 </tr>

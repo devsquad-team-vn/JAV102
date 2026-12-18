@@ -16,6 +16,9 @@
             </span>
         </c:if>
         <c:if test="${not empty openShift}">
+            <a href="${pageContext.request.contextPath}/employee/pos/online-orders" class="btn btn-outline-coffee rounded-pill px-3">
+                <i class="bi bi-bag-check me-1"></i>Đơn Online
+            </a>
             <a href="${pageContext.request.contextPath}/employee/pos" class="btn btn-coffee rounded-pill px-4">
                 <i class="bi bi-display me-1"></i>Vào màn hình Bán hàng POS
             </a>
@@ -64,6 +67,8 @@
                             Nhân viên đứng ca: <strong><c:out value="${staffMap[openShift.idNhanVien]}"/></strong>
                             &nbsp;&bull;&nbsp;
                             Mở ca lúc: <strong><fmt:formatDate value="${openShift.thoiGianMoCa}" pattern="dd/MM/yyyy HH:mm"/></strong>
+                            &nbsp;&bull;&nbsp;
+                            Tổng doanh thu ca: <strong class="text-espresso pc-num"><fmt:formatNumber value="${openShift.tongTienMatHt + openShift.tongTienQrHt}" type="number"/>đ</strong>
                         </div>
                     </div>
                 </div>
@@ -101,9 +106,12 @@
                     <div class="row g-3 align-items-end">
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Tiền mặt kiểm thực tế cuối ca (VNĐ) <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control pc-num" id="shiftActualCashInput" name="tienMatThucTe" min="0" required
-                                   data-expected="${expectedCash}"
-                                   value="" placeholder="Nhập tiền mặt thực đếm..." oninput="updateShiftVariance(this)">
+                            <div class="input-group">
+                                <input type="number" class="form-control pc-num" id="shiftActualCashInput" name="tienMatThucTe" min="0" required
+                                       data-expected="${expectedCash}"
+                                       value="" placeholder="Nhập tiền mặt thực đếm..." oninput="updateShiftVariance(this)">
+                                <button type="button" class="btn btn-outline-coffee text-nowrap" onclick="fillExpectedCash(this)">Khớp dự kiến</button>
+                            </div>
                             <div class="small mt-1 fw-semibold text-muted shift-variance-text" id="shiftVarianceText">Nhập số tiền mặt thực đếm trong két để đối soát</div>
                         </div>
                         <div class="col-md-5">
@@ -129,6 +137,7 @@
                     </div>
                     <div class="col-lg-7">
                         <form method="post" action="${pageContext.request.contextPath}/employee/shift/open" class="row g-2 align-items-end">
+                            <input type="hidden" name="returnTo" value="<c:out value='${returnTo}'/>">
                             <div class="col-sm-7">
                                 <label class="form-label small fw-semibold">Tiền mặt đầu ca (VNĐ) <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control pc-num" name="tienDauCa" min="0" step="10000" value="500000" required>
@@ -191,8 +200,11 @@
                     <div class="row g-2 align-items-end">
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">Tiền mặt kiểm thực tế (VNĐ) <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control form-control-sm pc-num" name="tienMatThucTe" min="0" required
-                                   data-expected="${osExpected}" placeholder="Nhập tiền thực đếm..." oninput="updateShiftVariance(this)">
+                            <div class="input-group input-group-sm">
+                                <input type="number" class="form-control form-control-sm pc-num" name="tienMatThucTe" min="0" required
+                                       data-expected="${osExpected}" placeholder="Nhập tiền thực đếm..." oninput="updateShiftVariance(this)">
+                                <button type="button" class="btn btn-outline-coffee text-nowrap" onclick="fillExpectedCash(this)">Khớp dự kiến</button>
+                            </div>
                             <div class="small mt-1 fw-semibold text-muted shift-variance-text">Nhập số tiền kiểm thực tế</div>
                         </div>
                         <div class="col-md-5">
@@ -297,11 +309,19 @@
 </div>
 
 <script>
+function fillExpectedCash(btn) {
+    const group = btn ? btn.closest('.input-group') : null;
+    const inp = group ? group.querySelector('input[name="tienMatThucTe"]') : document.getElementById('shiftActualCashInput');
+    if (!inp) return;
+    inp.value = inp.dataset.expected || '0';
+    updateShiftVariance(inp);
+    inp.focus();
+}
 function updateShiftVariance(inputEl) {
     const inp = inputEl || document.getElementById('shiftActualCashInput');
     if (!inp) return;
-    const container = inp.closest('div');
-    const out = container ? container.querySelector('.shift-variance-text') : document.getElementById('shiftVarianceText');
+    const col = inp.closest('.col-md-4') || inp.closest('div');
+    const out = col ? col.querySelector('.shift-variance-text') : document.getElementById('shiftVarianceText');
     if (!out) return;
     if (!inp.value || inp.value.trim() === '') {
         out.className = 'small mt-1 fw-semibold text-muted shift-variance-text';

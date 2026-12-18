@@ -73,6 +73,7 @@ public class ShiftServlet extends HttpServlet {
         req.setAttribute("overdueShiftIds", overdueShiftIds);
         req.setAttribute("isAdminShiftView", isAdmin);
         req.setAttribute("shifts", allShifts);
+        req.setAttribute("returnTo", ParamUtil.getString(req, "returnTo"));
 
         Map<Integer, String> staffMap = new HashMap<>();
         for (NhanVien nv : nhanVienDAO.findAll()) {
@@ -117,7 +118,14 @@ public class ShiftServlet extends HttpServlet {
                         .build());
                 logAction(req, current, "OPEN_SHIFT", ma, null,
                         "{\"tien_dau_ca\":" + tienDauCa + ",\"trang_thai\":\"OPEN\"}");
-                resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=opened");
+                String returnTo = ParamUtil.getString(req, "returnTo");
+                if ("pos".equals(returnTo)) {
+                    resp.sendRedirect(req.getContextPath() + "/employee/pos?msg=shift_opened");
+                } else if ("online".equals(returnTo)) {
+                    resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?msg=shift_opened");
+                } else {
+                    resp.sendRedirect(req.getContextPath() + "/employee/shift?msg=opened");
+                }
             }
         } else if (uri.contains("/close")) {
             synchronized (ShiftServlet.class) {

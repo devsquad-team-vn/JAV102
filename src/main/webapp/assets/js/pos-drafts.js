@@ -13,6 +13,7 @@
     ];
 
     let ctxPath = '';
+    let hasOpenShift = true;
     let state = { activeId: 'BILL_1', drafts: [] };
     let currentCustomizeDrink = null;
 
@@ -408,7 +409,14 @@
         html += '    <i class="bi bi-qr-code-scan text-caramel me-1"></i>Bấm <strong>HIỆN MÃ QR</strong> để khách quét mã VietQR tự động xác nhận.';
         html += '  </div>';
 
-        html += '  <button type="button" id="posCheckoutBtn" class="btn btn-coffee w-100 py-2 fw-bold"' + (hasItems ? '' : ' disabled') + ' onclick="submitPosDraftCheckout()">';
+        if (!hasOpenShift) {
+            html += '  <div class="alert alert-danger py-1.5 px-2 mb-2 small d-flex justify-content-between align-items-center gap-2">';
+            html += '    <span><i class="bi bi-lock-fill me-1"></i>Chưa mở ca làm việc</span>';
+            html += '    <a href="' + ctxPath + '/employee/shift?returnTo=pos" class="btn btn-danger btn-sm py-0 px-2 fw-bold text-nowrap">Mở ca &rarr;</a>';
+            html += '  </div>';
+        }
+
+        html += '  <button type="button" id="posCheckoutBtn" class="btn btn-coffee w-100 py-2 fw-bold"' + (hasItems && hasOpenShift ? '' : ' disabled') + ' onclick="submitPosDraftCheckout()">';
         html += isQr
             ? '<i class="bi bi-qr-code-scan me-1"></i> HIỆN MÃ QR CHUYỂN KHOẢN'
             : '<i class="bi bi-check2-circle me-1"></i> THANH TOÁN TIỀN MẶT &amp; IN BILL';
@@ -475,6 +483,10 @@
     }
 
     function pushItemToActiveDraft(newItem) {
+        if (!hasOpenShift) {
+            showToast('Chưa mở ca làm việc', 'Vui lòng bấm "Mở ca ngay" trước khi thêm món hoặc bán hàng.', 'danger');
+            return false;
+        }
         const draft = ensureActiveDraftForItem();
         if (!draft) return false;
         const sig = newItem.sizeId + '|' + (newItem.sugar || '') + '|' + (newItem.ice || '')
@@ -520,6 +532,10 @@
     }
 
     function openPosCustomizeModal(card) {
+        if (!hasOpenShift) {
+            showToast('Chưa mở ca làm việc', 'Vui lòng mở ca làm việc trước khi lên đơn bán hàng.', 'danger');
+            return;
+        }
         if (!card) return;
         currentCustomizeDrink = {
             drinkId: Number(card.dataset.id || 0),
@@ -889,6 +905,10 @@
     }
 
     function submitPosDraftCheckout() {
+        if (!hasOpenShift) {
+            showToast('Chưa mở ca làm việc', 'Vui lòng mở ca làm việc trước khi thanh toán.', 'danger');
+            return;
+        }
         const draft = getActiveDraft();
         if (!draft || !draft.items || !draft.items.length) return;
         updateActiveDraftMeta(false);
@@ -1047,8 +1067,9 @@
         document.getElementById('custTotalPreview').textContent = fmtVnd((base + tp) * qty);
     }
 
-    function initPosDrafts(ctx, clearedDraftId) {
+    function initPosDrafts(ctx, clearedDraftId, shiftOpen) {
         ctxPath = ctx || '';
+        hasOpenShift = (shiftOpen !== false);
         loadState();
         if (clearedDraftId) {
             const idx = state.drafts.findIndex(d => d.id === clearedDraftId);

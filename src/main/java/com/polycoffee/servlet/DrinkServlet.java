@@ -102,8 +102,10 @@ public class DrinkServlet extends HttpServlet {
                 keyword, categoryId > 0 ? categoryId : null, status, page, PAGE_SIZE);
 
         Map<Integer, String> catNameMap = new HashMap<>();
+        Map<Integer, String> catStatusMap = new HashMap<>();
         for (DanhMuc dm : categories) {
             catNameMap.put(dm.getIdDanhMuc(), dm.getTenDanhMuc());
+            catStatusMap.put(dm.getIdDanhMuc(), dm.getTrangThai());
         }
         Map<Integer, Long> firstPriceByDrink = new HashMap<>();
         for (KichCoSanPham kc : kichCoDAO.findAll()) {
@@ -116,6 +118,7 @@ public class DrinkServlet extends HttpServlet {
 
         req.setAttribute("drinks", drinks);
         req.setAttribute("catNameMap", catNameMap);
+        req.setAttribute("catStatusMap", catStatusMap);
         req.setAttribute("priceMap", priceMap);
         req.setAttribute("keyword", keyword);
         req.setAttribute("categoryId", categoryId);

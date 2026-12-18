@@ -109,7 +109,12 @@
                             <c:if test="${item.laMonMoi}"><span class="badge bg-info">Mới</span></c:if>
                         </div>
                     </td>
-                    <td><c:out value="${catNameMap[item.idDanhMuc]}"/></td>
+                    <td>
+                        <div><c:out value="${catNameMap[item.idDanhMuc]}"/></div>
+                        <c:if test="${catStatusMap[item.idDanhMuc] ne 'ACTIVE'}">
+                            <span class="badge bg-secondary-subtle text-secondary border mt-1">Danh mục đang ẩn</span>
+                        </c:if>
+                    </td>
                     <td class="fw-bold text-espresso pc-num text-nowrap" data-col-role="meta">
                         <fmt:formatNumber value="${priceMap[item.idSanPham]}" type="number" groupingUsed="true"/>đ
                     </td>

@@ -13,6 +13,7 @@ import com.polycoffee.dao.ToppingDAO;
 import com.polycoffee.entity.ChiTietDonHang;
 import com.polycoffee.entity.ChiTietTopping;
 import com.polycoffee.entity.DonHang;
+import com.polycoffee.entity.KhachHang;
 import com.polycoffee.entity.KichCoSanPham;
 import com.polycoffee.entity.NhanVien;
 import com.polycoffee.entity.NhatKyHeThong;
@@ -206,7 +207,9 @@ public class AuditLogServlet extends HttpServlet {
             req.setAttribute("staff", nhanVienDAO.findById(bill.getIdNhanVien()));
         }
         if (bill.getIdKhachHang() != null) {
-            req.setAttribute("customer", khachHangDAO.findById(bill.getIdKhachHang()));
+            KhachHang cust = khachHangDAO.findById(bill.getIdKhachHang());
+            req.setAttribute("customer", cust);
+            req.setAttribute("maskedCustomerPhone", cust != null ? ParamUtil.maskPhone(cust.getSoDienThoai()) : null);
         }
         BillAdminServlet.populateBillAuditAttributes(req, bill, nhanVienDAO, shiftDAO, nhatKyDAO);
         req.setAttribute("backUrl", req.getContextPath() + "/employee/my-bills");

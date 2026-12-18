@@ -21,6 +21,7 @@ import com.polycoffee.entity.PhienCaLamViec;
 import com.polycoffee.entity.SanPham;
 import com.polycoffee.entity.Topping;
 import com.polycoffee.entity.ViVoucherKhachHang;
+import com.polycoffee.util.AuthUtil;
 import com.polycoffee.util.CodeGeneratorUtil;
 import com.polycoffee.util.ParamUtil;
 import com.polycoffee.util.SePayUtil;
@@ -172,6 +173,12 @@ public class PosCheckoutService {
     }
 
     public void apiPrepareQr(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        NhanVien user = AuthUtil.getUser(req);
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        if (openShift == null) {
+            helper.writeJson(resp, "{\"ok\":false,\"message\":\"Bạn chưa mở ca làm việc! Vui lòng mở ca trước khi tạo mã QR thanh toán.\"}");
+            return;
+        }
         DraftPricingResult pr = resolveDraftItemsAndTotals(req);
         if (pr.items().isEmpty()) {
             helper.writeJson(resp, "{\"ok\":false,\"message\":\"Đơn hàng chưa có món hợp lệ.\"}");
@@ -196,6 +203,11 @@ public class PosCheckoutService {
     }
 
     public void checkoutDraft(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        if (openShift == null) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos?msg=no_shift");
+            return;
+        }
         DraftPricingResult pr = resolveDraftItemsAndTotals(req);
         if (pr.items().isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/employee/pos?msg=empty_bill");
@@ -266,8 +278,7 @@ public class PosCheckoutService {
             }
         }
 
-        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
-        Integer idCa = openShift != null ? openShift.getIdCaLam() : null;
+        Integer idCa = openShift.getIdCaLam();
 
         String maDon = CodeGeneratorUtil.nextOrderCode();
         DonHang bill = DonHang.builder()
@@ -366,6 +377,11 @@ public class PosCheckoutService {
     }
 
     public void checkout(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
+        PhienCaLamViec activeOpenShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        if (activeOpenShift == null) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos?msg=no_shift");
+            return;
+        }
         long billId = ParamUtil.getLong(req, "billId");
         String method = ParamUtil.getString(req, "phuongThucTt");
         long rawCash = ParamUtil.getLong(req, "tienKhachDua");
@@ -400,13 +416,10 @@ public class PosCheckoutService {
         long change = "CASH".equals(method) ? Math.max(0L, cashGiven - total) : 0L;
         int earnedPoints = (int) (total / 10000L);
 
-        PhienCaLamViec activeOpenShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
-        if (activeOpenShift != null) {
-            Integer currentBillShiftId = bill.getIdCaLam();
-            PhienCaLamViec billShift = currentBillShiftId != null ? shiftDAO.findById(currentBillShiftId) : null;
-            if (billShift == null || !"OPEN".equals(billShift.getTrangThai())) {
-                bill.setIdCaLam(activeOpenShift.getIdCaLam());
-            }
+        Integer currentBillShiftId = bill.getIdCaLam();
+        PhienCaLamViec billShift = currentBillShiftId != null ? shiftDAO.findById(currentBillShiftId) : null;
+        if (billShift == null || !"OPEN".equals(billShift.getTrangThai())) {
+            bill.setIdCaLam(activeOpenShift.getIdCaLam());
         }
 
         bill.setPhuongThucTt(method);

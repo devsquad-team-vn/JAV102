@@ -17,12 +17,14 @@ import com.polycoffee.entity.NhanVien;
 import com.polycoffee.entity.PhienCaLamViec;
 import com.polycoffee.entity.SanPham;
 import com.polycoffee.entity.Topping;
+import com.polycoffee.util.AuthUtil;
 import com.polycoffee.util.DateUtil;
 import com.polycoffee.util.ParamUtil;
 import com.polycoffee.websocket.OrderNotificationSocket;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -219,10 +221,36 @@ public class PosOnlineOrderService {
             toppingNameMap.put(tp.getIdTopping(), tp.getTenTopping());
         }
 
+        Map<Integer, String> customerMaskedPhoneMap = new HashMap<>();
+        for (Map.Entry<Integer, KhachHang> entry : customerMap.entrySet()) {
+            KhachHang c = entry.getValue();
+            if (c != null) {
+                customerMaskedPhoneMap.put(entry.getKey(), ParamUtil.maskPhone(c.getSoDienThoai()));
+            }
+        }
+
+        NhanVien currentUser = AuthUtil.getUser(req);
+        PhienCaLamViec myOpenShift = currentUser != null
+                ? shiftDAO.findOpenShiftByStaff(currentUser.getIdNhanVien()) : null;
+        req.setAttribute("openShift", myOpenShift);
+        req.setAttribute("openShiftOverdue", PhienCaLamViecDAO.isOverdueShift(myOpenShift));
+
+        if (!"completed".equals(ParamUtil.getString(req, "msg"))) {
+            HttpSession session = req.getSession(false);
+            if (session != null) {
+                session.removeAttribute("lastReceiptBill");
+                session.removeAttribute("lastReceiptDetails");
+                session.removeAttribute("lastReceiptCustomer");
+                session.removeAttribute("lastReceiptToppingMap");
+                session.removeAttribute("lastReceiptCustomerMaskedPhone");
+            }
+        }
+
         req.setAttribute("onlineOrders", pageOrders);
         req.setAttribute("detailsMap", detailsMap);
         req.setAttribute("ctToppingMap", ctToppingMap);
         req.setAttribute("customerMap", customerMap);
+        req.setAttribute("customerMaskedPhoneMap", customerMaskedPhoneMap);
         req.setAttribute("drinkNameMap", drinkNameMap);
         req.setAttribute("drinkAllowSugarIceMap", drinkAllowSugarIceMap);
         req.setAttribute("sizeDetailMap", sizeDetailMap);
@@ -318,6 +346,11 @@ public class PosOnlineOrderService {
     public void confirmWebOrder(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
         long billId = ParamUtil.getLong(req, "billId");
         String target = ParamUtil.getString(req, "fromOnline");
+        PhienCaLamViec myOpenShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        if (myOpenShift == null) {
+            resp.sendRedirect(req.getContextPath() + ("1".equals(target) ? "/employee/pos/online-orders?msg=no_shift" : "/employee/pos?msg=no_shift"));
+            return;
+        }
         DonHang bill = billId > 0 ? donHangDAO.findById(billId) : null;
         if (bill == null) {
             resp.sendRedirect(req.getContextPath() + ("1".equals(target) ? "/employee/pos/online-orders?msg=notfound" : "/employee/pos?msg=notfound"));
@@ -327,10 +360,9 @@ public class PosOnlineOrderService {
             resp.sendRedirect(req.getContextPath() + ("1".equals(target) ? "/employee/pos/online-orders?msg=invalid_status" : "/employee/pos?msg=invalid_status"));
             return;
         }
-        PhienCaLamViec myOpenShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         bill.setIdNhanVien(user.getIdNhanVien());
         boolean newlyAttachedShift = false;
-        if (bill.getIdCaLam() == null && myOpenShift != null) {
+        if (bill.getIdCaLam() == null) {
             bill.setIdCaLam(myOpenShift.getIdCaLam());
             newlyAttachedShift = true;
         }
@@ -365,6 +397,10 @@ public class PosOnlineOrderService {
     }
 
     public void markOnlineReady(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
+        if (user == null || shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) == null) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?msg=no_shift");
+            return;
+        }
         long billId = ParamUtil.getLong(req, "billId");
         DonHang bill = billId > 0 ? donHangDAO.findById(billId) : null;
         if (bill == null) {
@@ -383,6 +419,11 @@ public class PosOnlineOrderService {
     }
 
     public void completeOnlineOrder(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        if (openShift == null) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?msg=no_shift");
+            return;
+        }
         long billId = ParamUtil.getLong(req, "billId");
         DonHang bill = billId > 0 ? donHangDAO.findById(billId) : null;
         if (bill == null) {
@@ -409,9 +450,8 @@ public class PosOnlineOrderService {
                 return;
             }
         }
-        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
         boolean newlyAttachedShift = false;
-        if (bill.getIdCaLam() == null && openShift != null) {
+        if (bill.getIdCaLam() == null) {
             bill.setIdCaLam(openShift.getIdCaLam());
             newlyAttachedShift = true;
         }
@@ -437,13 +477,36 @@ public class PosOnlineOrderService {
             }
         }
         donHangDAO.update(bill);
+
+        List<ChiTietDonHang> details = ctDAO.findByDonHang(billId);
+        Map<Long, List<ChiTietTopping>> receiptToppingMap = new HashMap<>();
+        for (ChiTietDonHang d : details) {
+            receiptToppingMap.put(d.getIdCtDonHang(), ctToppingDAO.findByCtDonHang(d.getIdCtDonHang()));
+        }
+        KhachHang receiptCust = bill.getIdKhachHang() != null ? khachHangDAO.findById(bill.getIdKhachHang()) : null;
+        HttpSession session = req.getSession();
+        session.setAttribute("lastReceiptBill", bill);
+        session.setAttribute("lastReceiptDetails", details);
+        session.setAttribute("lastReceiptToppingMap", receiptToppingMap);
+        session.setAttribute("lastReceiptCustomer", receiptCust);
+        if (receiptCust != null) {
+            session.setAttribute("lastReceiptCustomerMaskedPhone", ParamUtil.maskPhone(receiptCust.getSoDienThoai()));
+        } else {
+            session.removeAttribute("lastReceiptCustomerMaskedPhone");
+        }
+
         helper.logAction(req, user, "COMPLETE_WEB_ORDER", bill.getMaDonHang(), "{\"trang_thai_don\":\"COMPLETED\"}");
         OrderNotificationSocket.broadcast("ORDER_COMPLETED", bill.getMaDonHang(),
                 DonHangDAO.STATUS_FINISH, "Đơn Online " + bill.getMaDonHang() + " đã giao khách thành công!");
-        resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?status=COMPLETED&msg=completed");
+        resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?status=COMPLETED&msg=completed&autoPrint=1");
     }
 
     public void markOnlineNoShow(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {
+        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
+        if (openShift == null) {
+            resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?msg=no_shift");
+            return;
+        }
         long billId = ParamUtil.getLong(req, "billId");
         DonHang bill = billId > 0 ? donHangDAO.findById(billId) : null;
         if (bill == null) {
@@ -454,9 +517,8 @@ public class PosOnlineOrderService {
             resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?msg=invalid_status");
             return;
         }
-        PhienCaLamViec openShift = user != null ? shiftDAO.findOpenShiftByStaff(user.getIdNhanVien()) : null;
-        Integer openShiftId = openShift != null ? openShift.getIdCaLam() : null;
-        String openShiftCode = openShift != null ? openShift.getMaCaLam() : "";
+        Integer openShiftId = openShift.getIdCaLam();
+        String openShiftCode = openShift.getMaCaLam();
         boolean neverAddedToShift = bill.getIdCaLam() == null;
 
         boolean hasPaidAmount = "PAID".equals(bill.getTrangThaiTt())
