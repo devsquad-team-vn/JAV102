@@ -222,12 +222,24 @@
                     </a>
                     <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
                         <div>
+                            <c:set var="rt" value="${ratingSummaryMap[sp.idSanPham]}"/>
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                 <a href="${ctx}/khach-hang/san-pham?id=${sp.idSanPham}" class="text-decoration-none">
                                     <h6 class="fw-bold text-espresso mb-0"><c:out value="${sp.tenSanPham}"/></h6>
                                 </a>
                                 <span class="badge bg-cream text-muted border flex-shrink-0" style="font-size:0.7rem;">${not empty sizes ? sizes.size() : 0} Size</span>
                             </div>
+                            <c:if test="${not empty rt}">
+                                <div class="mb-2">
+                                    <a href="${ctx}/khach-hang/san-pham?id=${sp.idSanPham}#productReviews"
+                                       class="d-inline-flex align-items-center gap-1 text-decoration-none bg-cream border rounded-pill px-2 py-0"
+                                       style="font-size:0.75rem;line-height:1.5;">
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                        <strong class="text-espresso pc-num">${rt.avgText}</strong>
+                                        <span class="text-muted pc-num">(${rt.count} đánh giá)</span>
+                                    </a>
+                                </div>
+                            </c:if>
                             <p class="small text-muted mb-3" style="font-size:0.82rem;min-height:2.55em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
                                 <c:out value="${not empty sp.moTa ? sp.moTa : 'Pha chế tươi mới mỗi ngày tại PolyCoffee.'}"/>
                             </p>
@@ -322,12 +334,24 @@
                     </a>
                     <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
                         <div>
+                            <c:set var="rt" value="${ratingSummaryMap[sp.idSanPham]}"/>
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                 <a href="${ctx}/khach-hang/san-pham?id=${sp.idSanPham}" class="text-decoration-none">
                                     <h6 class="fw-bold text-espresso mb-0"><c:out value="${sp.tenSanPham}"/></h6>
                                 </a>
                                 <span class="badge bg-cream text-muted border flex-shrink-0" style="font-size:0.7rem;">${not empty sizes ? sizes.size() : 0} Size</span>
                             </div>
+                            <c:if test="${not empty rt}">
+                                <div class="mb-2">
+                                    <a href="${ctx}/khach-hang/san-pham?id=${sp.idSanPham}#productReviews"
+                                       class="d-inline-flex align-items-center gap-1 text-decoration-none bg-cream border rounded-pill px-2 py-0"
+                                       style="font-size:0.75rem;line-height:1.5;">
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                        <strong class="text-espresso pc-num">${rt.avgText}</strong>
+                                        <span class="text-muted pc-num">(${rt.count} đánh giá)</span>
+                                    </a>
+                                </div>
+                            </c:if>
                             <p class="small text-muted mb-3" style="font-size:0.82rem;min-height:2.55em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
                                 <c:out value="${not empty sp.moTa ? sp.moTa : 'Pha chế tươi mới mỗi ngày tại PolyCoffee.'}"/>
                             </p>
@@ -403,12 +427,24 @@
                     </a>
                     <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
                         <div>
+                            <c:set var="rt" value="${ratingSummaryMap[sp.idSanPham]}"/>
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                 <a href="${ctx}/khach-hang/san-pham?id=${sp.idSanPham}" class="text-decoration-none">
                                     <h6 class="fw-bold text-espresso mb-0"><c:out value="${sp.tenSanPham}"/></h6>
                                 </a>
                                 <span class="badge bg-cream text-muted border flex-shrink-0" style="font-size:0.7rem;">${not empty sizes ? sizes.size() : 0} Size</span>
                             </div>
+                            <c:if test="${not empty rt}">
+                                <div class="mb-2">
+                                    <a href="${ctx}/khach-hang/san-pham?id=${sp.idSanPham}#productReviews"
+                                       class="d-inline-flex align-items-center gap-1 text-decoration-none bg-cream border rounded-pill px-2 py-0"
+                                       style="font-size:0.75rem;line-height:1.5;">
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                        <strong class="text-espresso pc-num">${rt.avgText}</strong>
+                                        <span class="text-muted pc-num">(${rt.count} đánh giá)</span>
+                                    </a>
+                                </div>
+                            </c:if>
                             <p class="small text-muted mb-3" style="font-size:0.82rem;min-height:2.55em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
                                 <c:out value="${not empty sp.moTa ? sp.moTa : 'Pha chế tươi mới mỗi ngày tại PolyCoffee.'}"/>
                             </p>

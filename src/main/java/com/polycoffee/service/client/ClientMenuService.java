@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -31,6 +32,7 @@ import java.util.Map;
 public class ClientMenuService {
 
     private static final int MENU_PAGE_SIZE = 9;
+    private static final int REVIEW_PAGE_SIZE = 5;
 
     private final DanhMucDAO danhMucDAO = new DanhMucDAO();
     private final SanPhamDAO sanPhamDAO = new SanPhamDAO();
@@ -72,6 +74,7 @@ public class ClientMenuService {
         req.setAttribute("sizeDetailMap", sizeDetailMap);
         req.setAttribute("availableToppings", availableToppings);
         req.setAttribute("toppingNameMap", toppingNameMap);
+        req.setAttribute("ratingSummaryMap", donHangDAO.findProductRatingSummaryMap());
     }
 
     public void showMenu(HttpServletRequest req, HttpServletResponse resp)
@@ -217,6 +220,48 @@ public class ClientMenuService {
         }
 
         populateSharedProductMaps(req);
+
+        int rawStar = ParamUtil.getInt(req, "star");
+        int selectedStar = (rawStar >= 1 && rawStar <= 5) ? rawStar : 0;
+        int reviewPage = Math.max(1, ParamUtil.getInt(req, "reviewPage"));
+
+        List<Map<String, Object>> allReviews = donHangDAO.findProductReviews(drink.getIdSanPham(), 500);
+        int ratingCount = allReviews.size();
+        int[] starBucket = new int[6];
+        int starSum = 0;
+        List<Map<String, Object>> filteredReviews = new ArrayList<>();
+        for (Map<String, Object> rev : allReviews) {
+            Object starObj = rev.get("stars");
+            int s = starObj instanceof Number ? ((Number) starObj).intValue() : 0;
+            if (s >= 1 && s <= 5) {
+                starBucket[s]++;
+                starSum += s;
+            }
+            if (selectedStar == 0 || s == selectedStar) {
+                filteredReviews.add(rev);
+            }
+        }
+        double ratingAvg = ratingCount > 0 ? Math.round(((double) starSum / ratingCount) * 10.0) / 10.0 : 0.0;
+        String ratingAvgText = String.format(Locale.US, "%.1f", ratingAvg);
+        int ratingRoundedStars = (int) Math.round(ratingAvg);
+        List<Map<String, Object>> starBreakdown = new ArrayList<>();
+        for (int s = 5; s >= 1; s--) {
+            Map<String, Object> row = new HashMap<>();
+            row.put("star", s);
+            row.put("count", starBucket[s]);
+            row.put("percent", ratingCount > 0 ? Math.round(starBucket[s] * 100.0 / ratingCount) : 0L);
+            starBreakdown.add(row);
+        }
+
+        int filteredReviewCount = filteredReviews.size();
+        int reviewTotalPages = Math.max(1, (int) Math.ceil((double) filteredReviewCount / REVIEW_PAGE_SIZE));
+        if (reviewPage > reviewTotalPages) {
+            reviewPage = reviewTotalPages;
+        }
+        int rFrom = Math.min(filteredReviewCount, (reviewPage - 1) * REVIEW_PAGE_SIZE);
+        int rTo = Math.min(filteredReviewCount, rFrom + REVIEW_PAGE_SIZE);
+        List<Map<String, Object>> displayReviews = new ArrayList<>(filteredReviews.subList(rFrom, rTo));
+
         HttpSession session = req.getSession();
         List<WebCartItem> cart = cartService.getOrCreateCart(session);
         cartService.consolidateCart(cart);
@@ -226,6 +271,17 @@ public class ClientMenuService {
         req.setAttribute("category", category);
         req.setAttribute("sizes", sizes);
         req.setAttribute("relatedDrinks", relatedDrinks);
+        req.setAttribute("productReviews", displayReviews);
+        req.setAttribute("ratingCount", ratingCount);
+        req.setAttribute("ratingAvgText", ratingAvgText);
+        req.setAttribute("ratingRoundedStars", ratingRoundedStars);
+        req.setAttribute("starBreakdown", starBreakdown);
+        req.setAttribute("selectedStar", selectedStar);
+        req.setAttribute("filteredReviewCount", filteredReviewCount);
+        req.setAttribute("reviewPage", reviewPage);
+        req.setAttribute("reviewTotalPages", reviewTotalPages);
+        req.setAttribute("reviewDisplayFrom", filteredReviewCount == 0 ? 0 : rFrom + 1);
+        req.setAttribute("reviewDisplayTo", rTo);
         req.setAttribute("cartSubtotal", cartSubtotal);
         req.getRequestDispatcher("/views/client/product-detail.jsp").forward(req, resp);
     }

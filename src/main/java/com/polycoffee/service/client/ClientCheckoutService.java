@@ -303,8 +303,9 @@ public class ClientCheckoutService {
         long pointDiscount = 0L;
         if (allowPointRedeem && kh != null && reqPoints > 0) {
             int avail = kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0;
-            long remain = Math.max(0L, subtotal - voucherDiscount);
-            usedPts = (int) Math.min(Math.min(reqPoints, avail), remain / 1000L);
+            long afterVoucher = Math.max(0L, subtotal - voucherDiscount);
+            long maxPtsByRule = (afterVoucher / 2L) / 1000L;
+            usedPts = (int) Math.max(0L, Math.min(Math.min(reqPoints, avail), maxPtsByRule));
             pointDiscount = usedPts * 1000L;
         }
 
@@ -429,7 +430,9 @@ public class ClientCheckoutService {
                 long pointDiscount = 0L;
                 if (kh != null && p.getDiemSuDung() > 0 && session.getAttribute("customer") instanceof KhachHang) {
                     int avail = kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0;
-                    usedPts = Math.min(p.getDiemSuDung(), avail);
+                    long afterVoucher = Math.max(0L, p.getTongTienMon() - p.getTienGiamVoucher());
+                    int maxPtsByRule = (int) ((afterVoucher / 2L) / 1000L);
+                    usedPts = Math.max(0, Math.min(Math.min(p.getDiemSuDung(), avail), maxPtsByRule));
                     pointDiscount = usedPts * 1000L;
                 }
 

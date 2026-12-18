@@ -154,17 +154,45 @@
             voucherValid = false;
         }
 
+        const afterVoucher = Math.max(0, subtotal - voucherDiscount);
+        const availPoints = (draft.customer && draft.customer.verified)
+            ? Math.max(0, Number(draft.customer.diemKhaDung) || 0)
+            : 0;
+        const maxPointsByRule = Math.floor(afterVoucher / 2000);
+        const maxUsablePoints = Math.min(availPoints, maxPointsByRule);
+
         let pointsUsed = 0;
         let pointDiscount = 0;
-        if (draft.customer && draft.customer.verified && (Number(draft.pointsUsed) || 0) > 0 && subtotal > voucherDiscount) {
-            const avail = Number(draft.customer.diemKhaDung) || 0;
-            const afterVoucher = Math.max(0, subtotal - voucherDiscount);
-            pointsUsed = Math.min(Math.min(Number(draft.pointsUsed), avail), Math.floor(afterVoucher / 1000));
+        if (draft.customer && draft.customer.verified && (Number(draft.pointsUsed) || 0) > 0 && maxUsablePoints > 0) {
+            pointsUsed = Math.min(Math.floor(Number(draft.pointsUsed) || 0), maxUsablePoints);
             pointDiscount = pointsUsed * 1000;
         }
 
-        const total = Math.max(0, subtotal - voucherDiscount - pointDiscount);
-        return { cups, subtotal, voucherDiscount, voucherValid, pointsUsed, pointDiscount, total };
+        const total = Math.max(0, afterVoucher - pointDiscount);
+        return {
+            cups,
+            subtotal,
+            voucherDiscount,
+            voucherValid,
+            afterVoucher,
+            maxPointsByRule,
+            maxUsablePoints,
+            pointsUsed,
+            pointDiscount,
+            total
+        };
+    }
+
+    function clampDraftPoints(draft) {
+        if (!draft) return false;
+        const before = Math.floor(Number(draft.pointsUsed) || 0);
+        if (before <= 0) return false;
+        const maxAllowed = computeDraftTotals(draft).maxUsablePoints;
+        if (before > maxAllowed) {
+            draft.pointsUsed = maxAllowed;
+            return true;
+        }
+        return false;
     }
 
     function renderAll() {
@@ -260,13 +288,6 @@
             html += '  </div>';
             html += '  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Gỡ khách" onclick="detachDraftCustomer()">&times;</button>';
             html += '</div>';
-            if (pts > 0) {
-                html += '<div class="d-flex align-items-center gap-1 mt-1">';
-                html += '  <input type="number" id="draftRedeemInput" min="0" max="' + pts + '" value="' + (Number(draft.pointsUsed) || 0) + '" class="form-control form-control-sm" placeholder="Số điểm đổi">';
-                html += '  <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap" onclick="redeemDraftPoints()">Đổi điểm</button>';
-                html += '  <button type="button" class="btn btn-sm btn-caramel text-nowrap" onclick="redeemAllDraftPoints()">Dùng hết</button>';
-                html += '</div>';
-            }
         } else {
             html += '<div class="d-flex gap-1">';
             html += '  <input type="text" id="draftAttachPhoneInput" class="form-control form-control-sm" placeholder="Tìm SĐT tích điểm..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();attachDraftCustomer();}">';
@@ -314,26 +335,47 @@
         html += '</div>';
 
         html += '<div class="pos-checkout-footer">';
-        html += '  <div class="d-flex gap-1 mb-2">';
-        html += '    <input type="text" id="draftVoucherInput" class="form-control form-control-sm text-uppercase" value="' + escHtml(draft.voucher ? draft.voucher.maCodeKm : '') + '" placeholder="Nhập mã Voucher..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();applyDraftVoucher();}">';
-        html += '    <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap" onclick="applyDraftVoucher()">Áp mã</button>';
+        html += '  <div class="mb-2">';
+        html += '    <div class="small fw-semibold text-espresso mb-1" style="font-size:0.74rem;">1. Mã giảm giá (Voucher)</div>';
+        html += '    <div class="d-flex gap-1">';
+        html += '      <input type="text" id="draftVoucherInput" class="form-control form-control-sm text-uppercase" value="' + escHtml(draft.voucher ? draft.voucher.maCodeKm : '') + '" placeholder="Nhập mã Voucher..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();applyDraftVoucher();}">';
+        html += '      <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap" onclick="applyDraftVoucher()">Áp mã</button>';
         if (draft.voucher) {
-            html += '    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDraftVoucher()" title="Gỡ mã"><i class="bi bi-x"></i></button>';
+            html += '      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDraftVoucher()" title="Gỡ mã"><i class="bi bi-x"></i></button>';
         }
-        html += '    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#voucherPickerModal" title="Chọn mã"><i class="bi bi-ticket-perforated"></i></button>';
+        html += '      <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#voucherPickerModal" title="Chọn mã"><i class="bi bi-ticket-perforated"></i></button>';
+        html += '    </div>';
         html += '  </div>';
 
         if (draft.voucher && !totals.voucherValid && hasItems) {
             html += '  <div class="small text-warning-emphasis mb-1"><i class="bi bi-info-circle me-1"></i>Mã ' + escHtml(draft.voucher.maCodeKm) + ' cần đơn tối thiểu ' + fmtVnd(draft.voucher.donToiThieu) + '</div>';
         }
 
+        if (draft.customer && (Number(draft.customer.diemKhaDung) || 0) > 0) {
+            html += '  <div class="mb-2">';
+            html += '    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.74rem;">';
+            html += '      <span class="fw-semibold text-espresso">2. Đổi điểm (tối đa 50% sau Voucher)</span>';
+            html += '      <span class="text-muted pc-num">Tối đa: <strong>' + totals.maxUsablePoints + ' điểm</strong></span>';
+            html += '    </div>';
+            html += '    <div class="d-flex align-items-center gap-1">';
+            html += '      <input type="number" id="draftRedeemInput" min="0" max="' + totals.maxUsablePoints + '" value="' + totals.pointsUsed + '" class="form-control form-control-sm pc-num" placeholder="Điểm đổi..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();redeemDraftPoints();}">';
+            html += '      <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap" onclick="redeemDraftPoints()">Áp dụng</button>';
+            html += '      <button type="button" class="btn btn-sm btn-caramel text-nowrap" onclick="redeemAllDraftPoints()">Tối đa 50%</button>';
+            if (totals.pointsUsed > 0) {
+                html += '      <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearDraftPoints()" title="Bỏ đổi điểm"><i class="bi bi-x"></i></button>';
+            }
+            html += '    </div>';
+            html += '  </div>';
+        }
+
         html += '  <div class="small mb-2 pc-num">';
         html += '    <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính món:</span><span class="fw-semibold">' + fmtVnd(totals.subtotal) + '</span></div>';
         if (totals.voucherDiscount > 0) {
-            html += '    <div class="d-flex justify-content-between text-success"><span>Giảm Voucher (' + escHtml(draft.voucher.maCodeKm) + '):</span><span>-' + fmtVnd(totals.voucherDiscount) + '</span></div>';
+            html += '    <div class="d-flex justify-content-between text-success"><span>1. Giảm Voucher (' + escHtml(draft.voucher.maCodeKm) + '):</span><span>-' + fmtVnd(totals.voucherDiscount) + '</span></div>';
+            html += '    <div class="d-flex justify-content-between text-muted"><span>Sau giảm Voucher:</span><span>' + fmtVnd(totals.afterVoucher) + '</span></div>';
         }
         if (totals.pointDiscount > 0) {
-            html += '    <div class="d-flex justify-content-between text-success"><span>Đổi điểm (' + totals.pointsUsed + 'đ):</span><span>-' + fmtVnd(totals.pointDiscount) + '</span></div>';
+            html += '    <div class="d-flex justify-content-between text-success"><span>2. Đổi điểm (' + totals.pointsUsed + ' điểm):</span><span>-' + fmtVnd(totals.pointDiscount) + '</span></div>';
         }
         html += '    <div class="d-flex justify-content-between fs-5 fw-bold text-espresso pt-1 border-top mt-1">'
             + '      <span>Cần thanh toán:</span>'
@@ -572,6 +614,7 @@
         } else {
             draft.items[idx].qty = nextQty;
         }
+        clampDraftPoints(draft);
         saveState();
         renderAll();
     }
@@ -580,6 +623,7 @@
         const draft = getActiveDraft();
         if (!draft || !draft.items[idx]) return;
         draft.items.splice(idx, 1);
+        clampDraftPoints(draft);
         saveState();
         renderAll();
     }
@@ -690,6 +734,11 @@
         const draft = getActiveDraft();
         if (!draft || !draft.customer) return;
         draft.customer.verified = true;
+        const totals = computeDraftTotals(draft);
+        if (!draft.items || !draft.items.length || totals.afterVoucher <= 0) {
+            showToast('Chưa thể đổi điểm', 'Vui lòng thêm món hợp lệ trước khi đổi điểm.', 'warning');
+            return;
+        }
         const inp = document.getElementById('draftRedeemInput');
         const pts = Math.max(0, parseInt(inp ? inp.value : '0', 10) || 0);
         const avail = Number(draft.customer.diemKhaDung) || 0;
@@ -697,10 +746,31 @@
             showToast('Điểm không đủ', 'Khách hiện chỉ có ' + avail + ' điểm.', 'danger');
             return;
         }
+        if (pts > totals.maxPointsByRule) {
+            draft.pointsUsed = totals.maxUsablePoints;
+            saveState();
+            renderAll();
+            showToast('Giới hạn tối đa 50% sau mã giảm',
+                'Chỉ được giảm tối đa 50% sau mã giảm (tối đa ' + totals.maxUsablePoints + ' điểm = ' + fmtVnd(totals.maxUsablePoints * 1000) + ').',
+                'warning');
+            return;
+        }
         draft.pointsUsed = pts;
         saveState();
         renderAll();
-        showToast('Đã áp dụng đổi điểm', 'Giảm ' + fmtVnd(computeDraftTotals(draft).pointDiscount), 'success');
+        if (pts === 0) {
+            showToast('Đã bỏ đổi điểm', 'Không áp dụng trừ điểm trên đơn này.', 'info');
+        } else {
+            showToast('Đã áp dụng đổi điểm', 'Giảm ' + fmtVnd(computeDraftTotals(draft).pointDiscount), 'success');
+        }
+    }
+
+    function clearDraftPoints() {
+        const draft = getActiveDraft();
+        if (!draft) return;
+        draft.pointsUsed = 0;
+        saveState();
+        renderAll();
     }
 
     function redeemAllDraftPoints() {
@@ -710,12 +780,16 @@
         const avail = Number(draft.customer.diemKhaDung) || 0;
         if (avail <= 0) return;
         const totals = computeDraftTotals(draft);
-        const maxByTotal = Math.floor(Math.max(0, totals.subtotal - totals.voucherDiscount) / 1000);
-        const ptsToUse = Math.min(avail, maxByTotal > 0 ? maxByTotal : avail);
-        draft.pointsUsed = ptsToUse;
+        if (!draft.items || !draft.items.length || totals.maxUsablePoints <= 0) {
+            showToast('Chưa đủ điều kiện đổi điểm',
+                'Giá trị sau Voucher chưa đủ để đổi điểm (tối thiểu 2.000đ để đổi 1 điểm).', 'warning');
+            return;
+        }
+        draft.pointsUsed = totals.maxUsablePoints;
         saveState();
         renderAll();
-        showToast('Đã dùng hết điểm', 'Giảm ' + fmtVnd(computeDraftTotals(draft).pointDiscount), 'success');
+        showToast('Đã áp tối đa 50% sau Voucher',
+            'Dùng ' + totals.maxUsablePoints + ' điểm • Giảm ' + fmtVnd(computeDraftTotals(draft).pointDiscount), 'success');
     }
 
     function applyDraftVoucher(explicitCode) {
@@ -736,9 +810,13 @@
                 if (data && data.ok && data.voucher) {
                     draft.voucher = data.voucher;
                     draft.voucherDiscount = data.discount || 0;
+                    const clamped = clampDraftPoints(draft);
                     saveState();
                     renderAll();
-                    showToast('Đã áp mã ' + data.voucher.maCodeKm, 'Giảm ' + fmtVnd(data.discount || 0), 'success');
+                    const note = clamped
+                        ? (' • Điểm đổi tự điều chỉnh còn ' + computeDraftTotals(draft).pointsUsed + ' điểm (50% sau mã)')
+                        : '';
+                    showToast('Đã áp mã ' + data.voucher.maCodeKm, 'Giảm ' + fmtVnd(data.discount || 0) + note, 'success');
                 } else {
                     showToast('Không áp được mã', (data && data.message) || 'Mã không hợp lệ.', 'warning');
                 }
@@ -1018,6 +1096,7 @@
     global.submitQuickCustomerToDraft = submitQuickCustomerToDraft;
     global.verifyDraftCustomer = verifyDraftCustomer;
     global.redeemDraftPoints = redeemDraftPoints;
+    global.clearDraftPoints = clearDraftPoints;
     global.redeemAllDraftPoints = redeemAllDraftPoints;
     global.applyDraftVoucher = applyDraftVoucher;
     global.pickDraftVoucher = pickDraftVoucher;

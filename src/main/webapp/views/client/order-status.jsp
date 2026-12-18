@@ -193,7 +193,7 @@
                         <div class="d-flex justify-content-between text-success"><span>Giảm Voucher:</span><span>-<fmt:formatNumber value="${selectedOrder.tienGiamVoucher}" type="number"/>đ</span></div>
                     </c:if>
                     <c:if test="${selectedOrder.tienGiamDiem > 0}">
-                        <div class="d-flex justify-content-between text-success"><span>Đổi điểm (${selectedOrder.diemSuDung}đ):</span><span>-<fmt:formatNumber value="${selectedOrder.tienGiamDiem}" type="number"/>đ</span></div>
+                        <div class="d-flex justify-content-between text-success"><span>Đổi điểm (${selectedOrder.diemSuDung} điểm):</span><span>-<fmt:formatNumber value="${selectedOrder.tienGiamDiem}" type="number"/>đ</span></div>
                     </c:if>
                     <div class="d-flex justify-content-between fw-bold fs-5 text-espresso pt-1 border-top mt-1">
                         <span>Thành tiền:</span>

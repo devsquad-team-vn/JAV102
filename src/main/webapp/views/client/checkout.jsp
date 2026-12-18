@@ -258,7 +258,7 @@
                 <h5 class="fw-bold text-espresso pb-2 mb-3 border-bottom">Ưu đãi &amp; Chi tiết Thanh toán</h5>
 
                 <div class="mb-3">
-                    <label class="form-label small fw-bold">PolyCoffee Voucher</label>
+                    <label class="form-label small fw-bold">1. Mã giảm giá (PolyCoffee Voucher)</label>
                     <input type="hidden" name="voucherCode" id="coVoucherInput" value="">
                     <div id="coVoucherTrigger" class="co-voucher-trigger" role="button" tabindex="0"
                          onclick="openVoucherModal()"
@@ -326,18 +326,24 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label small fw-bold">Đổi điểm tích lũy (1 điểm = 1.000đ)</label>
+                    <label class="form-label small fw-bold">2. Đổi điểm tích lũy (1 điểm = 1.000đ • Tối đa 50% sau Voucher)</label>
                     <c:choose>
                         <c:when test="${not empty sessionScope.customer}">
-                            <input type="number" name="diemSuDung" id="coPointsInput" min="0"
-                                   max="${sessionScope.customer.diemKhaDung}" value="0" class="form-control"
-                                   oninput="recalcCheckoutPreview()">
-                            <div class="small text-muted mt-1">
-                                Bạn có <strong>${sessionScope.customer.diemKhaDung}</strong> điểm khả dụng
+                            <div class="input-group">
+                                <input type="number" name="diemSuDung" id="coPointsInput" min="0"
+                                       data-avail="${sessionScope.customer.diemKhaDung}"
+                                       max="${sessionScope.customer.diemKhaDung}" value="0" class="form-control pc-num"
+                                       oninput="recalcCheckoutPreview()">
+                                <button type="button" class="btn btn-outline-coffee btn-sm fw-semibold text-nowrap"
+                                        onclick="applyMaxCheckoutPoints()">Tối đa 50%</button>
+                            </div>
+                            <div class="small text-muted mt-1" id="coMaxPtsHint">
+                                Bạn có <strong>${sessionScope.customer.diemKhaDung}</strong> điểm khả dụng &bull;
+                                Đơn này đổi tối đa <strong class="text-caramel pc-num" id="coMaxPtsText">0</strong> điểm (50% sau mã giảm)
                             </div>
                         </c:when>
                         <c:otherwise>
-                            <input type="number" name="diemSuDung" id="coPointsInput" value="0" readonly class="form-control">
+                            <input type="number" name="diemSuDung" id="coPointsInput" value="0" data-avail="0" readonly class="form-control">
                             <div class="small text-muted mt-1">
                                 <a href="${ctx}/khach-hang/dang-nhap" class="text-caramel fw-semibold text-decoration-none">Đăng nhập Thành viên</a> để đổi điểm tích lũy
                             </div>
@@ -351,11 +357,15 @@
                         <strong id="coSubtotal" data-val="${checkoutSubtotal}"><fmt:formatNumber value="${checkoutSubtotal}" type="number"/>đ</strong>
                     </div>
                     <div class="d-flex justify-content-between text-success mb-1">
-                        <span>Ước tính giảm Voucher:</span>
+                        <span>1. Giảm Voucher:</span>
                         <strong id="coVoucherDisc">-0đ</strong>
                     </div>
+                    <div class="d-flex justify-content-between text-muted mb-1 d-none" id="coAfterVoucherRow">
+                        <span>Sau giảm Voucher:</span>
+                        <strong id="coAfterVoucher"><fmt:formatNumber value="${checkoutSubtotal}" type="number"/>đ</strong>
+                    </div>
                     <div class="d-flex justify-content-between text-success mb-2">
-                        <span>Đổi điểm:</span>
+                        <span>2. Đổi điểm (<span id="coUsedPtsLabel" class="pc-num">0</span> điểm):</span>
                         <strong id="coPointDisc">-0đ</strong>
                     </div>
                     <div class="d-flex justify-content-between fs-5 fw-bold text-espresso pt-2 border-top">
@@ -799,11 +809,21 @@ function recalcCheckoutPreview() {
     }
 
     const ptsInput = document.getElementById('coPointsInput');
-    const maxAvail = Number(ptsInput.max || 0);
-    const reqPts = Math.max(0, Math.min(maxAvail, Math.floor(Number(ptsInput.value || 0))));
+    const custAvailPts = ptsInput ? Math.max(0, Number(ptsInput.dataset.avail || ptsInput.max || 0)) : 0;
     const afterVoucher = Math.max(0, subtotal - vDisc);
-    const maxOrderPts = Math.floor(afterVoucher / 1000);
-    const usablePts = Math.min(reqPts, maxOrderPts);
+    const maxOrderPts = Math.floor(afterVoucher / 2000);
+    const maxAllowedPts = Math.min(custAvailPts, maxOrderPts);
+
+    if (ptsInput && !ptsInput.readOnly) {
+        ptsInput.max = maxAllowedPts;
+    }
+    const maxPtsTextEl = document.getElementById('coMaxPtsText');
+    if (maxPtsTextEl) {
+        maxPtsTextEl.textContent = String(maxAllowedPts);
+    }
+
+    const reqPts = ptsInput ? Math.max(0, Math.floor(Number(ptsInput.value || 0))) : 0;
+    const usablePts = Math.min(reqPts, maxAllowedPts);
     if (ptsInput && !ptsInput.readOnly && Number(ptsInput.value || 0) !== usablePts && ptsInput.value !== '') {
         ptsInput.value = usablePts;
     }
@@ -811,8 +831,24 @@ function recalcCheckoutPreview() {
     const finalTotal = Math.max(0, afterVoucher - pDisc);
 
     document.getElementById('coVoucherDisc').textContent = '-' + PolyCoffee.formatVnd(vDisc);
+    const afterRow = document.getElementById('coAfterVoucherRow');
+    const afterVal = document.getElementById('coAfterVoucher');
+    if (afterRow && afterVal) {
+        afterVal.textContent = PolyCoffee.formatVnd(afterVoucher);
+        afterRow.classList.toggle('d-none', vDisc <= 0);
+    }
+    const usedPtsLabel = document.getElementById('coUsedPtsLabel');
+    if (usedPtsLabel) usedPtsLabel.textContent = String(usablePts);
     document.getElementById('coPointDisc').textContent = '-' + PolyCoffee.formatVnd(pDisc);
     document.getElementById('coFinalTotal').textContent = PolyCoffee.formatVnd(finalTotal);
+}
+
+function applyMaxCheckoutPoints() {
+    const ptsInput = document.getElementById('coPointsInput');
+    if (!ptsInput || ptsInput.readOnly) return;
+    recalcCheckoutPreview();
+    ptsInput.value = ptsInput.max || '0';
+    recalcCheckoutPreview();
 }
 
 window.addEventListener('DOMContentLoaded', recalcCheckoutPreview);

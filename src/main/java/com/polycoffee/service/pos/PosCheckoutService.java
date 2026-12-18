@@ -162,7 +162,8 @@ public class PosCheckoutService {
         if (verified && reqPts > 0) {
             int avail = kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0;
             long afterVoucher = Math.max(0L, subtotal - voucherDiscount);
-            usedPts = (int) Math.min(Math.min(reqPts, avail), afterVoucher / 1000L);
+            long maxPtsByRule = (afterVoucher / 2L) / 1000L;
+            usedPts = (int) Math.max(0L, Math.min(Math.min(reqPts, avail), maxPtsByRule));
             pointDiscount = usedPts * 1000L;
         }
 

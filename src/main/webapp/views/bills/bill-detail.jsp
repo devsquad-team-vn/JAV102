@@ -64,7 +64,7 @@
                 <li class="list-group-item d-flex justify-content-between"><span>Tiền hàng:</span><strong><fmt:formatNumber value="${bill.tongTienMon}" type="number"/> đ</strong></li>
                 <li class="list-group-item d-flex justify-content-between"><span>Giảm Voucher:</span><strong class="text-success">-<fmt:formatNumber value="${bill.tienGiamVoucher}" type="number"/> đ</strong></li>
                 <c:if test="${bill.tienGiamDiem > 0}">
-                    <li class="list-group-item d-flex justify-content-between"><span>Trừ điểm (${bill.diemSuDung}đ):</span><strong class="text-success">-<fmt:formatNumber value="${bill.tienGiamDiem}" type="number"/> đ</strong></li>
+                    <li class="list-group-item d-flex justify-content-between"><span>Trừ điểm (${bill.diemSuDung} điểm):</span><strong class="text-success">-<fmt:formatNumber value="${bill.tienGiamDiem}" type="number"/> đ</strong></li>
                 </c:if>
                 <li class="list-group-item d-flex justify-content-between"><span>Tổng thanh toán:</span><strong class="text-danger fs-5"><fmt:formatNumber value="${bill.tongThanhToan}" type="number"/> đ</strong></li>
                 <li class="list-group-item d-flex justify-content-between"><span>Trạng thái TT / Đơn:</span>

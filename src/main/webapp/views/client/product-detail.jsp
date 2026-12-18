@@ -89,6 +89,27 @@
                 </c:if>
             </div>
             <h2 class="fw-bold text-espresso mb-1 font-display"><c:out value="${drink.tenSanPham}"/></h2>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+                <c:choose>
+                    <c:when test="${ratingCount > 0}">
+                        <a href="#productReviews"
+                           class="d-inline-flex align-items-center gap-2 text-decoration-none bg-cream border rounded-pill px-3 py-1">
+                            <span class="d-inline-flex align-items-center gap-1">
+                                <c:forEach begin="1" end="5" var="stIdx">
+                                    <i class="bi ${stIdx <= ratingRoundedStars ? 'bi-star-fill text-warning' : 'bi-star text-muted opacity-50'}"></i>
+                                </c:forEach>
+                            </span>
+                            <strong class="text-espresso pc-num">${ratingAvgText}/5</strong>
+                            <span class="text-muted pc-num">(${ratingCount} đánh giá từ khách đã mua)</span>
+                        </a>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="#productReviews" class="text-decoration-none text-muted">
+                            <i class="bi bi-star text-warning me-1"></i>Chưa có đánh giá
+                        </a>
+                    </c:otherwise>
+                </c:choose>
+            </div>
             <p class="text-muted small mb-2"><c:out value="${drink.moTa}"/></p>
 
             <div class="p-2.5 rounded-4 bg-cream border mb-3 d-flex justify-content-between align-items-center">
@@ -201,6 +222,183 @@
     </div>
 </div>
 
+<!-- Đánh giá công khai từ khách hàng -->
+<section id="productReviews" class="card-poly p-4 mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold text-espresso mb-0 font-display">
+                <i class="bi bi-star-fill text-warning me-1"></i>Đánh giá từ Khách hàng
+            </h5>
+            <div class="small text-muted">Phản hồi thực tế từ khách hàng đã hoàn thành đơn có món này</div>
+        </div>
+        <span class="badge bg-mint-soft text-espresso border border-success-subtle rounded-pill px-3 py-1">
+            <i class="bi bi-patch-check-fill text-success me-1"></i>Đơn hàng đã hoàn thành
+        </span>
+    </div>
+
+    <c:choose>
+        <c:when test="${ratingCount > 0}">
+            <div class="row g-4 align-items-start">
+                <div class="col-lg-4">
+                    <div class="bg-cream rounded-4 border p-3">
+                        <div class="text-center pb-3 mb-3 border-bottom">
+                            <div class="display-5 fw-bold text-espresso pc-num mb-1">
+                                ${ratingAvgText}<span class="fs-5 text-muted fw-normal">/5</span>
+                            </div>
+                            <div class="fs-5 mb-1">
+                                <c:forEach begin="1" end="5" var="stIdx">
+                                    <i class="bi ${stIdx <= ratingRoundedStars ? 'bi-star-fill text-warning' : 'bi-star text-muted opacity-50'}"></i>
+                                </c:forEach>
+                            </div>
+                            <div class="small text-muted pc-num">${ratingCount} lượt đánh giá</div>
+                        </div>
+                        <div class="d-flex flex-column gap-1">
+                            <c:forEach items="${starBreakdown}" var="sb">
+                                <a href="${ctx}/khach-hang/san-pham?id=${drink.idSanPham}&star=${sb.star}#productReviews"
+                                   class="d-flex align-items-center gap-2 small text-decoration-none px-2 py-1 rounded-3 ${selectedStar == sb.star ? 'bg-white border shadow-sm' : ''}">
+                                    <span class="text-nowrap fw-semibold text-espresso pc-num" style="width:42px;">
+                                        ${sb.star} <i class="bi bi-star-fill text-warning"></i>
+                                    </span>
+                                    <div class="progress flex-grow-1" style="height:8px;">
+                                        <div class="progress-bar bg-warning" role="progressbar"
+                                             style="width: ${sb.percent}%;"
+                                             aria-valuenow="${sb.percent}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <span class="text-muted text-end pc-num" style="width:28px;">${sb.count}</span>
+                                </a>
+                            </c:forEach>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <!-- Thanh lọc theo từng sao -->
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <a href="${ctx}/khach-hang/san-pham?id=${drink.idSanPham}#productReviews"
+                           class="btn btn-sm rounded-pill px-3 ${selectedStar == 0 ? 'btn-coffee' : 'btn-outline-coffee'} pc-num">
+                            Tất cả (${ratingCount})
+                        </a>
+                        <c:forEach items="${starBreakdown}" var="sb">
+                            <a href="${ctx}/khach-hang/san-pham?id=${drink.idSanPham}&star=${sb.star}#productReviews"
+                               class="btn btn-sm rounded-pill px-3 ${selectedStar == sb.star ? 'btn-coffee' : 'btn-outline-coffee'} pc-num">
+                                ${sb.star} <i class="bi bi-star-fill text-warning"></i> (${sb.count})
+                            </a>
+                        </c:forEach>
+                    </div>
+
+                    <c:if test="${filteredReviewCount > 0}">
+                        <div class="small text-muted mb-2 pc-num">
+                            Hiển thị <strong class="text-espresso">${reviewDisplayFrom}–${reviewDisplayTo}</strong> / <strong class="text-espresso">${filteredReviewCount}</strong> đánh giá
+                            <c:if test="${reviewTotalPages > 1}">(Trang ${reviewPage}/${reviewTotalPages})</c:if>
+                        </div>
+                    </c:if>
+
+                    <c:choose>
+                        <c:when test="${not empty productReviews}">
+                            <div class="d-flex flex-column gap-3">
+                                <c:forEach items="${productReviews}" var="rev">
+                                    <div class="p-3 rounded-4 border bg-white">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="rounded-circle bg-coffee text-white d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                                                      style="width:38px;height:38px;font-size:0.95rem;">
+                                                    <c:out value="${rev.avatarInitial}"/>
+                                                </span>
+                                                <div>
+                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                        <strong class="text-espresso small"><c:out value="${rev.customerName}"/></strong>
+                                                        <span class="badge bg-cream text-espresso border rounded-pill" style="font-size:0.7rem;">
+                                                            <c:out value="${rev.tier}"/>
+                                                        </span>
+                                                        <span class="small text-success fw-semibold" style="font-size:0.74rem;">
+                                                            <i class="bi bi-patch-check-fill me-1"></i>Đã mua hàng
+                                                        </span>
+                                                    </div>
+                                                    <div class="small text-muted" style="font-size:0.75rem;">
+                                                        <c:if test="${not empty rev.sizeName}">
+                                                            <c:out value="${rev.sizeName}"/> &bull;
+                                                        </c:if>
+                                                        <c:if test="${not empty rev.orderDate}">
+                                                            <fmt:formatDate value="${rev.orderDate}" pattern="dd/MM/yyyy HH:mm"/>
+                                                        </c:if>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="text-nowrap small">
+                                                <c:forEach begin="1" end="5" var="rStar">
+                                                    <i class="bi ${rStar <= rev.stars ? 'bi-star-fill text-warning' : 'bi-star text-muted opacity-25'}"></i>
+                                                </c:forEach>
+                                            </div>
+                                        </div>
+                                        <c:choose>
+                                            <c:when test="${not empty rev.comment}">
+                                                <p class="mb-0 text-espresso small" style="line-height:1.55;"><c:out value="${rev.comment}"/></p>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <p class="mb-0 text-muted fst-italic small">Khách hàng đã đánh giá ${rev.stars} sao cho món này.</p>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </div>
+                                </c:forEach>
+                            </div>
+
+                            <c:if test="${reviewTotalPages > 1}">
+                                <nav aria-label="Phân trang đánh giá sản phẩm" class="mt-3">
+                                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                                        <c:url var="revPrevUrl" value="/khach-hang/san-pham">
+                                            <c:param name="id" value="${drink.idSanPham}"/>
+                                            <c:if test="${selectedStar > 0}"><c:param name="star" value="${selectedStar}"/></c:if>
+                                            <c:param name="reviewPage" value="${reviewPage > 1 ? reviewPage - 1 : 1}"/>
+                                        </c:url>
+                                        <li class="page-item ${reviewPage <= 1 ? 'disabled' : ''}">
+                                            <a class="page-link" href="${revPrevUrl}#productReviews"><i class="bi bi-chevron-left"></i> Trước</a>
+                                        </li>
+                                        <c:forEach begin="1" end="${reviewTotalPages}" var="rp">
+                                            <c:url var="revPageUrl" value="/khach-hang/san-pham">
+                                                <c:param name="id" value="${drink.idSanPham}"/>
+                                                <c:if test="${selectedStar > 0}"><c:param name="star" value="${selectedStar}"/></c:if>
+                                                <c:param name="reviewPage" value="${rp}"/>
+                                            </c:url>
+                                            <li class="page-item ${rp == reviewPage ? 'active' : ''}">
+                                                <a class="page-link pc-num" href="${revPageUrl}#productReviews">${rp}</a>
+                                            </li>
+                                        </c:forEach>
+                                        <c:url var="revNextUrl" value="/khach-hang/san-pham">
+                                            <c:param name="id" value="${drink.idSanPham}"/>
+                                            <c:if test="${selectedStar > 0}"><c:param name="star" value="${selectedStar}"/></c:if>
+                                            <c:param name="reviewPage" value="${reviewPage < reviewTotalPages ? reviewPage + 1 : reviewTotalPages}"/>
+                                        </c:url>
+                                        <li class="page-item ${reviewPage >= reviewTotalPages ? 'disabled' : ''}">
+                                            <a class="page-link" href="${revNextUrl}#productReviews">Sau <i class="bi bi-chevron-right"></i></a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </c:if>
+                        </c:when>
+                        <c:otherwise>
+                            <div class="p-4 rounded-4 border bg-cream text-center text-muted">
+                                <i class="bi bi-funnel fs-3 d-block mb-2 text-caramel opacity-75"></i>
+                                <div class="fw-semibold text-espresso mb-1">Chưa có đánh giá ${selectedStar} sao nào cho món này</div>
+                                <a href="${ctx}/khach-hang/san-pham?id=${drink.idSanPham}#productReviews"
+                                   class="btn btn-sm btn-outline-coffee rounded-pill px-3 mt-1">
+                                    Xem tất cả đánh giá
+                                </a>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+            </div>
+        </c:when>
+        <c:otherwise>
+            <div class="bg-cream rounded-4 border p-4 text-center text-muted">
+                <i class="bi bi-chat-heart fs-2 d-block mb-2 text-caramel opacity-75"></i>
+                <div class="fw-semibold text-espresso mb-1">Chưa có đánh giá nào cho món này</div>
+                <div class="small">Hãy đặt món và chia sẻ cảm nhận của bạn sau khi đơn hàng hoàn thành nhé!</div>
+            </div>
+        </c:otherwise>
+    </c:choose>
+</section>
+
 <!-- Món ngon cùng danh mục -->
 <c:if test="${not empty relatedDrinks}">
 <section class="mb-4">
@@ -208,10 +406,15 @@
     <div class="row g-3">
         <c:forEach items="${relatedDrinks}" var="rel">
             <c:set var="relSizes" value="${sizeMap[rel.idSanPham]}"/>
+            <c:set var="relRt" value="${ratingSummaryMap[rel.idSanPham]}"/>
             <div class="col-6 col-md-3">
                 <a href="${ctx}/khach-hang/san-pham?id=${rel.idSanPham}" class="portal-drink-card text-decoration-none">
                     <div class="portal-drink-thumb" style="height:145px;">
                         <c:choose>
+                            <c:when test="${not empty rel.hinhAnh and rel.hinhAnh.startsWith('http')}">
+                                <img src="${rel.hinhAnh}" alt="<c:out value='${rel.tenSanPham}'/>"
+                                     onerror="this.src='${ctx}/assets/img/no-image.svg'">
+                            </c:when>
                             <c:when test="${not empty rel.hinhAnh and rel.hinhAnh.startsWith('/')}">
                                 <img src="${ctx}${rel.hinhAnh}" alt="<c:out value='${rel.tenSanPham}'/>"
                                      onerror="this.src='${ctx}/assets/img/no-image.svg'">
@@ -223,6 +426,12 @@
                     </div>
                     <div class="p-3">
                         <div class="fw-bold text-espresso small"><c:out value="${rel.tenSanPham}"/></div>
+                        <c:if test="${not empty relRt}">
+                            <div class="small mt-1" style="font-size:0.74rem;">
+                                <i class="bi bi-star-fill text-warning me-1"></i><strong class="text-espresso pc-num">${relRt.avgText}</strong>
+                                <span class="text-muted pc-num">(${relRt.count})</span>
+                            </div>
+                        </c:if>
                         <c:if test="${not empty relSizes}">
                             <div class="text-caramel fw-bold small mt-1 pc-num">Từ <fmt:formatNumber value="${relSizes[0].giaBan}" type="number"/>đ</div>
                         </c:if>

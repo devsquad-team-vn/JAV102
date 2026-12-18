@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -313,7 +314,7 @@ public class DonHangDAO implements CrudDAO<DonHang, Long> {
 
         int reqPts = (current != null && current.getDiemSuDung() != null) ? current.getDiemSuDung() : 0;
         long afterVoucher = Math.max(0L, subtotal - voucherDisc);
-        int effectivePts = Math.max(0, (int) Math.min(reqPts, afterVoucher / 1000L));
+        int effectivePts = Math.max(0, (int) Math.min(reqPts, (afterVoucher / 2L) / 1000L));
         long pointDisc = effectivePts * 1000L;
         long totalPay = Math.max(0L, afterVoucher - pointDisc);
 
@@ -584,6 +585,129 @@ public class DonHangDAO implements CrudDAO<DonHang, Long> {
             return rs.next() ? rs.getInt(1) : 0;
         } catch (SQLException e) {
             throw new RuntimeException("Loi dem don Online dang hoat dong: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Tong hop diem danh gia trung binh va so luong danh gia theo tung san pham (chi tinh don COMPLETED, khử trùng đơn nhiều size).
+     */
+    public Map<Integer, Map<String, Object>> findProductRatingSummaryMap() {
+        Map<Integer, Map<String, Object>> map = new HashMap<>();
+        String sql = "SELECT t.id_san_pham, COUNT(*) AS review_count, AVG(CAST(t.so_sao_danh_gia AS FLOAT)) AS avg_rating "
+                + "FROM ("
+                + "    SELECT DISTINCT d.id_don_hang, kc.id_san_pham, d.so_sao_danh_gia "
+                + "    FROM dbo.DON_HANG d "
+                + "    JOIN dbo.CHI_TIET_DON_HANG ct ON ct.id_don_hang = d.id_don_hang "
+                + "    JOIN dbo.KICH_CO_SAN_PHAM kc ON kc.id_kich_co_sp = ct.id_kich_co_sp "
+                + "    WHERE d.trang_thai_don = 'COMPLETED' "
+                + "      AND d.so_sao_danh_gia IS NOT NULL "
+                + "      AND d.so_sao_danh_gia BETWEEN 1 AND 5"
+                + ") t "
+                + "GROUP BY t.id_san_pham";
+        try (ResultSet rs = JdbcUtil.executeQuery(sql);
+             Statement stmt = rs.getStatement();
+             Connection conn = stmt.getConnection()) {
+            while (rs.next()) {
+                int productId = rs.getInt("id_san_pham");
+                int count = rs.getInt("review_count");
+                double avgRaw = rs.getDouble("avg_rating");
+                double avgRounded = Math.round(avgRaw * 10.0) / 10.0;
+                Map<String, Object> summary = new HashMap<>();
+                summary.put("count", count);
+                summary.put("avg", avgRounded);
+                summary.put("avgText", String.format(Locale.US, "%.1f", avgRounded));
+                map.put(productId, summary);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi tong hop danh gia san pham: " + e.getMessage(), e);
+        }
+        return map;
+    }
+
+    /**
+     * Lay danh sach danh gia cong khai cua khach hang da mua san pham (chi tinh don COMPLETED, khong lo thong tin nhay cam).
+     */
+    public List<Map<String, Object>> findProductReviews(int productId, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 500));
+        List<Map<String, Object>> reviews = new ArrayList<>();
+        String sql = "SELECT TOP (?) d.id_don_hang, d.so_sao_danh_gia, d.noi_dung_danh_gia, d.ngay_tao, "
+                + "ISNULL(NULLIF(LTRIM(RTRIM(kh.ho_ten)), N''), N'Khách hàng PolyCoffee') AS ten_khach, "
+                + "ISNULL(NULLIF(LTRIM(RTRIM(kh.hang_thanh_vien)), N''), N'Thành viên') AS hang_tv, "
+                + "MIN(kc.ten_kich_co) AS ten_kich_co "
+                + "FROM dbo.DON_HANG d "
+                + "JOIN dbo.CHI_TIET_DON_HANG ct ON ct.id_don_hang = d.id_don_hang "
+                + "JOIN dbo.KICH_CO_SAN_PHAM kc ON kc.id_kich_co_sp = ct.id_kich_co_sp "
+                + "LEFT JOIN dbo.KHACH_HANG kh ON kh.id_khach_hang = d.id_khach_hang "
+                + "WHERE kc.id_san_pham = ? "
+                + "  AND d.trang_thai_don = 'COMPLETED' "
+                + "  AND d.so_sao_danh_gia IS NOT NULL "
+                + "  AND d.so_sao_danh_gia BETWEEN 1 AND 5 "
+                + "GROUP BY d.id_don_hang, d.so_sao_danh_gia, d.noi_dung_danh_gia, d.ngay_tao, kh.ho_ten, kh.hang_thanh_vien "
+                + "ORDER BY d.ngay_tao DESC, d.id_don_hang DESC";
+        try (ResultSet rs = JdbcUtil.executeQuery(sql, safeLimit, productId);
+             Statement stmt = rs.getStatement();
+             Connection conn = stmt.getConnection()) {
+            while (rs.next()) {
+                String customerName = rs.getNString("ten_khach");
+                if (customerName == null || customerName.trim().isEmpty()) {
+                    customerName = "Khách hàng PolyCoffee";
+                } else {
+                    customerName = customerName.trim();
+                }
+
+                String avatarInitial = "K";
+                String[] nameParts = customerName.split("\\s+");
+                if (nameParts.length > 0 && !nameParts[nameParts.length - 1].isEmpty()) {
+                    avatarInitial = nameParts[nameParts.length - 1].substring(0, 1).toUpperCase(Locale.forLanguageTag("vi-VN"));
+                }
+
+                String rawTier = rs.getNString("hang_tv");
+                String tierLabel = normalizeCustomerTierLabel(rawTier);
+
+                String rawComment = rs.getNString("noi_dung_danh_gia");
+                String comment = rawComment != null ? rawComment.trim() : "";
+
+                String rawSize = rs.getNString("ten_kich_co");
+                String sizeName = rawSize != null ? rawSize.trim() : "";
+
+                Timestamp ts = rs.getTimestamp("ngay_tao");
+                Date orderDate = ts != null ? new Date(ts.getTime()) : null;
+
+                Map<String, Object> item = new HashMap<>();
+                item.put("customerName", customerName);
+                item.put("avatarInitial", avatarInitial);
+                item.put("tier", tierLabel);
+                item.put("stars", rs.getInt("so_sao_danh_gia"));
+                item.put("comment", comment);
+                item.put("sizeName", sizeName);
+                item.put("orderDate", orderDate);
+                reviews.add(item);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Loi truy van danh gia san pham: " + e.getMessage(), e);
+        }
+        return reviews;
+    }
+
+    private String normalizeCustomerTierLabel(String rawTier) {
+        if (rawTier == null || rawTier.trim().isEmpty()) {
+            return "Thành viên";
+        }
+        String trimmed = rawTier.trim();
+        switch (trimmed.toUpperCase(Locale.ROOT)) {
+            case "BRONZE":
+            case "THANH_VIEN":
+            case "MEMBER":
+                return "Thành viên";
+            case "SILVER":
+                return "Bạc";
+            case "GOLD":
+                return "Vàng";
+            case "DIAMOND":
+            case "VIP":
+                return "VIP";
+            default:
+                return trimmed;
         }
     }
 }

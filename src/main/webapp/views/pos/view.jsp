@@ -288,7 +288,7 @@
 <jsp:include page="/views/pos/pos_modals.jsp"/>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="${ctx}/assets/js/polycoffee.js?v=202618"></script>
-<script src="${ctx}/assets/js/pos-drafts.js?v=202618"></script>
+<script src="${ctx}/assets/js/pos-drafts.js?v=202619"></script>
 <script>
 // Live Clock
 function updatePosClock() {

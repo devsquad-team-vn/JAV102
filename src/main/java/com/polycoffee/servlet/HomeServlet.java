@@ -1,6 +1,7 @@
 package com.polycoffee.servlet;
 
 import com.polycoffee.dao.DanhMucDAO;
+import com.polycoffee.dao.DonHangDAO;
 import com.polycoffee.dao.KhuyenMaiDAO;
 import com.polycoffee.dao.KichCoSanPhamDAO;
 import com.polycoffee.dao.SanPhamDAO;
@@ -46,6 +47,7 @@ public class HomeServlet extends HttpServlet {
     private final ToppingDAO toppingDAO = new ToppingDAO();
     private final KhuyenMaiDAO khuyenMaiDAO = new KhuyenMaiDAO();
     private final ViVoucherKhachHangDAO viDAO = new ViVoucherKhachHangDAO();
+    private final DonHangDAO donHangDAO = new DonHangDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -145,6 +147,7 @@ public class HomeServlet extends HttpServlet {
         request.setAttribute("newDrinks", newDrinks);
         request.setAttribute("activeVouchers", activeVouchers);
         request.setAttribute("sizeMap", sizeMap);
+        request.setAttribute("ratingSummaryMap", donHangDAO.findProductRatingSummaryMap());
         request.setAttribute("toppingsCount", toppingDAO.findAll().size());
         request.setAttribute("selectedCategoryId", categoryId);
         request.setAttribute("totalAvailableDrinks", allAvailable.size());

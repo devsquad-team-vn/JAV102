@@ -191,8 +191,8 @@ public class PosCustomerVoucherService {
         }
         long afterVoucher = Math.max(0L, (bill.getTongTienMon() != null ? bill.getTongTienMon() : 0L)
                 - (bill.getTienGiamVoucher() != null ? bill.getTienGiamVoucher() : 0L));
-        long maxPtsByBill = afterVoucher / 1000L;
-        int usedPts = (int) Math.min(pts, maxPtsByBill);
+        long maxPtsByBill = (afterVoucher / 2L) / 1000L;
+        int usedPts = (int) Math.max(0L, Math.min(pts, maxPtsByBill));
 
         bill.setDiemSuDung(usedPts);
         bill.setTienGiamDiem(usedPts * 1000L);
