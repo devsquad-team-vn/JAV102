@@ -460,35 +460,52 @@ public class DonHangDAO implements CrudDAO<DonHang, Long> {
         }
     }
 
+    private String truncate(String s, int max) {
+        if (s == null) {
+            return null;
+        }
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
     /**
      * Huy don va ghi nhan REFUND_PENDING neu da thanh toan (cho Admin xac nhan REFUNDED),
-     * dong thoi hoan tra diem/voucher cho khach hang.
+     * dong thoi hoan tra diem/voucher cho khach hang va bo sung nhan vien/ca neu don chua gan.
      */
     public int cancelOrRefund(long billId, String reason, String refundNote) {
+        return cancelOrRefund(billId, reason, refundNote, null, null);
+    }
+
+    public int cancelOrRefund(long billId, String reason, String refundNote, Integer actorStaffId, Integer openShiftId) {
         DonHang targetBill = findById(billId);
+        if (targetBill == null || STATUS_CANCEL.equals(targetBill.getTrangThaiDon())) {
+            return 0;
+        }
         restoreBenefitsOnCancel(billId);
-        boolean hasPaidAmount = targetBill != null
-                && targetBill.getTongThanhToan() != null
+        boolean hasPaidAmount = targetBill.getTongThanhToan() != null
                 && targetBill.getTongThanhToan() > 0L;
         String paidNote = !hasPaidAmount
                 ? null
                 : ((refundNote != null && !refundNote.isBlank())
-                    ? refundNote.trim()
+                    ? truncate(refundNote.trim(), 300)
                     : "REFUND_PENDING: Chờ hoàn tiền sau hủy đơn");
         String unpaidNote = (hasPaidAmount && refundNote != null && !refundNote.isBlank())
-                ? refundNote.trim()
+                ? truncate(refundNote.trim(), 300)
                 : null;
         String sql = "UPDATE dbo.DON_HANG SET trang_thai_don = ?, ly_do_huy = ?, "
-                + "ghi_chu_hoan_tien = CASE WHEN trang_thai_tt = 'PAID' THEN ? ELSE ? END "
-                + "WHERE id_don_hang = ?";
-        try {
-            return JdbcUtil.executeUpdate(
-                    sql,
-                    STATUS_CANCEL,
-                    reason,
-                    paidNote,
-                    unpaidNote,
-                    billId);
+                + "ghi_chu_hoan_tien = CASE WHEN trang_thai_tt = 'PAID' THEN ? ELSE ? END, "
+                + "id_nhan_vien = COALESCE(id_nhan_vien, ?), "
+                + "id_ca_lam = COALESCE(id_ca_lam, ?) "
+                + "WHERE id_don_hang = ? AND trang_thai_don <> 'CANCELLED'";
+        try (Connection conn = JdbcUtil.getConnection();
+             java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, STATUS_CANCEL);
+            ps.setNString(2, truncate(reason, 300));
+            ps.setNString(3, paidNote);
+            ps.setNString(4, unpaidNote);
+            setNullableInt(ps, 5, actorStaffId);
+            setNullableInt(ps, 6, openShiftId);
+            ps.setLong(7, billId);
+            return ps.executeUpdate();
         } catch (java.sql.SQLException e) {
             throw new RuntimeException("Loi huy/hoan tien DON_HANG: " + e.getMessage(), e);
         }

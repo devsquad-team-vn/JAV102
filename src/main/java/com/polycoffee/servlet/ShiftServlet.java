@@ -39,7 +39,20 @@ public class ShiftServlet extends HttpServlet {
         List<PhienCaLamViec> openList = shiftDAO.findBySql(
                 "SELECT * FROM dbo.PHIEN_CA_LAM_VIEC WHERE trang_thai = 'OPEN' ORDER BY thoi_gian_mo_ca DESC");
         req.setAttribute("openShift", openList.isEmpty() ? null : openList.get(0));
-        req.setAttribute("shifts", shiftDAO.findAll());
+
+        NhanVien current = AuthUtil.getUser(req);
+        List<PhienCaLamViec> allShifts = shiftDAO.findAll();
+        if (current != null && !"ADMIN".equalsIgnoreCase(current.getVaiTro())) {
+            java.util.List<PhienCaLamViec> filteredShifts = new java.util.ArrayList<>();
+            for (PhienCaLamViec s : allShifts) {
+                if ((s.getIdNhanVien() != null && s.getIdNhanVien().equals(current.getIdNhanVien()))
+                        || "OPEN".equalsIgnoreCase(s.getTrangThai())) {
+                    filteredShifts.add(s);
+                }
+            }
+            allShifts = filteredShifts;
+        }
+        req.setAttribute("shifts", allShifts);
 
         Map<Integer, String> staffMap = new HashMap<>();
         for (NhanVien nv : nhanVienDAO.findAll()) {

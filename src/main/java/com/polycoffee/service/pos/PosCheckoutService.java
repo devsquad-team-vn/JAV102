@@ -342,6 +342,11 @@ public class PosCheckoutService {
         session.setAttribute("lastReceiptDetails", savedDetails);
         session.setAttribute("lastReceiptToppingMap", receiptToppingMap);
         session.setAttribute("lastReceiptCustomer", receiptCust);
+        if (receiptCust != null) {
+            session.setAttribute("lastReceiptCustomerMaskedPhone", ParamUtil.maskPhone(receiptCust.getSoDienThoai()));
+        } else {
+            session.removeAttribute("lastReceiptCustomerMaskedPhone");
+        }
         session.removeAttribute("POS_PENDING_QR_REF");
         if (receiptCust != null) {
             session.removeAttribute(PosCustomerVoucherService.SESSION_VERIFIED_CUST_PREFIX + receiptCust.getIdKhachHang());
@@ -453,6 +458,11 @@ public class PosCheckoutService {
         session.setAttribute("lastReceiptDetails", details);
         session.setAttribute("lastReceiptToppingMap", receiptToppingMap);
         session.setAttribute("lastReceiptCustomer", receiptCust);
+        if (receiptCust != null) {
+            session.setAttribute("lastReceiptCustomerMaskedPhone", ParamUtil.maskPhone(receiptCust.getSoDienThoai()));
+        } else {
+            session.removeAttribute("lastReceiptCustomerMaskedPhone");
+        }
 
         helper.logAction(req, user, "CHECKOUT_POS_BILL", bill.getMaDonHang(),
                 "{\"tong_thanh_toan\":" + total + ",\"phuong_thuc\":\"" + method + "\"}");

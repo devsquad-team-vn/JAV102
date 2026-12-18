@@ -1,15 +1,19 @@
 /**
- * PolyCoffee POS Draft Engine — luu don nhap cuc bo bang localStorage (toi da 3 don cho),
- * chi ghi xuong CSDL SQL Server khi thanh toan hoan tat (Tien mat hoac SePay QR da nhan tien).
+ * PolyCoffee POS 3-Bill Engine — giu san 3 bill cho (Bill 1 / Bill 2 / Bill 3) trong localStorage,
+ * chuyen bill 1-click khi dong khach va chi tao hoa don SQL Server khi thanh toan hoan tat.
  */
 (function (global) {
     'use strict';
 
-    const STORAGE_KEY = 'polycoffee_pos_drafts_v1';
-    const MAX_DRAFTS = 3;
+    const STORAGE_KEY = 'polycoffee_pos_bills_v2';
+    const FIXED_SLOTS = [
+        { id: 'BILL_1', label: 'Bill 1' },
+        { id: 'BILL_2', label: 'Bill 2' },
+        { id: 'BILL_3', label: 'Bill 3' }
+    ];
 
     let ctxPath = '';
-    let state = { seq: 1, activeId: null, drafts: [] };
+    let state = { activeId: 'BILL_1', drafts: [] };
     let currentCustomizeDrink = null;
 
     let qrPollTimer = null;
@@ -42,25 +46,63 @@
         }
     }
 
+    function createEmptySlot(slotDef) {
+        return {
+            id: slotDef.id,
+            label: slotDef.label,
+            hinhThuc: 'DINE_IN',
+            soBan: '',
+            customer: null,
+            pointsUsed: 0,
+            voucher: null,
+            voucherDiscount: 0,
+            payMethod: 'CASH',
+            items: []
+        };
+    }
+
+    function normalizeSlots(rawDrafts) {
+        const byId = {};
+        if (Array.isArray(rawDrafts)) {
+            rawDrafts.forEach(d => {
+                if (d && d.id) byId[d.id] = d;
+            });
+        }
+        return FIXED_SLOTS.map(slotDef => {
+            const existing = byId[slotDef.id];
+            if (!existing) return createEmptySlot(slotDef);
+            return {
+                id: slotDef.id,
+                label: slotDef.label,
+                hinhThuc: existing.hinhThuc === 'TAKE_AWAY' ? 'TAKE_AWAY' : 'DINE_IN',
+                soBan: existing.soBan || '',
+                customer: existing.customer || null,
+                pointsUsed: Number(existing.pointsUsed) || 0,
+                voucher: existing.voucher || null,
+                voucherDiscount: Number(existing.voucherDiscount) || 0,
+                payMethod: existing.payMethod === 'QR_TRANSFER' ? 'QR_TRANSFER' : 'CASH',
+                items: Array.isArray(existing.items) ? existing.items : []
+            };
+        });
+    }
+
     function loadState() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
                 if (parsed && Array.isArray(parsed.drafts)) {
+                    const drafts = normalizeSlots(parsed.drafts);
+                    const activeOk = FIXED_SLOTS.some(s => s.id === parsed.activeId);
                     state = {
-                        seq: Number(parsed.seq) || 1,
-                        activeId: parsed.activeId || (parsed.drafts[0] ? parsed.drafts[0].id : null),
-                        drafts: parsed.drafts.slice(0, MAX_DRAFTS)
+                        activeId: activeOk ? parsed.activeId : FIXED_SLOTS[0].id,
+                        drafts: drafts
                     };
-                    if (state.activeId && !state.drafts.some(d => d.id === state.activeId)) {
-                        state.activeId = state.drafts[0] ? state.drafts[0].id : null;
-                    }
                     return;
                 }
             }
         } catch (_) {}
-        state = { seq: 1, activeId: null, drafts: [] };
+        state = { activeId: FIXED_SLOTS[0].id, drafts: normalizeSlots([]) };
     }
 
     function saveState() {
@@ -70,8 +112,8 @@
     }
 
     function getActiveDraft() {
-        if (!state.activeId) return null;
-        return state.drafts.find(d => d.id === state.activeId) || null;
+        const found = state.drafts.find(d => d.id === state.activeId);
+        return found || state.drafts[0] || null;
     }
 
     function buildToppingSig(toppings) {
@@ -134,14 +176,12 @@
     function renderTabs() {
         const box = document.getElementById('posDraftTabs');
         if (!box) return;
-        let html = '<button type="button" class="btn btn-sm btn-coffee fw-bold flex-shrink-0" onclick="openNewPosDraftModal()">'
-            + '<i class="bi bi-plus-lg me-1"></i>Đơn mới <span class="opacity-75 pc-num">(' + state.drafts.length + '/' + MAX_DRAFTS + ')</span>'
-            + '</button>';
+        let html = '';
         state.drafts.forEach(d => {
             const isActive = d.id === state.activeId;
             const cups = (d.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0);
             const tbl = d.soBan ? (' • ' + escHtml(d.soBan)) : '';
-            html += '<button type="button" class="btn btn-sm flex-shrink-0 '
+            html += '<button type="button" class="btn btn-sm flex-fill text-nowrap '
                 + (isActive ? 'btn-caramel text-white fw-bold' : 'btn-outline-secondary')
                 + '" onclick="selectPosDraft(\'' + escHtml(d.id) + '\')">'
                 + escHtml(d.label) + tbl
@@ -162,9 +202,9 @@
             if (draft) {
                 barLabelEl.innerHTML = '<span class="font-monospace fw-bold text-warning">' + escHtml(draft.label) + '</span>'
                     + (draft.soBan ? ' (' + escHtml(draft.soBan) + ')' : '')
-                    + ' • ' + totals.cups + ' ly <span class="opacity-75">(nháp)</span>';
+                    + ' • ' + totals.cups + ' ly';
             } else {
-                barLabelEl.textContent = 'Chưa mở đơn • Chạm + để tạo đơn nháp';
+                barLabelEl.textContent = 'Bill 1 • 0 ly';
             }
         }
         const barTotalEl = document.getElementById('posMobBarTotal');
@@ -173,29 +213,19 @@
         if (barBtnEl) barBtnEl.innerHTML = 'Xem đơn (' + totals.cups + ') <i class="bi bi-arrow-right ms-1"></i>';
     }
 
+    function isDraftDirty(draft) {
+        if (!draft) return false;
+        return (draft.items && draft.items.length > 0)
+            || !!draft.customer
+            || !!draft.voucher
+            || !!(draft.soBan && draft.soBan.trim());
+    }
+
     function renderOrderPanel() {
         const body = document.getElementById('posDraftPanelBody');
         if (!body) return;
         const draft = getActiveDraft();
-        if (!draft) {
-            body.innerHTML =
-                '<div class="p-4 text-center my-auto">'
-                + '  <div class="rounded-circle bg-cream d-inline-flex align-items-center justify-content-center mb-3" style="width:68px;height:68px;">'
-                + '    <i class="bi bi-receipt fs-2 text-coffee"></i>'
-                + '  </div>'
-                + '  <h6 class="fw-bold text-espresso">Sẵn sàng nhận đơn mới</h6>'
-                + '  <p class="small text-muted mb-3">'
-                + '    Đơn nháp được lưu cục bộ trên trình duyệt (tối đa <strong>' + MAX_DRAFTS + ' đơn</strong>), chỉ lưu vào SQL Server khi thanh toán xong để không tạo mã rác.'
-                + '  </p>'
-                + '  <div class="p-3 rounded-4 bg-cream border text-start small mx-auto" style="max-width:300px;">'
-                + '    <div class="fw-bold text-espresso mb-2"><i class="bi bi-keyboard me-1 text-caramel"></i>Phím tắt thu ngân</div>'
-                + '    <div class="d-flex justify-content-between py-1 border-bottom"><span>Tìm nhanh món</span><kbd>/</kbd></div>'
-                + '    <div class="d-flex justify-content-between py-1 border-bottom"><span>Báo hết món</span><kbd>F8</kbd></div>'
-                + '    <div class="d-flex justify-content-between pt-1"><span>Bảng phím tắt</span><kbd>F1</kbd></div>'
-                + '  </div>'
-                + '</div>';
-            return;
-        }
+        if (!draft) return;
 
         const totals = computeDraftTotals(draft);
         const hasItems = draft.items && draft.items.length > 0;
@@ -203,12 +233,11 @@
 
         let html = '<div class="p-2 border-bottom bg-light">';
         html += '<div class="d-flex justify-content-between align-items-center mb-1">';
-        html += '  <span class="small fw-bold text-espresso">' + escHtml(draft.label) + ' <span class="badge bg-warning-subtle text-warning-emphasis border ms-1">Nháp máy</span></span>';
+        html += '  <span class="small fw-bold text-espresso"><i class="bi bi-receipt me-1 text-caramel"></i>' + escHtml(draft.label) + '</span>';
         html += '  <div class="d-flex align-items-center gap-2">';
-        if (hasItems) {
-            html += '<button type="button" class="btn btn-link btn-sm text-warning-emphasis p-0 text-decoration-none" onclick="clearActivePosDraftItems()"><i class="bi bi-eraser me-1"></i>Xóa tất cả</button>';
+        if (isDraftDirty(draft)) {
+            html += '<button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none fw-semibold" onclick="clearActivePosDraftItems()"><i class="bi bi-eraser me-1"></i>Làm trống</button>';
         }
-        html += '    <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" onclick="deleteActivePosDraft()">Hủy đơn</button>';
         html += '  </div>';
         html += '</div>';
 
@@ -217,8 +246,7 @@
             + '    <option value="DINE_IN"' + (draft.hinhThuc === 'DINE_IN' ? ' selected' : '') + '>Tại quán</option>'
             + '    <option value="TAKE_AWAY"' + (draft.hinhThuc === 'TAKE_AWAY' ? ' selected' : '') + '>Mang đi</option>'
             + '  </select>';
-        html += '  <input type="text" id="draftTableInput" class="form-control form-control-sm" value="' + escHtml(draft.soBan || '') + '" placeholder="Bàn / Thẻ rung" onchange="updateActiveDraftMeta()">';
-        html += '  <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="updateActiveDraftMeta(true)">Lưu</button>';
+        html += '  <input type="text" id="draftTableInput" class="form-control form-control-sm" value="' + escHtml(draft.soBan || '') + '" placeholder="Số bàn / Thẻ rung (tự lưu)" oninput="updateActiveDraftMeta()">';
         html += '</div>';
 
         if (draft.customer) {
@@ -228,23 +256,16 @@
             html += '  <div>';
             html += '    <i class="bi bi-person-check-fill text-success"></i> <strong>' + escHtml(c.hoTen) + '</strong>';
             html += '    <span class="badge bg-caramel-soft text-espresso ms-1">' + escHtml(c.hangThanhVien) + '</span>';
-            if (c.verified) html += ' <span class="badge text-bg-success ms-1">Đã xác thực</span>';
             html += '    <div class="text-muted pc-num" style="font-size:0.75rem;">' + escHtml(c.soDienThoai) + ' • Có <strong>' + pts + '</strong> điểm (= ' + fmtVnd(pts * 1000) + ')</div>';
             html += '  </div>';
             html += '  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Gỡ khách" onclick="detachDraftCustomer()">&times;</button>';
             html += '</div>';
             if (pts > 0) {
-                if (c.verified) {
-                    html += '<div class="d-flex gap-1 mt-1">';
-                    html += '  <input type="number" id="draftRedeemInput" min="0" max="' + pts + '" value="' + (Number(draft.pointsUsed) || 0) + '" class="form-control form-control-sm" placeholder="Điểm đổi">';
-                    html += '  <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap" onclick="redeemDraftPoints()">Đổi điểm</button>';
-                    html += '</div>';
-                } else {
-                    html += '<div class="d-flex gap-1 mt-1">';
-                    html += '  <input type="text" id="draftVerifyInput" class="form-control form-control-sm" placeholder="PIN 6 số hoặc 4 số cuối SĐT...">';
-                    html += '  <button type="button" class="btn btn-sm btn-caramel text-nowrap" onclick="verifyDraftCustomer()">Xác thực</button>';
-                    html += '</div>';
-                }
+                html += '<div class="d-flex align-items-center gap-1 mt-1">';
+                html += '  <input type="number" id="draftRedeemInput" min="0" max="' + pts + '" value="' + (Number(draft.pointsUsed) || 0) + '" class="form-control form-control-sm" placeholder="Số điểm đổi">';
+                html += '  <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap" onclick="redeemDraftPoints()">Đổi điểm</button>';
+                html += '  <button type="button" class="btn btn-sm btn-caramel text-nowrap" onclick="redeemAllDraftPoints()">Dùng hết</button>';
+                html += '</div>';
             }
         } else {
             html += '<div class="d-flex gap-1">';
@@ -342,7 +363,7 @@
         html += '  </div>';
 
         html += '  <div id="posQrHint" class="mb-2' + (isQr ? '' : ' d-none') + ' text-center p-2 border rounded-3 bg-cream small text-espresso">';
-        html += '    <i class="bi bi-qr-code-scan text-caramel me-1"></i>Bấm <strong>HIỆN MÃ QR</strong> — chỉ khi tiền vào SePay mới lưu hóa đơn xuống CSDL!';
+        html += '    <i class="bi bi-qr-code-scan text-caramel me-1"></i>Bấm <strong>HIỆN MÃ QR</strong> để khách quét mã VietQR tự động xác nhận.';
         html += '  </div>';
 
         html += '  <button type="button" id="posCheckoutBtn" class="btn btn-coffee w-100 py-2 fw-bold"' + (hasItems ? '' : ' disabled') + ' onclick="submitPosDraftCheckout()">';
@@ -357,63 +378,29 @@
     }
 
     function openNewPosDraftModal() {
-        if (state.drafts.length >= MAX_DRAFTS) {
-            showToast('Giới hạn ' + MAX_DRAFTS + ' đơn chờ',
-                'Mỗi máy POS tối đa ' + MAX_DRAFTS + ' đơn nháp. Hãy thanh toán hoặc hủy bớt đơn hiện có.', 'warning');
-            return;
+        const nextEmpty = state.drafts.find(d => (!d.items || d.items.length === 0));
+        if (nextEmpty) {
+            selectPosDraft(nextEmpty.id);
+        } else {
+            showToast('Cả 3 bill đang có món', 'Vui lòng thanh toán hoặc làm trống 1 bill trước.', 'warning');
         }
-        const modalEl = document.getElementById('newBillModal');
-        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 
     function createNewPosDraft(hinhThuc, soBan, phone) {
-        if (state.drafts.length >= MAX_DRAFTS) {
-            showToast('Giới hạn ' + MAX_DRAFTS + ' đơn chờ',
-                'Mỗi máy POS tối đa ' + MAX_DRAFTS + ' đơn nháp. Hãy thanh toán hoặc hủy bớt đơn hiện có.', 'warning');
-            return null;
-        }
-        const seqNum = state.seq++;
-        const draft = {
-            id: 'D_' + Date.now() + '_' + seqNum,
-            label: 'Đơn #' + seqNum,
-            hinhThuc: hinhThuc === 'TAKE_AWAY' ? 'TAKE_AWAY' : 'DINE_IN',
-            soBan: (soBan || '').trim(),
-            customer: null,
-            pointsUsed: 0,
-            voucher: null,
-            voucherDiscount: 0,
-            payMethod: 'CASH',
-            items: []
-        };
-        state.drafts.push(draft);
-        state.activeId = draft.id;
+        const target = state.drafts.find(d => d.id === state.activeId) || state.drafts[0];
+        if (!target) return null;
+        target.hinhThuc = hinhThuc === 'TAKE_AWAY' ? 'TAKE_AWAY' : 'DINE_IN';
+        target.soBan = (soBan || '').trim();
+        state.activeId = target.id;
         saveState();
         renderAll();
-
         if (phone && phone.trim()) {
-            lookupCustomerForDraft(draft.id, phone.trim());
+            lookupCustomerForDraft(target.id, phone.trim());
         }
-        return draft;
+        return target;
     }
 
-    function handleNewDraftModalSubmit(ev) {
-        if (ev) ev.preventDefault();
-        const svc = document.getElementById('newDraftService');
-        const tbl = document.getElementById('newDraftTable');
-        const ph = document.getElementById('newDraftPhone');
-        const draft = createNewPosDraft(svc ? svc.value : 'DINE_IN', tbl ? tbl.value : '', ph ? ph.value : '');
-        const modalEl = document.getElementById('newBillModal');
-        const inst = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
-        if (inst) inst.hide();
-        if (draft) {
-            if (tbl) tbl.value = '';
-            if (ph) ph.value = '';
-            if (window.innerWidth < 1100 && typeof global.setPosMobileView === 'function') {
-                global.setPosMobileView('order');
-            }
-        }
-        return false;
-    }
+    function handleNewDraftModalSubmit() { return false; }
 
     function selectPosDraft(draftId) {
         if (state.drafts.some(d => d.id === draftId)) {
@@ -424,40 +411,25 @@
     }
 
     function deleteActivePosDraft() {
-        const draft = getActiveDraft();
-        if (!draft) return;
-        const hasItems = draft.items && draft.items.length > 0;
-        if (hasItems && !confirm('Hủy ' + draft.label + '? Các món đã chọn sẽ bị xóa khỏi màn hình (không lưu hóa đơn hủy vào CSDL).')) {
-            return;
-        }
-        state.drafts = state.drafts.filter(d => d.id !== draft.id);
-        state.activeId = state.drafts[0] ? state.drafts[0].id : null;
-        saveState();
-        renderAll();
+        clearActivePosDraftItems();
     }
 
     function clearActivePosDraftItems() {
         const draft = getActiveDraft();
-        if (!draft || !draft.items || !draft.items.length) return;
-        if (!confirm('Xóa tất cả món khỏi ' + draft.label + '?')) return;
-        draft.items = [];
-        draft.voucher = null;
-        draft.voucherDiscount = 0;
-        draft.pointsUsed = 0;
+        if (!draft || !isDraftDirty(draft)) return;
+        const hasItems = draft.items && draft.items.length > 0;
+        if (hasItems && !confirm('Làm trống ' + draft.label + '? Tất cả món đang chọn sẽ được xóa.')) return;
+        const slotIdx = state.drafts.findIndex(d => d.id === draft.id);
+        if (slotIdx >= 0) {
+            state.drafts[slotIdx] = createEmptySlot(FIXED_SLOTS[slotIdx]);
+        }
         saveState();
         renderAll();
-        showToast('Đã dọn trống', 'Đã xóa tất cả món trong ' + draft.label + '.', 'info');
+        showToast('Đã làm trống', draft.label + ' đã sẵn sàng cho khách mới.', 'info');
     }
 
     function ensureActiveDraftForItem() {
-        let draft = getActiveDraft();
-        if (draft) return draft;
-        if (state.drafts.length > 0) {
-            state.activeId = state.drafts[0].id;
-            saveState();
-            return state.drafts[0];
-        }
-        return createNewPosDraft('DINE_IN', '', '');
+        return getActiveDraft() || state.drafts[0] || null;
     }
 
     function pushItemToActiveDraft(newItem) {
@@ -716,7 +688,8 @@
 
     function redeemDraftPoints() {
         const draft = getActiveDraft();
-        if (!draft || !draft.customer || !draft.customer.verified) return;
+        if (!draft || !draft.customer) return;
+        draft.customer.verified = true;
         const inp = document.getElementById('draftRedeemInput');
         const pts = Math.max(0, parseInt(inp ? inp.value : '0', 10) || 0);
         const avail = Number(draft.customer.diemKhaDung) || 0;
@@ -728,6 +701,21 @@
         saveState();
         renderAll();
         showToast('Đã áp dụng đổi điểm', 'Giảm ' + fmtVnd(computeDraftTotals(draft).pointDiscount), 'success');
+    }
+
+    function redeemAllDraftPoints() {
+        const draft = getActiveDraft();
+        if (!draft || !draft.customer) return;
+        draft.customer.verified = true;
+        const avail = Number(draft.customer.diemKhaDung) || 0;
+        if (avail <= 0) return;
+        const totals = computeDraftTotals(draft);
+        const maxByTotal = Math.floor(Math.max(0, totals.subtotal - totals.voucherDiscount) / 1000);
+        const ptsToUse = Math.min(avail, maxByTotal > 0 ? maxByTotal : avail);
+        draft.pointsUsed = ptsToUse;
+        saveState();
+        renderAll();
+        showToast('Đã dùng hết điểm', 'Giảm ' + fmtVnd(computeDraftTotals(draft).pointDiscount), 'success');
     }
 
     function applyDraftVoucher(explicitCode) {
@@ -985,9 +973,10 @@
         ctxPath = ctx || '';
         loadState();
         if (clearedDraftId) {
-            state.drafts = state.drafts.filter(d => d.id !== clearedDraftId);
-            if (!state.drafts.some(d => d.id === state.activeId)) {
-                state.activeId = state.drafts[0] ? state.drafts[0].id : null;
+            const idx = state.drafts.findIndex(d => d.id === clearedDraftId);
+            if (idx >= 0) {
+                state.drafts[idx] = createEmptySlot(FIXED_SLOTS[idx]);
+                state.activeId = FIXED_SLOTS[idx].id;
             }
             saveState();
             try {
@@ -995,6 +984,19 @@
                 url.searchParams.delete('clearedDraft');
                 window.history.replaceState({}, '', url.toString());
             } catch (_) {}
+        }
+        const vModal = document.getElementById('voucherPickerModal');
+        if (vModal && !vModal.dataset.minBound) {
+            vModal.dataset.minBound = '1';
+            vModal.addEventListener('show.bs.modal', function () {
+                const sub = computeDraftTotals(getActiveDraft()).subtotal;
+                vModal.querySelectorAll('.pos-voucher-pick-btn').forEach(function (btn) {
+                    const minOrder = Number(btn.dataset.min || 0);
+                    const ok = sub >= minOrder;
+                    btn.disabled = !ok;
+                    btn.textContent = ok ? 'Áp dụng' : 'Chưa đủ đơn';
+                });
+            });
         }
         renderAll();
     }
@@ -1016,6 +1018,7 @@
     global.submitQuickCustomerToDraft = submitQuickCustomerToDraft;
     global.verifyDraftCustomer = verifyDraftCustomer;
     global.redeemDraftPoints = redeemDraftPoints;
+    global.redeemAllDraftPoints = redeemAllDraftPoints;
     global.applyDraftVoucher = applyDraftVoucher;
     global.pickDraftVoucher = pickDraftVoucher;
     global.removeDraftVoucher = removeDraftVoucher;

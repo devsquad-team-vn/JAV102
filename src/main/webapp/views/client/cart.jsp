@@ -30,13 +30,13 @@
     <c:when test="${param.msg eq 'empty'}"><div class="alert alert-warning py-2 small">Giỏ hàng đang trống. Vui lòng chọn món trước khi thanh toán.</div></c:when>
 </c:choose>
 
-<div class="card-poly p-4 mb-4">
+<div class="card-poly p-4 mb-5 pb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
         <div class="d-flex align-items-center gap-3">
             <c:if test="${not empty sessionScope.clientCart}">
                 <label class="d-flex align-items-center gap-2 fw-bold text-espresso cursor-pointer mb-0">
                     <input type="checkbox" id="selectAllTopCb" class="form-check-input" checked onchange="toggleAllCartItems(this.checked)">
-                    <span>Chọn tất cả (${sessionScope.clientCart.size()} cấu hình • ${sessionScope.cartTotalItems} ly)</span>
+                    <span>Chọn tất cả (${sessionScope.clientCart.size()} món • ${sessionScope.cartTotalItems} ly)</span>
                 </label>
             </c:if>
             <c:if test="${empty sessionScope.clientCart}">
@@ -166,7 +166,7 @@
                         <input type="checkbox" id="selectAllBottomCb" class="form-check-input" checked onchange="toggleAllCartItems(this.checked)">
                         <span>Chọn tất cả</span>
                     </label>
-                    <span class="text-muted small">Đã chọn <strong id="selLineCount" class="text-espresso">${sessionScope.clientCart.size()}</strong> mục (<strong id="selDrinkQty">${sessionScope.cartTotalItems}</strong> ly)</span>
+                    <span class="text-muted small">Đã chọn <strong id="selLineCount" class="text-espresso">${sessionScope.clientCart.size()}</strong> món (<strong id="selDrinkQty">${sessionScope.cartTotalItems}</strong> ly)</span>
                 </div>
                 <div class="d-flex align-items-center gap-3 ms-auto">
                     <div class="text-end">

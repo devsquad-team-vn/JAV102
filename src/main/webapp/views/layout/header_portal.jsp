@@ -1,5 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="vi_VN" scope="request"/>
 <%-- @author Khoa (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:set var="navPath" value="${not empty requestScope['jakarta.servlet.forward.servlet_path'] ? requestScope['jakarta.servlet.forward.servlet_path'] : pageContext.request.requestURI}"/>
@@ -15,8 +17,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css?v=202610" rel="stylesheet">
-    <link href="${ctx}/assets/css/portal.css?v=202610" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202619" rel="stylesheet">
+    <link href="${ctx}/assets/css/portal.css?v=202619" rel="stylesheet">
 </head>
 <body class="portal-body">
 <div class="portal-promo-bar text-center">
@@ -62,10 +64,10 @@
             </c:if>
 
             <c:if test="${empty sessionScope.customer}">
-                <a href="${ctx}/khach-hang/dang-nhap" class="btn btn-sm btn-outline-coffee rounded-pill px-3 text-nowrap d-none d-md-inline-flex align-items-center">
+                <a href="${ctx}/khach-hang/dang-nhap" class="btn btn-sm btn-coffee rounded-pill px-3 text-nowrap d-none d-md-inline-flex align-items-center">
                     <i class="bi bi-person me-1"></i>Đăng nhập
                 </a>
-                <a href="${ctx}/khach-hang/kich-hoat-tai-khoan" class="btn btn-sm btn-caramel rounded-pill px-3 text-nowrap d-none d-xl-inline-flex align-items-center">
+                <a href="${ctx}/khach-hang/kich-hoat-tai-khoan" class="btn btn-sm btn-light border text-muted rounded-pill px-3 text-nowrap d-none d-xl-inline-flex align-items-center">
                     <i class="bi bi-key me-1"></i>Kích hoạt PIN
                 </a>
             </c:if>

@@ -9,9 +9,9 @@
 ## 1. PHẠM VI KIỂM THỬ (TEST SCOPE)
 
 * **Trong phạm vi kiểm thử (In-Scope):**
-  * **Tạo hóa đơn tại quầy POS (`/employee/pos/create` & đơn nháp `pos-drafts.js`):** Khởi tạo `DON_HANG` ở trạng thái `PREPARING`, thanh toán `UNPAID`, liên kết ca đang mở `PHIEN_CA_LAM_VIEC` (`idCaLam`), giới hạn tối đa `3` đơn nháp cục bộ không tạo mã rác DB.
+  * **Tạo hóa đơn tại quầy POS (`/employee/pos/create` & 3 Bill sẵn `pos-drafts.js`):** Khởi tạo `DON_HANG` từ `Bill 1 / Bill 2 / Bill 3` cục bộ không tạo mã rác DB và chỉ ghi `PAID`/`COMPLETED` khi thanh toán thành công, gắn ca đang mở `PHIEN_CA_LAM_VIEC` (`idCaLam`).
   * **Xử lý chi tiết món (`/employee/pos/add-item`, `/update-qty`):** Thêm đồ uống theo kích cỡ `KICH_CO_SAN_PHAM`, gộp số lượng nếu trùng kích cỡ/đường/đá/topping, tăng/giảm số lượng, xóa dòng khi `soLuong <= 0`, tự tính lại `tongTienMon` & `tongThanhToan`.
-  * **Gắn khách hàng & Áp dụng Voucher (`/attach-customer`, `/apply-voucher`):** Tra cứu SĐT `KHACH_HANG`, xác thực PIN/4 số cuối SĐT trước khi đổi điểm, kiểm tra `donToiThieu` của `KHUYEN_MAI`, tính giảm giá `%` (có trần `giamToiDa`) hoặc tiền cố định.
+  * **Gắn khách hàng & Áp dụng Voucher (`/attach-customer`, `/apply-voucher`):** Tra cứu SĐT `KHACH_HANG` để đổi điểm trực tiếp tại quầy, kiểm tra `donToiThieu` của `KHUYEN_MAI`, tính giảm giá `%` (có trần `giamToiDa`) hoặc tiền cố định.
   * **Thanh toán & Hủy đơn POS (`/checkout`, `/cancel`):** Thanh toán `CASH` / `QR_TRANSFER`, server tính lại giá từ DB, tính tiền thối lại, cộng điểm (`10.000đ = 1 điểm`), cập nhật doanh thu két ca làm; hủy đơn có ghi nhận `lyDoHuy`.
   * **Quản lý hóa đơn toàn quán (`/manager/bills`, `/detail`, `/update-status`, `/cancel`, `/confirm-refund`):** Lọc trạng thái, phân trang **10 đơn/trang**, duyệt & cập nhật trạng thái đơn Web (`PENDING_CONFIRM -> PREPARING -> READY -> COMPLETED`), hủy đơn kèm hoàn tiền `REFUNDED` & ghi `NHAT_KY_HE_THONG`, đẩy cập nhật real-time qua `@ServerEndpoint("/ws/orders")`.
 * **Ngoài phạm vi kiểm thử (Out-of-Scope):**

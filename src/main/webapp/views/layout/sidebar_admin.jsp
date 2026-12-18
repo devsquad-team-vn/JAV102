@@ -5,7 +5,9 @@
 <c:set var="navPath" value="${not empty requestScope['jakarta.servlet.forward.servlet_path'] ? requestScope['jakarta.servlet.forward.servlet_path'] : pageContext.request.requestURI}"/>
 <aside class="admin-sidebar rail-collapsed" id="adminSidebar">
     <div class="admin-sidebar-brand">
-        <a href="${ctx}/trang-chu" class="v22-brand-mark" data-tooltip="Trang chủ Khách PolyCoffee" title="Trang chủ Khách PolyCoffee">//</a>
+        <a href="${sessionScope.user.vaiTro eq 'ADMIN' ? ctx.concat('/manager/statistics') : ctx.concat('/employee/pos')}"
+           class="v22-brand-mark" data-tooltip="${sessionScope.user.vaiTro eq 'ADMIN' ? 'Thống kê Quản trị' : 'Màn hình POS'}"
+           title="${sessionScope.user.vaiTro eq 'ADMIN' ? 'Thống kê Quản trị' : 'Màn hình POS'}"><i class="bi bi-cup-hot-fill"></i></a>
         <div class="admin-brand-text min-w-0">
             <div class="fw-bold fs-6 lh-1 text-white text-truncate">PolyCoffee</div>
             <div class="small text-truncate" style="color:#7CE7C6;font-size:0.7rem;">Botanical Backoffice</div>
@@ -34,11 +36,13 @@
            data-tooltip="Điều phối Đơn Online" title="Điều phối Đơn Online">
             <i class="bi bi-bag-check"></i> <span class="admin-nav-label">Điều phối Đơn Online</span>
         </a>
-        <a href="${ctx}/employee/my-bills"
-           class="admin-nav-link ${navPath.contains('/my-bills') ? 'active' : ''}"
-           data-tooltip="Đơn hàng của tôi" title="Đơn hàng của tôi">
-            <i class="bi bi-receipt"></i> <span class="admin-nav-label">Đơn hàng của tôi</span>
-        </a>
+        <c:if test="${sessionScope.user.vaiTro ne 'ADMIN'}">
+            <a href="${ctx}/employee/my-bills"
+               class="admin-nav-link ${navPath.contains('/my-bills') ? 'active' : ''}"
+               data-tooltip="Đơn hàng của tôi" title="Đơn hàng của tôi">
+                <i class="bi bi-receipt"></i> <span class="admin-nav-label">Đơn hàng của tôi</span>
+            </a>
+        </c:if>
         <a href="${ctx}/employee/shift"
            class="admin-nav-link ${navPath.contains('/shift') ? 'active' : ''}"
            data-tooltip="Đóng / Mở Ca làm" title="Đóng / Mở Ca làm">

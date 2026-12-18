@@ -113,13 +113,6 @@ textarea:focus-visible,
     transition: background-color 0.15s var(--pc-ease), border-color 0.15s var(--pc-ease), box-shadow 0.15s var(--pc-ease);
 }
 
-.form-select {
-    padding-right: 2.25rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .form-control:focus,
 .form-select:focus {
     background-color: #FFFFFF;
@@ -530,23 +523,6 @@ textarea:focus-visible,
         border: none !important;
         padding: 4mm !important;
     }
-}
-
-/* Select Consistency & Anti-Overflow Rules */
-select.form-select {
-    -webkit-appearance: none !important;
-    -moz-appearance: none !important;
-    appearance: none !important;
-    background-repeat: no-repeat !important;
-    background-position: right 0.75rem center !important;
-    background-size: 16px 12px !important;
-    height: 40px;
-    padding: 0.4rem 2.25rem 0.4rem 0.85rem;
-    line-height: 1.4;
-}
-select.form-select-sm {
-    height: 34px;
-    padding: 0.22rem 2rem 0.22rem 0.65rem;
 }
 
 /* Desktop Table Compactness (prevent wide-table horizontal scroll at 1280px) */

@@ -86,20 +86,20 @@ public class AuthServlet extends HttpServlet {
         String password = ParamUtil.getString(request, "password");
 
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
-            request.setAttribute("message", "Vui long nhap day du Email/Ten dang nhap va Mat khau!");
+            request.setAttribute("message", "Vui lòng nhập đầy đủ Email/Tên đăng nhập và Mật khẩu!");
             request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
             return;
         }
 
         NhanVien user = nhanVienDAO.findByEmail(email);
         if (user == null) {
-            request.setAttribute("message", "Tai khoan khong dung!");
+            request.setAttribute("message", "Tài khoản không đúng!");
             request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
             return;
         }
 
         if (Boolean.FALSE.equals(user.getDangHoatDong())) {
-            request.setAttribute("message", "Tai khoan da bi khoa!");
+            request.setAttribute("message", "Tài khoản đã bị khóa!");
             request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
             return;
         }
@@ -107,7 +107,7 @@ public class AuthServlet extends HttpServlet {
         Date now = new Date();
         if (user.getKhoaDenLuc() != null && user.getKhoaDenLuc().after(now)) {
             long minsLeft = Math.max(1, (user.getKhoaDenLuc().getTime() - now.getTime() + 59999) / 60000);
-            request.setAttribute("message", "Tai khoan dang bi tam khoa do sai mat khau nhieu lan. Thu lai sau " + minsLeft + " phut!");
+            request.setAttribute("message", "Tài khoản đang bị tạm khóa do sai mật khẩu nhiều lần. Thử lại sau " + minsLeft + " phút!");
             request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
             return;
         }
@@ -118,10 +118,10 @@ public class AuthServlet extends HttpServlet {
             if (fails >= MAX_FAILED_ATTEMPTS) {
                 user.setKhoaDenLuc(new Date(System.currentTimeMillis() + LOCK_DURATION_MS));
                 nhanVienDAO.update(user);
-                request.setAttribute("message", "Ban da nhap sai qua " + MAX_FAILED_ATTEMPTS + " lan. Tai khoan bi tam khoa 15 phut!");
+                request.setAttribute("message", "Bạn đã nhập sai quá " + MAX_FAILED_ATTEMPTS + " lần. Tài khoản bị tạm khóa 15 phút!");
             } else {
                 nhanVienDAO.update(user);
-                request.setAttribute("message", "Mat khau khong dung! (" + fails + "/" + MAX_FAILED_ATTEMPTS + ")");
+                request.setAttribute("message", "Mật khẩu không đúng! (" + fails + "/" + MAX_FAILED_ATTEMPTS + ")");
             }
             request.getRequestDispatcher("/views/auth/login.jsp").forward(request, response);
             return;

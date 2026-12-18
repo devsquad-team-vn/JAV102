@@ -213,9 +213,8 @@ public class PosCustomerVoucherService {
             helper.writeJson(resp, "{\"ok\":false,\"message\":\"Không tìm thấy SĐT thành viên\"}");
             return;
         }
-        HttpSession session = req.getSession(false);
-        boolean verified = session != null && Boolean.TRUE.equals(session.getAttribute(SESSION_VERIFIED_CUST_PREFIX + kh.getIdKhachHang()));
-        helper.writeJson(resp, "{\"ok\":true,\"customer\":" + helper.customerToJson(kh, verified) + "}");
+        req.getSession(true).setAttribute(SESSION_VERIFIED_CUST_PREFIX + kh.getIdKhachHang(), Boolean.TRUE);
+        helper.writeJson(resp, "{\"ok\":true,\"customer\":" + helper.customerToJson(kh, true) + "}");
     }
 
     public void apiQuickCustomer(HttpServletRequest req, HttpServletResponse resp, NhanVien user) throws IOException {

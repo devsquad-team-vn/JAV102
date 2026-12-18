@@ -15,6 +15,9 @@
     </a>
 </div>
 
+<c:if test="${param.msg eq 'cancelled'}">
+    <div class="alert alert-info alert-dismissible fade show">Đã hủy hóa đơn và ghi nhận Nhật ký hệ thống!<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+</c:if>
 <c:if test="${param.msg eq 'status_ok'}">
     <div class="alert alert-success alert-dismissible fade show">Đã cập nhật trạng thái đơn hàng!<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
 </c:if>
@@ -33,6 +36,7 @@
 
 <div class="row g-4">
     <div class="col-lg-5">
+        <c:set var="isRefundPending" value="${bill.trangThaiDon eq 'CANCELLED' and bill.trangThaiTt eq 'PAID' and bill.tongThanhToan gt 0}"/>
         <div class="card card-poly p-3 bg-white mb-3">
             <h5 class="fw-bold mb-3">Thông tin chung</h5>
             <ul class="list-group list-group-flush small">
@@ -47,7 +51,8 @@
                         </c:choose>
                     </strong>
                 </li>
-                <li class="list-group-item d-flex justify-content-between"><span>Nhân viên:</span><strong><c:out value="${empty staff ? 'Đơn Online' : staff.hoTen}"/></strong></li>
+                <li class="list-group-item d-flex justify-content-between"><span>Nhân viên:</span><strong><c:out value="${empty staff ? (empty cancelActorName ? 'Đơn Online' : cancelActorName) : staff.hoTen}"/></strong></li>
+                <li class="list-group-item d-flex justify-content-between"><span>Ca làm việc:</span><strong><code><c:out value="${not empty shift ? shift.maCaLam : (not empty cancelShiftCode ? cancelShiftCode : 'Chưa gắn ca')}"/></code></strong></li>
                 <li class="list-group-item d-flex justify-content-between"><span>Khách hàng:</span><strong><c:out value="${empty customer ? 'Khách vãng lai' : customer.hoTen}"/></strong></li>
                 <c:if test="${not empty bill.maNhanDo}">
                     <li class="list-group-item d-flex justify-content-between"><span>Mã nhận đồ:</span><strong class="text-danger fs-6"><c:out value="${bill.maNhanDo}"/></strong></li>
@@ -64,8 +69,9 @@
                 <li class="list-group-item d-flex justify-content-between"><span>Tổng thanh toán:</span><strong class="text-danger fs-5"><fmt:formatNumber value="${bill.tongThanhToan}" type="number"/> đ</strong></li>
                 <li class="list-group-item d-flex justify-content-between"><span>Trạng thái TT / Đơn:</span>
                     <span>
-                        <span class="badge ${bill.trangThaiTt eq 'PAID' ? 'bg-success' : (bill.trangThaiTt eq 'REFUNDED' ? 'bg-warning text-dark' : 'bg-secondary')}">
+                        <span class="badge ${isRefundPending ? 'bg-warning text-dark' : (bill.trangThaiTt eq 'PAID' ? 'bg-success' : (bill.trangThaiTt eq 'REFUNDED' ? 'bg-info text-dark' : 'bg-secondary'))}">
                             <c:choose>
+                                <c:when test="${isRefundPending}">Chờ hoàn tiền</c:when>
                                 <c:when test="${bill.trangThaiTt eq 'PAID'}">Đã thanh toán</c:when>
                                 <c:when test="${bill.trangThaiTt eq 'REFUNDED'}">Đã hoàn tiền</c:when>
                                 <c:otherwise>Chưa thanh toán</c:otherwise>
@@ -83,11 +89,33 @@
                         </span>
                     </span>
                 </li>
-                <c:if test="${not empty bill.lyDoHuy}">
-                    <li class="list-group-item text-danger">Lý do hủy: <c:out value="${bill.lyDoHuy}"/></li>
+                <c:if test="${bill.trangThaiDon eq 'CANCELLED'}">
+                    <li class="list-group-item bg-danger-subtle text-danger">
+                        <div><strong>Lý do hủy:</strong> <c:out value="${empty bill.lyDoHuy ? '(Không ghi)' : bill.lyDoHuy}"/></div>
+                        <c:if test="${not empty cancelActorName}">
+                            <div class="small text-dark mt-1"><strong>Người hủy:</strong> <c:out value="${cancelActorName}"/></div>
+                        </c:if>
+                        <c:if test="${not empty cancelShiftCode}">
+                            <div class="small text-dark"><strong>Ca hủy:</strong> <code><c:out value="${cancelShiftCode}"/></code></div>
+                        </c:if>
+                        <c:if test="${not empty cancelTime}">
+                            <div class="small text-muted pc-num">Thời gian hủy: <fmt:formatDate value="${cancelTime}" pattern="dd/MM/yyyy HH:mm:ss"/></div>
+                        </c:if>
+                    </li>
                 </c:if>
-                <c:if test="${not empty bill.ghiChuHoanTien}">
-                    <li class="list-group-item text-warning">Ghi chú hoàn tiền: <c:out value="${bill.ghiChuHoanTien}"/></li>
+                <c:if test="${not empty bill.ghiChuHoanTien or bill.trangThaiTt eq 'REFUNDED' or not empty refundActorName}">
+                    <li class="list-group-item bg-warning-subtle text-dark">
+                        <div><strong>Ghi chú hoàn tiền:</strong> <c:out value="${empty bill.ghiChuHoanTien ? '—' : bill.ghiChuHoanTien}"/></div>
+                        <c:if test="${not empty refundActorName}">
+                            <div class="small mt-1"><strong>Người hoàn tiền:</strong> <c:out value="${refundActorName}"/></div>
+                        </c:if>
+                        <c:if test="${not empty refundShiftCode}">
+                            <div class="small"><strong>Ca hoàn tiền:</strong> <code><c:out value="${refundShiftCode}"/></code></div>
+                        </c:if>
+                        <c:if test="${not empty refundTime}">
+                            <div class="small text-muted pc-num">Thời gian hoàn: <fmt:formatDate value="${refundTime}" pattern="dd/MM/yyyy HH:mm:ss"/></div>
+                        </c:if>
+                    </li>
                 </c:if>
                 <c:if test="${not empty bill.soSaoDanhGia}">
                     <li class="list-group-item">
@@ -145,11 +173,16 @@
             </div>
         </c:if>
 
-        <c:if test="${empty readOnlyStaffView and bill.trangThaiDon eq 'CANCELLED' and bill.trangThaiTt eq 'PAID'}">
+        <c:if test="${empty readOnlyStaffView and isRefundPending}">
             <div class="card card-poly p-3 bg-white">
+                <h6 class="fw-bold text-espresso mb-2"><i class="bi bi-arrow-counterclockwise text-caramel me-1"></i> Xác nhận hoàn tiền</h6>
                 <form method="post" action="${pageContext.request.contextPath}/manager/bills/confirm-refund"
-                      onsubmit="return confirm('Xác nhận đã chuyển khoản hoàn tiền QR cho khách hàng của hóa đơn này?');">
+                      onsubmit="return confirm('${bill.phuongThucTt eq 'CASH' ? 'Xác nhận đã hoàn tiền mặt cho khách hàng của hóa đơn này?' : 'Xác nhận đã chuyển khoản hoàn tiền QR cho khách hàng của hóa đơn này?'}');">
                     <input type="hidden" name="billId" value="${bill.idDonHang}">
+                    <div class="mb-2">
+                        <input type="text" class="form-control form-control-sm" name="ghiChuHoanTien"
+                               placeholder="Ghi chú / Mã giao dịch hoàn tiền (tùy chọn)...">
+                    </div>
                     <button type="submit" class="btn btn-caramel btn-sm w-100 fw-bold">
                         <i class="bi bi-arrow-counterclockwise me-1"></i> Xác nhận Đã hoàn tiền (REFUNDED)
                     </button>

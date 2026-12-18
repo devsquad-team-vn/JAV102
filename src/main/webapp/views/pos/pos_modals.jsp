@@ -1,6 +1,8 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<fmt:setLocale value="vi_VN"/>
 <%-- @author Kiệt (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
@@ -13,128 +15,100 @@
     <input type="hidden" name="quantity" value="1">
 </form>
 
-<!-- 1. Modal Tùy biến Đồ uống (Thumbnail + 1-Tap Đường/Đá + Topping Cards) -->
+<!-- 1. Modal Tùy biến Đồ uống (2 cột gọn gàng vừa màn hình 1280x800, Sticky Footer) -->
 <div class="modal fade" id="customizeDrinkModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg pos-customize-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg pos-customize-dialog" style="max-width:780px;">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <form action="${ctx}/employee/pos/add-item" method="post" id="posAddItemForm" onsubmit="return submitCustomizeToDraft(event)">
+            <form action="${ctx}/employee/pos/add-item" method="post" id="posAddItemForm" onsubmit="return submitCustomizeToDraft(event)" class="d-flex flex-column" style="max-height:90vh;">
                 <input type="hidden" name="billId" value="${currentBill != null ? currentBill.idDonHang : 0}">
-                <div class="modal-header bg-cream border-bottom align-items-center gap-3 py-3 px-4">
+                <div class="modal-header bg-cream border-bottom align-items-center gap-3 py-2 px-3 flex-shrink-0">
                     <img id="custDrinkThumb" src="${ctx}/assets/img/no-image.svg" alt=""
-                         class="rounded-3 object-fit-cover border flex-shrink-0" style="width:60px;height:60px;">
+                         class="rounded-3 object-fit-cover border flex-shrink-0" style="width:48px;height:48px;">
                     <div class="flex-grow-1 min-w-0">
                         <h5 class="modal-title fw-bold text-espresso text-truncate mb-0" id="custDrinkTitle">Tùy biến món</h5>
-                        <div class="small text-muted">Chọn kích cỡ, tỷ lệ đường đá và topping thêm</div>
+                        <div class="small text-muted">Chọn kích cỡ, đường đá và topping thêm</div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-3 p-sm-4">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-espresso mb-2">1. Kích cỡ (Size)</label>
-                        <div id="custSizeGroup" class="d-flex flex-wrap gap-2"></div>
-                    </div>
-
-                    <div id="custSugarIceBox" class="mb-3">
-                        <div class="mb-3">
-                            <label class="form-label fw-bold text-espresso mb-2">2. Mức Đường</label>
-                            <div class="option-pill-group">
-                                <c:forTokens items="100%,70%,50%,30%,0%" delims="," var="sg" varStatus="st">
-                                    <input type="radio" class="btn-check pos-sugar-rad" name="mucDuong" id="posSg_${st.index}" value="${sg}" ${st.first ? 'checked' : ''}>
-                                    <label class="btn" for="posSg_${st.index}">${sg}</label>
-                                </c:forTokens>
+                <div class="modal-body p-3 overflow-y-auto">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-espresso mb-1">1. Kích cỡ (Size)</label>
+                                <div id="custSizeGroup" class="d-flex flex-wrap gap-2"></div>
                             </div>
-                        </div>
-                        <div>
-                            <label class="form-label fw-bold text-espresso mb-2">3. Mức Đá</label>
-                            <div class="option-pill-group">
-                                <c:forTokens items="100%,70%,50%,0%,Đá riêng" delims="," var="ic" varStatus="st">
-                                    <input type="radio" class="btn-check pos-ice-rad" name="mucDa" id="posIc_${st.index}" value="${ic}" ${st.first ? 'checked' : ''}>
-                                    <label class="btn" for="posIc_${st.index}">${ic}</label>
-                                </c:forTokens>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div id="custToppingBox" class="mb-3">
-                        <label class="form-label fw-bold text-espresso mb-2">4. Topping thêm</label>
-                        <div class="row g-2" style="max-height:290px;overflow-y:auto;padding-right:4px;">
-                            <c:forEach items="${availableToppings}" var="tp">
-                                <div class="col-12 col-sm-6">
-                                    <label class="topping-tile">
-                                        <span class="d-flex align-items-center gap-2 min-w-0">
-                                            <input type="checkbox" class="form-check-input m-0 flex-shrink-0 pos-topping-cb"
-                                                   name="toppingIds" value="${tp.idTopping}"
-                                                   data-name="<c:out value='${tp.tenTopping}'/>"
-                                                   data-price="${tp.giaTopping}" onchange="recalcCustModal()">
-                                            <span class="fw-semibold text-espresso"><c:out value="${tp.tenTopping}"/></span>
-                                        </span>
-                                        <span class="fw-bold text-caramel text-nowrap pc-num">+<fmt:formatNumber value="${tp.giaTopping}" type="number"/>đ</span>
-                                    </label>
+                            <div id="custSugarIceBox">
+                                <div class="mb-2">
+                                    <label class="form-label fw-bold small text-espresso mb-1">2. Mức Đường</label>
+                                    <div class="option-pill-group">
+                                        <c:forTokens items="100%,70%,50%,30%,0%" delims="," var="sg" varStatus="st">
+                                            <input type="radio" class="btn-check pos-sugar-rad" name="mucDuong" id="posSg_${st.index}" value="${sg}" ${st.first ? 'checked' : ''}>
+                                            <label class="btn btn-sm" for="posSg_${st.index}">${sg}</label>
+                                        </c:forTokens>
+                                    </div>
                                 </div>
-                            </c:forEach>
-                            <c:if test="${empty availableToppings}">
-                                <div class="col-12 small text-muted">Hiện chưa có topping khả dụng.</div>
-                            </c:if>
-                        </div>
-                    </div>
-
-                    <div class="row g-3 align-items-end pt-1">
-                        <div class="col-5 col-sm-4">
-                            <label class="form-label fw-bold text-espresso mb-2">Số lượng</label>
-                            <div class="input-group">
-                                <button type="button" class="btn btn-outline-secondary px-3 fw-bold fs-5" onclick="stepCustQty(-1)">-</button>
-                                <input type="number" name="quantity" id="custQty" class="form-control text-center fw-bold fs-6 pc-num" value="1" min="1" onchange="recalcCustModal()">
-                                <button type="button" class="btn btn-outline-secondary px-3 fw-bold fs-5" onclick="stepCustQty(1)">+</button>
+                                <div>
+                                    <label class="form-label fw-bold small text-espresso mb-1">3. Mức Đá</label>
+                                    <div class="option-pill-group">
+                                        <c:forTokens items="100%,70%,50%,0%,Đá riêng" delims="," var="ic" varStatus="st">
+                                            <input type="radio" class="btn-check pos-ice-rad" name="mucDa" id="posIc_${st.index}" value="${ic}" ${st.first ? 'checked' : ''}>
+                                            <label class="btn btn-sm" for="posIc_${st.index}">${ic}</label>
+                                        </c:forTokens>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-7 col-sm-8">
-                            <label class="form-label fw-bold text-espresso mb-2">Ghi chú pha chế</label>
-                            <input type="text" name="ghiChuPhaChe" id="custNote" class="form-control" placeholder="Ít sữa đặc, ly giấy...">
+
+                        <div class="col-md-6">
+                            <div id="custToppingBox" class="mb-2">
+                                <label class="form-label fw-bold small text-espresso mb-1">4. Topping thêm</label>
+                                <div class="row g-1" style="max-height:190px;overflow-y:auto;padding-right:4px;">
+                                    <c:forEach items="${availableToppings}" var="tp">
+                                        <div class="col-12">
+                                            <label class="topping-tile py-1 px-2">
+                                                <span class="d-flex align-items-center gap-2 min-w-0">
+                                                    <input type="checkbox" class="form-check-input m-0 flex-shrink-0 pos-topping-cb"
+                                                           name="toppingIds" value="${tp.idTopping}"
+                                                           data-name="<c:out value='${tp.tenTopping}'/>"
+                                                           data-price="${tp.giaTopping}" onchange="recalcCustModal()">
+                                                    <span class="fw-semibold text-espresso small"><c:out value="${tp.tenTopping}"/></span>
+                                                </span>
+                                                <span class="fw-bold text-caramel text-nowrap pc-num small">+<fmt:formatNumber value="${tp.giaTopping}" type="number"/>đ</span>
+                                            </label>
+                                        </div>
+                                    </c:forEach>
+                                    <c:if test="${empty availableToppings}">
+                                        <div class="col-12 small text-muted">Hiện chưa có topping khả dụng.</div>
+                                    </c:if>
+                                </div>
+                            </div>
+
+                            <div class="row g-2 align-items-end pt-1">
+                                <div class="col-5">
+                                    <label class="form-label fw-bold small text-espresso mb-1">Số lượng</label>
+                                    <div class="input-group input-group-sm">
+                                        <button type="button" class="btn btn-outline-secondary px-2 fw-bold" onclick="stepCustQty(-1)">-</button>
+                                        <input type="number" name="quantity" id="custQty" class="form-control text-center fw-bold pc-num" value="1" min="1" onchange="recalcCustModal()">
+                                        <button type="button" class="btn btn-outline-secondary px-2 fw-bold" onclick="stepCustQty(1)">+</button>
+                                    </div>
+                                </div>
+                                <div class="col-7">
+                                    <label class="form-label fw-bold small text-espresso mb-1">Ghi chú pha chế</label>
+                                    <input type="text" name="ghiChuPhaChe" id="custNote" class="form-control form-control-sm" placeholder="Ít sữa đặc, ly giấy...">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-cream justify-content-between py-3 px-4">
+                <div class="modal-footer bg-cream justify-content-between py-2 px-3 flex-shrink-0 border-top">
                     <div>
                         <span class="small text-muted">Tạm tính món:</span>
-                        <div class="fs-4 fw-bold text-caramel pc-num" id="custTotalPreview">0đ</div>
+                        <span class="fs-5 fw-bold text-caramel pc-num ms-1" id="custTotalPreview">0đ</span>
                     </div>
                     <button type="submit" class="btn btn-caramel rounded-pill px-4 py-2 fw-bold">
                         <i class="bi bi-plus-circle me-1"></i>Thêm vào đơn hàng
                     </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- 2. Modal Tạo đơn nháp tại quầy (Lưu localStorage, tối đa 3 đơn chờ) -->
-<div class="modal fade" id="newBillModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow rounded-4">
-            <form onsubmit="return handleNewDraftModalSubmit(event)">
-                <div class="modal-header bg-cream">
-                    <h6 class="modal-title fw-bold text-espresso">Mở Đơn Nháp Mới Tại Quầy</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Hình thức phục vụ</label>
-                        <select id="newDraftService" name="hinhThucPhucVu" class="form-select">
-                            <option value="DINE_IN">Tại quán (Dine-in)</option>
-                            <option value="TAKE_AWAY">Mang đi (Take-away)</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Số bàn / Thẻ rung</label>
-                        <input type="text" id="newDraftTable" name="soBanTheRung" class="form-control" placeholder="Bàn 04 / Thẻ 12">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">SĐT Thành viên (Nếu có)</label>
-                        <input type="text" id="newDraftPhone" name="customerPhone" class="form-control" placeholder="09xxxxxxxx">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-coffee w-100">Mở đơn nháp</button>
                 </div>
             </form>
         </div>
@@ -182,10 +156,14 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div class="mb-3">
+                    <input type="search" id="stockSearchInput" class="form-control form-control-sm"
+                           placeholder="Tìm nhanh đồ uống hoặc topping..." oninput="filterStockModal()">
+                </div>
                 <h6 class="fw-bold text-coffee mb-2">Đồ uống</h6>
                 <div class="row g-2 mb-4">
                     <c:forEach items="${stockToggleDrinks}" var="sd">
-                        <div class="col-md-6">
+                        <div class="col-md-6 stock-toggle-item" data-name="<c:out value='${sd.tenSanPham}'/>">
                             <div class="d-flex justify-content-between align-items-center p-2 border rounded-3 bg-white">
                                 <div>
                                     <div class="fw-semibold small"><c:out value="${sd.tenSanPham}"/></div>
@@ -209,7 +187,7 @@
                 <h6 class="fw-bold text-coffee mb-2">Topping</h6>
                 <div class="row g-2">
                     <c:forEach items="${allToppings}" var="tp">
-                        <div class="col-md-6">
+                        <div class="col-md-6 stock-toggle-item" data-name="<c:out value='${tp.tenTopping}'/>">
                             <div class="d-flex justify-content-between align-items-center p-2 border rounded-3 bg-white">
                                 <div>
                                     <div class="fw-semibold small"><c:out value="${tp.tenTopping}"/></div>
@@ -233,6 +211,16 @@
         </div>
     </div>
 </div>
+<script>
+function filterStockModal() {
+    const inp = document.getElementById('stockSearchInput');
+    const q = inp ? inp.value.trim().toLowerCase() : '';
+    document.querySelectorAll('#stockToggleModal .stock-toggle-item').forEach(function (el) {
+        const name = (el.dataset.name || '').toLowerCase();
+        el.style.display = (!q || name.includes(q)) ? '' : 'none';
+    });
+}
+</script>
 
 <!-- 5. Modal Chọn Voucher nhanh -->
 <div class="modal fade" id="voucherPickerModal" tabindex="-1">
@@ -252,7 +240,7 @@
                                 Giảm: <fmt:formatNumber value="${km.giaTriGiam}" type="number"/>${km.loaiGiamGia eq 'PERCENT' ? '%' : 'đ'}
                             </div>
                         </div>
-                        <button type="button" class="btn btn-sm btn-caramel" onclick="pickDraftVoucher('<c:out value="${km.maCodeKm}"/>')">Áp dụng</button>
+                        <button type="button" class="btn btn-sm btn-caramel pos-voucher-pick-btn text-nowrap" data-min="${km.donToiThieu}" onclick="pickDraftVoucher('<c:out value="${km.maCodeKm}"/>')">Áp dụng</button>
                     </div>
                 </c:forEach>
                 <c:if test="${empty activeVouchers}">
@@ -323,7 +311,8 @@
                     <div>Kênh: ${rb.kenhBan} (${rb.hinhThucPhucVu}) ${not empty rb.soBanTheRung ? '- '.concat(rb.soBanTheRung) : ''}</div>
                     <div>Ngày: <fmt:formatDate value="${rb.ngayTao}" pattern="dd/MM/yyyy HH:mm"/></div>
                     <c:if test="${not empty rc}">
-                        <div>Khách hàng: <c:out value="${rc.hoTen}"/> (<c:out value="${rc.soDienThoai}"/>)</div>
+                        <c:set var="maskedReceiptPhone" value="${not empty sessionScope.lastReceiptCustomerMaskedPhone ? sessionScope.lastReceiptCustomerMaskedPhone : (fn:length(rc.soDienThoai) ge 7 ? fn:substring(rc.soDienThoai,0,3).concat('****').concat(fn:substring(rc.soDienThoai, fn:length(rc.soDienThoai)-3, fn:length(rc.soDienThoai))) : '***')}"/>
+                        <div>Khách hàng: <c:out value="${rc.hoTen}"/> (<c:out value="${maskedReceiptPhone}"/>)</div>
                         <div>Hạng: <strong><c:out value="${rc.hangThanhVien}"/></strong> • Điểm khả dụng: ${rc.diemKhaDung}đ</div>
                     </c:if>
                     <div class="thermal-divider"></div>
@@ -377,7 +366,7 @@
                         <div class="thermal-pin-box">
                             <div style="font-size:10px;">KÍCH HOẠT TÀI KHOẢN THÀNH VIÊN</div>
                             <div style="font-size:16px;font-weight:bold;letter-spacing:3px;"><c:out value="${rc.maPinKichHoat}"/></div>
-                            <div style="font-size:10px;">Dùng SĐT + PIN tại web /khach-hang/kich-hoat-tai-khoan</div>
+                            <div style="font-size:10px;">Dùng SĐT + PIN + OTP Gmail tại /khach-hang/kich-hoat-tai-khoan</div>
                         </div>
                     </c:if>
                     <div class="thermal-divider"></div>

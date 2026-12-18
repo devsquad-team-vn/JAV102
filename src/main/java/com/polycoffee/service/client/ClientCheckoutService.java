@@ -75,6 +75,21 @@ public class ClientCheckoutService {
         HttpSession session = req.getSession();
         List<WebCartItem> checkoutItems = cartService.getCheckoutItems(session);
         if (checkoutItems.isEmpty()) {
+            List<WebCartItem> cart = cartService.getOrCreateCart(session);
+            if (!cart.isEmpty()) {
+                List<WebCartItem> allItems = new ArrayList<>();
+                Set<String> allSigs = new HashSet<>();
+                for (WebCartItem item : cart) {
+                    allItems.add(cartService.copyCartItem(item));
+                    allSigs.add(cartService.buildCartSignature(item.getDetail(), item.getToppings()));
+                }
+                session.setAttribute("checkoutItems", allItems);
+                session.setAttribute("checkoutSelectedSignatures", allSigs);
+                session.setAttribute("checkoutMode", "FROM_CART");
+                checkoutItems = allItems;
+            }
+        }
+        if (checkoutItems.isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/gio-hang?msg=no_selection");
             return;
         }

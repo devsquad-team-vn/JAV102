@@ -29,15 +29,16 @@
         <input type="hidden" name="existingImage" value="<c:out value='${drink.hinhAnh}'/>">
 
         <div class="row g-3">
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">Mã sản phẩm <span class="badge bg-light text-muted border fw-normal">Tự sinh</span></label>
-                <input type="text" class="form-control" name="maSanPham"
-                       placeholder="Tự sinh tự động khi lưu (VD: SP0001)"
-                       value="<c:out value='${drink.maSanPham}'/>" readonly>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Loại đồ uống <span class="text-danger">*</span></label>
-                <select class="form-select" name="idDanhMuc" required>
+            <c:if test="${isEdit}">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Mã sản phẩm</label>
+                    <input type="text" class="form-control bg-light" name="maSanPham"
+                           value="<c:out value='${drink.maSanPham}'/>" readonly>
+                </div>
+            </c:if>
+            <div class="${isEdit ? 'col-md-4' : 'col-md-6'}">
+                <label class="form-label fw-semibold">Danh mục <span class="text-danger">*</span></label>
+                <select class="form-select" name="idDanhMuc" id="drinkCategorySelect" required onchange="autoAdjustDrinkOptions()">
                     <option value="0">-- Chọn danh mục --</option>
                     <c:forEach items="${categories}" var="cat">
                         <option value="${cat.idDanhMuc}" ${drink.idDanhMuc == cat.idDanhMuc ? 'selected' : ''}>
@@ -47,7 +48,7 @@
                 </select>
                 <c:if test="${not empty errorCategory}"><div class="text-danger small mt-1"><c:out value="${errorCategory}"/></div></c:if>
             </div>
-            <div class="col-md-2">
+            <div class="${isEdit ? 'col-md-2' : 'col-md-3'}">
                 <label class="form-label fw-semibold">Thứ tự hiển thị</label>
                 <input type="number" min="0" class="form-control" name="thuTuHienThi"
                        value="${empty drink or empty drink.thuTuHienThi ? 1 : drink.thuTuHienThi}">
@@ -55,33 +56,27 @@
             <div class="col-md-3">
                 <label class="form-label fw-semibold">Trạng thái</label>
                 <select class="form-select" name="trangThai">
-                    <option value="AVAILABLE" ${empty drink.trangThai or drink.trangThai eq 'AVAILABLE' ? 'selected' : ''}>AVAILABLE (Đang bán)</option>
-                    <option value="OUT_OF_STOCK" ${drink.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>OUT_OF_STOCK (Tạm hết)</option>
-                    <option value="DISCONTINUED" ${drink.trangThai eq 'DISCONTINUED' ? 'selected' : ''}>DISCONTINUED (Ngừng bán)</option>
+                    <option value="AVAILABLE" ${empty drink.trangThai or drink.trangThai eq 'AVAILABLE' ? 'selected' : ''}>Đang bán</option>
+                    <option value="OUT_OF_STOCK" ${drink.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>Tạm hết</option>
+                    <option value="DISCONTINUED" ${drink.trangThai eq 'DISCONTINUED' ? 'selected' : ''}>Ngừng bán</option>
                 </select>
             </div>
 
-            <div class="col-md-5">
-                <label class="form-label fw-semibold">Tên đồ uống <span class="text-danger">*</span></label>
+            <div class="col-md-7">
+                <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
                 <input type="text" class="form-control" name="tenSanPham" required placeholder="VD: Cà phê Sữa Đá"
                        value="<c:out value='${drink.tenSanPham}'/>">
                 <c:if test="${not empty errorName}"><div class="text-danger small mt-1"><c:out value="${errorName}"/></div></c:if>
             </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">Giá Size M mặc định (VNĐ) <span class="text-danger">*</span></label>
-                <input type="number" class="form-control" name="giaBan" min="1000" step="1000" required
-                       value="${empty sizeM ? (empty defaultPrice ? 35000 : defaultPrice) : sizeM.giaBan}">
-                <c:if test="${not empty errorPrice}"><div class="text-danger small mt-1"><c:out value="${errorPrice}"/></div></c:if>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Hình ảnh đồ uống</label>
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Hình ảnh minh họa</label>
                 <div class="d-flex align-items-center gap-2">
                     <c:set var="previewSrc" value="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('/') ? pageContext.request.contextPath.concat(drink.hinhAnh) : (not empty drink.hinhAnh ? drink.hinhAnh : pageContext.request.contextPath.concat('/assets/img/no-image.svg'))}"/>
-                    <img id="drinkPreviewImg" src="${previewSrc}" alt="Preview" width="64" height="64"
+                    <img id="drinkPreviewImg" src="${previewSrc}" alt="Preview" width="56" height="56"
                          class="rounded object-fit-cover border flex-shrink-0"
                          onerror="this.src='${pageContext.request.contextPath}/assets/img/no-image.svg'">
                     <div class="flex-grow-1">
-                        <input type="file" class="form-control" name="image" accept="image/*" onchange="previewDrinkImg(this)">
+                        <input type="file" class="form-control form-control-sm" name="image" accept="image/*" onchange="previewDrinkImg(this)">
                         <c:if test="${not empty drink.hinhAnh}">
                             <div class="small text-muted mt-1 text-truncate" style="max-width:220px;"><code><c:out value="${drink.hinhAnh}"/></code></div>
                         </c:if>
@@ -91,32 +86,37 @@
 
             <div class="col-12">
                 <div class="border rounded p-3 bg-light">
-                    <div class="fw-semibold mb-2"><i class="bi bi-rulers"></i> Cấu hình đa Kích cỡ &amp; Trạng thái từng Size (S / M / L)</div>
+                    <div class="fw-semibold mb-2"><i class="bi bi-rulers"></i> Cấu hình Kích cỡ &amp; Giá bán (S / M / L)</div>
                     <div class="row g-2 small">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Size M mặc định (VNĐ) <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" class="form-control" name="giaBan" min="1000" step="1000" required
+                                       value="${empty sizeM ? (empty defaultPrice ? 35000 : defaultPrice) : sizeM.giaBan}">
+                                <select class="form-select" name="statusSizeM" style="max-width:130px">
+                                    <option value="AVAILABLE" ${empty sizeM or sizeM.trangThai eq 'AVAILABLE' ? 'selected' : ''}>Đang bán</option>
+                                    <option value="OUT_OF_STOCK" ${sizeM.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>Tạm hết</option>
+                                </select>
+                            </div>
+                            <c:if test="${not empty errorPrice}"><div class="text-danger small mt-1"><c:out value="${errorPrice}"/></div></c:if>
+                        </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Giá Size S (để trống nếu không bán)</label>
                             <div class="input-group input-group-sm">
                                 <input type="number" class="form-control" name="giaSizeS" min="0" step="1000" placeholder="VD: 29000" value="${sizeS.giaBan}">
                                 <select class="form-select" name="statusSizeS" style="max-width:130px">
-                                    <option value="AVAILABLE" ${empty sizeS or sizeS.trangThai eq 'AVAILABLE' ? 'selected' : ''}>AVAILABLE</option>
-                                    <option value="OUT_OF_STOCK" ${sizeS.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>OUT_OF_STOCK</option>
+                                    <option value="AVAILABLE" ${empty sizeS or sizeS.trangThai eq 'AVAILABLE' ? 'selected' : ''}>Đang bán</option>
+                                    <option value="OUT_OF_STOCK" ${sizeS.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>Tạm hết</option>
                                 </select>
                             </div>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Trạng thái Size M (Bắt buộc)</label>
-                            <select class="form-select form-select-sm" name="statusSizeM">
-                                <option value="AVAILABLE" ${empty sizeM or sizeM.trangThai eq 'AVAILABLE' ? 'selected' : ''}>AVAILABLE (Đang bán)</option>
-                                <option value="OUT_OF_STOCK" ${sizeM.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>OUT_OF_STOCK (Tạm hết)</option>
-                            </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Giá Size L (để trống nếu không bán)</label>
                             <div class="input-group input-group-sm">
                                 <input type="number" class="form-control" name="giaSizeL" min="0" step="1000" placeholder="VD: 45000" value="${sizeL.giaBan}">
                                 <select class="form-select" name="statusSizeL" style="max-width:130px">
-                                    <option value="AVAILABLE" ${empty sizeL or sizeL.trangThai eq 'AVAILABLE' ? 'selected' : ''}>AVAILABLE</option>
-                                    <option value="OUT_OF_STOCK" ${sizeL.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>OUT_OF_STOCK</option>
+                                    <option value="AVAILABLE" ${empty sizeL or sizeL.trangThai eq 'AVAILABLE' ? 'selected' : ''}>Đang bán</option>
+                                    <option value="OUT_OF_STOCK" ${sizeL.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>Tạm hết</option>
                                 </select>
                             </div>
                         </div>
@@ -165,6 +165,18 @@
 </div>
 
 <script>
+const IS_EDIT_DRINK = ${isEdit ? 'true' : 'false'};
+function autoAdjustDrinkOptions() {
+    if (IS_EDIT_DRINK) return;
+    const sel = document.getElementById('drinkCategorySelect');
+    const sg = document.getElementById('chkDuongDa');
+    const tp = document.getElementById('chkTopping');
+    if (!sel || !sg || !tp) return;
+    const txt = (sel.options[sel.selectedIndex]?.text || '').toLowerCase();
+    const isFood = txt.includes('bánh') || txt.includes('combo') || txt.includes('ăn nhẹ');
+    sg.checked = !isFood;
+    tp.checked = !isFood;
+}
 function previewDrinkImg(input) {
     if (!input || !input.files || !input.files[0]) return;
     const reader = new FileReader();

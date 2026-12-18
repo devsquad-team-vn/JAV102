@@ -236,16 +236,15 @@
                         <div class="small text-muted mt-1">Bỏ trống hệ thống tự hẹn sau 20 phút</div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-bold">Phương thức thanh toán (Không áp dụng COD)</label>
-                        <div class="row g-2">
-                            <div class="col-12">
-                                <label class="border rounded-3 p-3 d-flex align-items-center gap-2 bg-cream cursor-pointer">
-                                    <input type="radio" name="phuongThucTt" value="QR_TRANSFER" class="form-check-input" checked>
-                                    <div>
-                                        <div class="fw-bold small text-espresso"><i class="bi bi-qr-code me-1 text-caramel"></i>Chuyển khoản VietQR 24/7 (SePay)</div>
-                                        <div class="text-muted" style="font-size:0.75rem;">Quét mã tự động đối soát giao dịch</div>
-                                    </div>
-                                </label>
+                        <label class="form-label small fw-bold">Hình thức thanh toán</label>
+                        <input type="hidden" name="phuongThucTt" value="QR_TRANSFER">
+                        <div class="border rounded-3 p-3 d-flex align-items-center gap-3 bg-cream">
+                            <span class="rounded-3 d-inline-flex align-items-center justify-content-center bg-white border text-caramel flex-shrink-0" style="width:40px;height:40px;">
+                                <i class="bi bi-qr-code fs-5"></i>
+                            </span>
+                            <div>
+                                <div class="fw-bold small text-espresso">Chuyển khoản VietQR 24/7 (Không áp dụng COD)</div>
+                                <div class="text-muted" style="font-size:0.75rem;">Quét mã tự động đối soát giao dịch qua SePay</div>
                             </div>
                         </div>
                     </div>
@@ -255,7 +254,7 @@
 
         <!-- Cột phải: Voucher, Điểm thưởng & Xác nhận sang cổng QR -->
         <div class="col-lg-5">
-            <div class="card-poly p-4 sticky-top" style="top:84px;">
+            <div class="card-poly p-3 p-md-4 sticky-top" style="top:84px;">
                 <h5 class="fw-bold text-espresso pb-2 mb-3 border-bottom">Ưu đãi &amp; Chi tiết Thanh toán</h5>
 
                 <div class="mb-3">
@@ -346,7 +345,7 @@
                     </c:choose>
                 </div>
 
-                <div class="p-3 rounded-4 bg-cream border mb-4 small">
+                <div class="p-3 rounded-4 bg-cream border mb-3 small">
                     <div class="d-flex justify-content-between mb-1">
                         <span>Tổng tiền món:</span>
                         <strong id="coSubtotal" data-val="${checkoutSubtotal}"><fmt:formatNumber value="${checkoutSubtotal}" type="number"/>đ</strong>
@@ -367,10 +366,10 @@
 
                 <div class="alert alert-info py-2 small mb-3">
                     <i class="bi bi-shield-check me-1"></i>
-                    Đơn hàng chỉ được gửi lên quầy POS pha chế sau khi bạn hoàn tất bước quét mã thanh toán QR tiếp theo.
+                    Đơn chỉ gửi lên quầy pha chế sau khi hoàn tất quét mã QR.
                 </div>
 
-                <button type="submit" class="btn btn-caramel w-100 py-3 fw-bold fs-6 rounded-pill shadow-sm">
+                <button type="submit" class="btn btn-caramel w-100 py-2.5 fw-bold fs-6 rounded-pill shadow-sm">
                     TIẾN HÀNH THANH TOÁN QR &rarr;
                 </button>
             </div>

@@ -38,7 +38,7 @@
         <!-- Cột trái: Ảnh sản phẩm Sticky (inspired by hetcuu chi_tiet_san_pham.jsp) -->
         <div class="col-lg-5">
             <div class="sticky-top" style="top:86px;">
-                <div class="rounded-4 overflow-hidden border position-relative bg-cream" style="height:360px;">
+                <div class="rounded-4 overflow-hidden border position-relative bg-cream" style="height:295px;">
                     <c:choose>
                         <c:when test="${not empty drink.hinhAnh and drink.hinhAnh.startsWith('http')}">
                             <img src="${drink.hinhAnh}" alt="<c:out value='${drink.tenSanPham}'/>"
@@ -87,14 +87,13 @@
                 <c:if test="${not empty category}">
                     <span class="badge bg-caramel-soft text-espresso border"><c:out value="${category.tenDanhMuc}"/></span>
                 </c:if>
-                <code><c:out value="${drink.maSanPham}"/></code>
             </div>
-            <h2 class="fw-bold text-espresso mb-2 font-display"><c:out value="${drink.tenSanPham}"/></h2>
-            <p class="text-muted mb-3"><c:out value="${drink.moTa}"/></p>
+            <h2 class="fw-bold text-espresso mb-1 font-display"><c:out value="${drink.tenSanPham}"/></h2>
+            <p class="text-muted small mb-2"><c:out value="${drink.moTa}"/></p>
 
-            <div class="p-3 rounded-4 bg-cream border mb-4 d-flex justify-content-between align-items-center">
+            <div class="p-2.5 rounded-4 bg-cream border mb-3 d-flex justify-content-between align-items-center">
                 <div>
-                    <div class="small text-muted">Đơn giá cấu hình đang chọn</div>
+                    <div class="small text-muted">Giá tạm tính</div>
                     <div class="fs-3 fw-bold text-caramel pc-num" id="pdTotalPreview">
                         <c:if test="${not empty sizes}"><fmt:formatNumber value="${sizes[0].giaBan}" type="number"/>đ</c:if>
                     </div>
@@ -170,7 +169,7 @@
                     </div>
                 </c:if>
 
-                <div class="row g-3 mb-4 align-items-end">
+                <div class="row g-3 mb-3 align-items-end">
                     <div class="col-sm-4">
                         <label class="form-label fw-bold small text-espresso">Số lượng</label>
                         <div class="input-group">

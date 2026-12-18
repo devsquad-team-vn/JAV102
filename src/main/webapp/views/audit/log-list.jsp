@@ -11,15 +11,15 @@
     </div>
     <form method="get" action="${pageContext.request.contextPath}/manager/audit-logs" class="d-flex flex-wrap gap-2 align-items-center">
         <select class="form-select form-select-sm" name="bangTacDong" style="width:auto;">
-            <option value="">-- Tất cả bảng --</option>
-            <option value="DON_HANG" ${bangTacDong eq 'DON_HANG' ? 'selected' : ''}>DON_HANG</option>
-            <option value="DANH_MUC" ${bangTacDong eq 'DANH_MUC' ? 'selected' : ''}>DANH_MUC</option>
-            <option value="SAN_PHAM" ${bangTacDong eq 'SAN_PHAM' ? 'selected' : ''}>SAN_PHAM</option>
-            <option value="TOPPING" ${bangTacDong eq 'TOPPING' ? 'selected' : ''}>TOPPING</option>
-            <option value="KHUYEN_MAI" ${bangTacDong eq 'KHUYEN_MAI' ? 'selected' : ''}>KHUYEN_MAI</option>
-            <option value="KHACH_HANG" ${bangTacDong eq 'KHACH_HANG' ? 'selected' : ''}>KHACH_HANG</option>
-            <option value="NHAN_VIEN" ${bangTacDong eq 'NHAN_VIEN' ? 'selected' : ''}>NHAN_VIEN</option>
-            <option value="PHIEN_CA_LAM_VIEC" ${bangTacDong eq 'PHIEN_CA_LAM_VIEC' ? 'selected' : ''}>PHIEN_CA_LAM_VIEC</option>
+            <option value="">-- Tất cả đối tượng --</option>
+            <option value="DON_HANG" ${bangTacDong eq 'DON_HANG' ? 'selected' : ''}>Đơn hàng</option>
+            <option value="DANH_MUC" ${bangTacDong eq 'DANH_MUC' ? 'selected' : ''}>Danh mục</option>
+            <option value="SAN_PHAM" ${bangTacDong eq 'SAN_PHAM' ? 'selected' : ''}>Sản phẩm</option>
+            <option value="TOPPING" ${bangTacDong eq 'TOPPING' ? 'selected' : ''}>Topping</option>
+            <option value="KHUYEN_MAI" ${bangTacDong eq 'KHUYEN_MAI' ? 'selected' : ''}>Khuyến mãi</option>
+            <option value="KHACH_HANG" ${bangTacDong eq 'KHACH_HANG' ? 'selected' : ''}>Khách hàng</option>
+            <option value="NHAN_VIEN" ${bangTacDong eq 'NHAN_VIEN' ? 'selected' : ''}>Nhân viên</option>
+            <option value="PHIEN_CA_LAM_VIEC" ${bangTacDong eq 'PHIEN_CA_LAM_VIEC' ? 'selected' : ''}>Ca làm việc</option>
         </select>
         <input type="text" class="form-control form-control-sm" name="loaiHanhDong" placeholder="Loại hành động..."
                value="<c:out value='${loaiHanhDong}'/>" style="width:170px;">
@@ -54,22 +54,71 @@
                         <small class="text-muted d-lg-none pc-num"><fmt:formatDate value="${l.thoiGian}" pattern="dd/MM HH:mm"/></small>
                     </td>
                     <td data-col-role="meta">
-                        <span class="badge bg-primary text-start" style="white-space:normal;"><c:out value="${l.loaiHanhDong}"/></span>
+                        <span class="badge bg-primary text-start" title="<c:out value='${l.loaiHanhDong}'/>" style="white-space:normal;">
+                            <c:choose>
+                                <c:when test="${l.loaiHanhDong eq 'CHECKOUT_POS_BILL'}">Thanh toán POS</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CONFIRM_WEB_ORDER'}">Nhận đơn Online</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'READY_WEB_ORDER'}">Pha xong chờ lấy</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'COMPLETE_WEB_ORDER'}">Giao đơn Online</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CANCEL_WEB_ORDER'}">Hủy đơn Online</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'NO_SHOW_WEB_ORDER'}">Khách không đến</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'ADMIN_CANCEL_BILL'}">Quản lý hủy đơn</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'UPDATE_ORDER_STATUS'}">Cập nhật trạng thái đơn</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CONFIRM_REFUND'}">Xác nhận hoàn tiền</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'OPEN_SHIFT'}">Mở ca làm việc</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CLOSE_SHIFT'}">Chốt ca làm việc</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'TOGGLE_STOCK'}">Bật/tắt hết món</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'QUICK_CREATE_CUSTOMER'}">Tạo nhanh KH POS</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CREATE_TOPPING'}">Thêm Topping</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'UPDATE_TOPPING'}">Cập nhật Topping</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'DELETE_TOPPING'}">Xóa Topping</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CREATE_CATEGORY'}">Thêm Danh mục</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'UPDATE_CATEGORY'}">Cập nhật Danh mục</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'DELETE_CATEGORY'}">Xóa Danh mục</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CREATE_DRINK'}">Thêm Sản phẩm</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'UPDATE_DRINK'}">Cập nhật Sản phẩm</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'DELETE_DRINK'}">Xóa Sản phẩm</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CREATE_STAFF'}">Thêm Nhân viên</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'UPDATE_STAFF'}">Cập nhật Nhân viên</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'LOCK_STAFF' or l.loaiHanhDong eq 'UNLOCK_STAFF' or l.loaiHanhDong eq 'TOGGLE_STAFF'}">Khóa/mở Nhân viên</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'RESET_PASSWORD' or l.loaiHanhDong eq 'SELF_RESET_PASSWORD' or l.loaiHanhDong eq 'REQUEST_RESET_OTP'}">Đặt lại mật khẩu</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CREATE_VOUCHER'}">Thêm Khuyến mãi</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'UPDATE_VOUCHER'}">Cập nhật Khuyến mãi</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'DELETE_VOUCHER'}">Xóa Khuyến mãi</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'CREATE_CUSTOMER'}">Thêm Khách hàng</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'UPDATE_CUSTOMER'}">Cập nhật Khách hàng</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'LOGIN'}">Đăng nhập</c:when>
+                                <c:when test="${l.loaiHanhDong eq 'LOGOUT'}">Đăng xuất</c:when>
+                                <c:otherwise><c:out value="${l.loaiHanhDong}"/></c:otherwise>
+                            </c:choose>
+                        </span>
                     </td>
                     <td data-col-role="detail">
-                        <code><c:out value="${l.bangTacDong}"/>#<c:out value="${l.maBanGhi}"/></code>
+                        <span class="fw-semibold text-espresso">
+                            <c:choose>
+                                <c:when test="${l.bangTacDong eq 'DON_HANG'}">Đơn hàng</c:when>
+                                <c:when test="${l.bangTacDong eq 'PHIEN_CA_LAM_VIEC'}">Ca làm việc</c:when>
+                                <c:when test="${l.bangTacDong eq 'KHACH_HANG'}">Khách hàng</c:when>
+                                <c:when test="${l.bangTacDong eq 'NHAN_VIEN'}">Nhân viên</c:when>
+                                <c:when test="${l.bangTacDong eq 'SAN_PHAM'}">Sản phẩm</c:when>
+                                <c:when test="${l.bangTacDong eq 'DANH_MUC'}">Danh mục</c:when>
+                                <c:when test="${l.bangTacDong eq 'TOPPING'}">Topping</c:when>
+                                <c:when test="${l.bangTacDong eq 'KHUYEN_MAI'}">Khuyến mãi</c:when>
+                                <c:otherwise><c:out value="${l.bangTacDong}"/></c:otherwise>
+                            </c:choose>
+                        </span>
+                        <code class="ms-1 text-nowrap">#<c:out value="${l.maBanGhi}"/></code>
                         <div class="small text-muted pc-num mt-1">IP: <c:out value="${l.diaChiIp}"/></div>
                     </td>
                     <td class="text-end" data-col-role="actions">
                         <div class="action-group">
-                            <code class="text-truncate d-none d-xl-inline-block" style="max-width:140px;"><c:out value="${l.duLieuMoi}"/></code>
                             <button type="button" class="btn btn-sm btn-outline-coffee text-nowrap"
                                     data-action="<c:out value='${l.loaiHanhDong}'/>"
                                     data-target="<c:out value='${l.bangTacDong}#${l.maBanGhi}'/>"
                                     data-old="<c:out value='${l.duLieuCu}'/>"
                                     data-new="<c:out value='${l.duLieuMoi}'/>"
                                     onclick="openAuditDiff(this)">
-                                <i class="bi bi-code-square"></i><span>Xem Diff</span>
+                                <i class="bi bi-eye"></i><span>Chi tiết</span>
                             </button>
                         </div>
                     </td>

@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%-- @author Nam (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <jsp:include page="/views/layout/header_portal.jsp"/>
@@ -107,11 +108,13 @@
             <!-- Tiến trình 4 Bước -->
             <c:choose>
                 <c:when test="${selectedOrder.trangThaiDon eq 'CANCELLED'}">
+                    <c:set var="cleanOrderReason" value="${fn:replace(selectedOrder.lyDoHuy, 'NO_SHOW: ', '')}"/>
                     <div class="alert alert-danger py-2 small mb-3">
                         <i class="bi bi-x-circle-fill me-1"></i>
-                        <strong>Đơn hàng đã bị hủy:</strong> <c:out value="${selectedOrder.lyDoHuy}"/>
+                        <strong>Đơn hàng đã bị hủy:</strong> <c:out value="${cleanOrderReason}"/>
                         <c:if test="${not empty selectedOrder.ghiChuHoanTien}">
-                            <div class="mt-1"><strong>Hoàn tiền:</strong> <c:out value="${selectedOrder.ghiChuHoanTien}"/> (${selectedOrder.trangThaiTt eq 'REFUNDED' ? 'Đã hoàn tiền' : (selectedOrder.trangThaiTt eq 'PAID' ? 'Đã thanh toán' : (selectedOrder.trangThaiTt eq 'UNPAID' ? 'Chưa thanh toán' : selectedOrder.trangThaiTt))})</div>
+                            <c:set var="cleanOrderRefund" value="${fn:replace(fn:replace(selectedOrder.ghiChuHoanTien, 'REFUND_PENDING: ', 'Chờ hoàn tiền: '), 'NO_SHOW', 'Khách không đến')}"/>
+                            <div class="mt-1"><strong>Hoàn tiền:</strong> <c:out value="${cleanOrderRefund}"/> (${selectedOrder.trangThaiTt eq 'REFUNDED' ? 'Đã hoàn tiền' : (selectedOrder.trangThaiTt eq 'PAID' ? 'Chờ hoàn tiền' : (selectedOrder.trangThaiTt eq 'UNPAID' ? 'Chưa thanh toán' : selectedOrder.trangThaiTt))})</div>
                         </c:if>
                     </div>
                 </c:when>

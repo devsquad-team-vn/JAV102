@@ -21,9 +21,9 @@
    - Khóa / Mở khóa tài khoản (`updateStatus`), cấp lại mật khẩu ngẫu nhiên qua Jakarta Mail SMTP (`MailUtil.generateRandomPassword` >= 6 ký tự).
    - Tìm kiếm kết hợp theo Họ tên, Email, Trạng thái + phân trang **10 nhân viên/trang**.
 4. **Phân hệ Tạo, Xử lý & Quản lý Hóa đơn (`PosServlet`, `PosCounterOrderService`, `PosCheckoutService`, `BillAdminServlet`, `AuditLogServlet`, `DonHangDAO`, `ChiTietDonHangDAO`):**
-   - Tạo hóa đơn POS mới ở trạng thái `PREPARING`/`UNPAID`, gắn bàn/thẻ rung, gắn SĐT khách hàng, liên kết `id_ca_lam` đang `OPEN`; hỗ trợ tối đa 3 đơn nháp tại máy (`pos-drafts.js`) không sinh mã rác DB.
+   - Tạo hóa đơn POS trên 3 Bill mở sẵn (`Bill 1/2/3` trong `pos-drafts.js`) không sinh mã rác DB, gắn bàn/thẻ rung, gắn SĐT khách hàng, liên kết `id_ca_lam` đang `OPEN`.
    - Thêm món theo kích cỡ, tăng/giảm số lượng, tự xóa dòng khi `soLuong <= 0`, áp dụng Voucher hợp lệ, tự động tính lại `tong_tien_mon` & `tong_thanh_toan` từ DB.
-   - Thanh toán Tiền mặt / Chuyển khoản QR (`COMPLETED`, `PAID`), tính tiền thối lại, cộng điểm tích lũy, đồng bộ doanh thu két ca (`PHIEN_CA_LAM_VIEC`).
+   - Thanh toán Tiền mặt / Chuyển khoản QR (`COMPLETED`, `PAID`), tính tiền thối lại, cộng điểm tích lũy, in Bill 80mm che SĐT khách (`091****678`), đồng bộ doanh thu két ca (`PHIEN_CA_LAM_VIEC`).
    - Xem danh sách hóa đơn phân trang (**10 đơn/trang**), xem chi tiết topping/đường/đá, cập nhật trạng thái đơn Web (`PENDING_CONFIRM -> PREPARING -> READY -> COMPLETED`), hủy đơn kèm `ly_do_huy`, hoàn tiền (`REFUNDED`) & ghi nhận `NHAT_KY_HE_THONG`.
 5. **Phân hệ Mở rộng tích hợp (Ca làm việc, Thống kê SP, Đặt món Online, Ví Voucher & WebSocket):**
    - Kiểm tra Stored Procedure `sp_revenue_by_day` và `sp_top_5_best_selling_drinks`, đối soát két tiền phiên ca làm việc (tối đa `01` phiên `OPEN`), tạo mã nhận đồ `PC-xxx` / VietQR cho đơn Online và đẩy thông báo real-time qua `@ServerEndpoint("/ws/orders")`.

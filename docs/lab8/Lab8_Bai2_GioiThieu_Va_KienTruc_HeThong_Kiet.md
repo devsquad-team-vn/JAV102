@@ -13,13 +13,13 @@
   * Cung cấp báo cáo doanh thu theo ngày và Top 5 món bán chạy trực quan bằng Chart.js hỗ trợ ra quyết định kinh doanh.
 * **Phạm vi chức năng chính:**
   * *Kênh Công khai (`Client`):* Trang chủ, Đặt món Online (`PICKUP_AT_COUNTER`), Giỏ hàng Server (`HttpSession`), Ví Voucher & đổi điểm, Theo dõi trạng thái đơn real-time WebSocket.
-  * *Kênh Nhân viên (`/employee/*`):* Đăng nhập, Bán hàng POS (tối đa `3` đơn nháp tại máy), Hóa đơn cá nhân, Mở/Chốt phiên ca làm việc (tối đa `01` phiên `OPEN` tại quầy) & đối soát két tiền.
+  * *Kênh Nhân viên (`/employee/*`):* Đăng nhập, Bán hàng POS (3 Bill chờ sẵn `Bill 1/2/3` tại máy, in Bill 80mm che SĐT `091****678`), Hóa đơn cá nhân, Mở/Chốt phiên ca làm việc (tối đa `01` phiên `OPEN` tại quầy) & đối soát két tiền mù.
   * *Kênh Quản trị (`/manager/*`):* CRUD Danh mục, Đồ uống, Topping, Nhân viên (+ gửi Email reset mật khẩu), Khuyến mãi, Khách hàng, Quản lý Hóa đơn toàn quán (hủy có lý do & hoàn tiền `REFUNDED`), Thống kê Chart.js, Nhật ký hệ thống (`Append-Only`).
   * *Ngoài phạm vi xử lý hiện tại:* Không xây dựng Kho nguyên liệu BOM, Bảng lương/Chấm công HRM, Giao hàng/COD bên thứ ba hay tự động hoàn tiền qua cổng ngân hàng.
 * **Đối tượng sử dụng (Chuẩn 2 Role nội bộ + Khách hàng):**
   1. **Quản lý (`ADMIN`):** Toàn quyền khu vực `/manager/*` và kế thừa toàn bộ khu vực vận hành `/employee/*`.
   2. **Nhân viên vận hành (`STAFF`):** Mở/chốt ca, thao tác bán hàng POS và theo dõi đơn cá nhân tại `/employee/*`; bị `AuthFilter` chặn `403` khi truy cập `/manager/*`.
-  3. **Khách hàng (`Client`):** Đặt món Online tại quầy (`Click & Collect`), kích hoạt tài khoản bằng PIN Bill 80mm, tra cứu & đổi Voucher.
+  3. **Khách hàng (`Client`):** Đặt món Online tại quầy (`Click & Collect`), kích hoạt tài khoản bằng PIN Bill 80mm + OTP Gmail (thay SMS OTP ở quy mô học tập), tra cứu & đổi Voucher.
 * **Tổng quan luồng hoạt động hệ thống:**
   `Người dùng (Trình duyệt)` -> `Filter (Utf8Filter, AuthFilter)` -> `Servlet Controller` -> `Service (Nghiệp vụ & Validate)` -> `DAO (JDBC)` -> `SQL Server (polycoffee)` -> `JSP (JSTL) / WebSocket (/ws/orders)` -> `Hiển thị kết quả cho Người dùng`.
 

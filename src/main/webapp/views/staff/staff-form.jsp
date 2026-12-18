@@ -33,21 +33,23 @@
         <input type="hidden" name="idNhanVien" value="${staff.idNhanVien}">
 
         <div class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Mã nhân viên <span class="badge bg-light text-muted border fw-normal">Tự sinh</span></label>
-                <input type="text" class="form-control" name="maNhanVien" placeholder="Tự sinh tự động khi lưu (VD: NV0001)"
-                       value="<c:out value='${staff.maNhanVien}'/>" readonly>
-            </div>
-            <div class="col-md-4">
+            <c:if test="${isEdit}">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Mã nhân viên</label>
+                    <input type="text" class="form-control bg-light" name="maNhanVien"
+                           value="<c:out value='${staff.maNhanVien}'/>" readonly>
+                </div>
+            </c:if>
+            <div class="${isEdit ? 'col-md-4' : 'col-md-6'}">
                 <label class="form-label fw-semibold">Tên đăng nhập</label>
                 <input type="text" class="form-control" name="tenDangNhap" placeholder="Tự lấy theo Email nếu trống"
                        value="<c:out value='${staff.tenDangNhap}'/>" ${isEdit ? 'readonly' : ''}>
             </div>
-            <div class="col-md-4">
+            <div class="${isEdit ? 'col-md-4' : 'col-md-6'}">
                 <label class="form-label fw-semibold">Vai trò</label>
                 <select class="form-select" ${isSelfEdit ? 'disabled' : 'name="vaiTro"'}>
-                    <option value="STAFF" ${empty staff.vaiTro or staff.vaiTro eq 'STAFF' ? 'selected' : ''}>STAFF (Nhân viên vận hành)</option>
-                    <option value="ADMIN" ${staff.vaiTro eq 'ADMIN' ? 'selected' : ''}>ADMIN (Quản lý)</option>
+                    <option value="STAFF" ${empty staff.vaiTro or staff.vaiTro eq 'STAFF' ? 'selected' : ''}>Nhân viên vận hành (STAFF)</option>
+                    <option value="ADMIN" ${staff.vaiTro eq 'ADMIN' ? 'selected' : ''}>Quản lý (ADMIN)</option>
                 </select>
                 <c:if test="${isSelfEdit}">
                     <input type="hidden" name="vaiTro" value="ADMIN">

@@ -166,7 +166,7 @@ public class PhienCaLamViecDAO implements CrudDAO<PhienCaLamViec, Integer> {
         }
         String sql = "UPDATE dbo.PHIEN_CA_LAM_VIEC "
                 + "SET tong_tien_mat_ht = CASE WHEN ISNULL(tong_tien_mat_ht, 0) >= ? THEN ISNULL(tong_tien_mat_ht, 0) - ? ELSE 0 END "
-                + "WHERE id_ca_lam = ?";
+                + "WHERE id_ca_lam = ? AND trang_thai = 'OPEN'";
         try {
             return JdbcUtil.executeUpdate(sql, amount, amount, idCaLam);
         } catch (SQLException e) {
@@ -180,7 +180,7 @@ public class PhienCaLamViecDAO implements CrudDAO<PhienCaLamViec, Integer> {
         }
         String sql = "UPDATE dbo.PHIEN_CA_LAM_VIEC "
                 + "SET tong_tien_qr_ht = CASE WHEN ISNULL(tong_tien_qr_ht, 0) >= ? THEN ISNULL(tong_tien_qr_ht, 0) - ? ELSE 0 END "
-                + "WHERE id_ca_lam = ?";
+                + "WHERE id_ca_lam = ? AND trang_thai = 'OPEN'";
         try {
             return JdbcUtil.executeUpdate(sql, amount, amount, idCaLam);
         } catch (SQLException e) {

@@ -13,9 +13,9 @@
 * **Công khai (`Public` & Kênh Khách hàng):**
   * `/trang-chu`, `/dang-nhap`, `/dang-xuat`, `/quen-mat-khau`, `/health`
   * `/khach-hang/menu`, `/khach-hang/dat-mon` (Giỏ hàng Server `HttpSession`, đặt đơn `Click & Collect` + mã nhận đồ `PC-xxx` + VietQR)
-  * `/khach-hang/vi-voucher`, `/khach-hang/doi-voucher`, `/khach-hang/thanh-toan` (tra cứu & đổi điểm nhận Voucher)
+  * `/khach-hang/vi-voucher`, `/khach-hang/doi-voucher`, `/khach-hang/thanh-toan` (tra cứu & đổi điểm nhận Voucher), `/khach-hang/kich-hoat-tai-khoan` (kích hoạt 2 bước: PIN Bill 6 số + OTP Gmail thay cho SMS ở bản demo)
 * **Nhân viên đã đăng nhập (`/employee/*` — `ADMIN`, `STAFF`):**
-  * `/employee/pos` (bán hàng POS, tối đa 3 đơn nháp tại máy, tăng/giảm món, áp Voucher, thanh toán CASH/QR)
+  * `/employee/pos` (bán hàng POS với 3 Bill chờ sẵn `Bill 1/2/3`, tăng/giảm món, áp Voucher, thanh toán CASH/QR, in Bill 80mm che SĐT `091****678`)
   * `/employee/my-bills` (hóa đơn cá nhân)
   * `/employee/shift` (mở/chốt phiên ca làm việc — tối đa `01` phiên `OPEN` trên máy POS, đối soát két tiền)
 * **Quản trị viên (`/manager/*` — chỉ `ADMIN`; tài khoản `STAFF` bị `AuthFilter` chặn `403`):**

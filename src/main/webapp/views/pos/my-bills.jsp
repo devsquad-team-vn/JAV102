@@ -59,7 +59,7 @@
             <tbody>
             <c:forEach items="${myBills}" var="b">
                 <tr>
-                    <td data-col-role="primary"><code><c:out value="${b.maDonHang}"/></code></td>
+                    <td data-col-role="primary"><code class="text-nowrap"><c:out value="${b.maDonHang}"/></code></td>
                     <td data-col-role="detail">
                         <span class="badge ${b.kenhBan eq 'WEB' ? 'bg-info' : 'bg-secondary'}"><c:out value="${b.kenhBan}"/></span>
                         <span class="text-muted ms-1">
@@ -73,8 +73,9 @@
                     <td data-col-role="detail"><c:out value="${empty b.soBanTheRung ? '—' : b.soBanTheRung}"/></td>
                     <td class="fw-bold text-espresso pc-num text-nowrap" data-col-role="meta"><fmt:formatNumber value="${b.tongThanhToan}" type="number"/>đ</td>
                     <td data-col-role="detail">
+                        <c:set var="isMyRefundPending" value="${b.trangThaiDon eq 'CANCELLED' and b.trangThaiTt eq 'PAID' and b.tongThanhToan gt 0}"/>
                         ${b.phuongThucTt eq 'CASH' ? 'Tiền mặt' : (b.phuongThucTt eq 'QR_TRANSFER' ? 'VietQR' : b.phuongThucTt)}
-                        (${b.trangThaiTt eq 'PAID' ? 'Đã TT' : (b.trangThaiTt eq 'REFUNDED' ? 'Hoàn tiền' : 'Chưa TT')})
+                        (${isMyRefundPending ? 'Chờ hoàn tiền' : (b.trangThaiTt eq 'PAID' ? 'Đã TT' : (b.trangThaiTt eq 'REFUNDED' ? 'Hoàn tiền' : 'Chưa TT'))})
                     </td>
                     <td data-col-role="detail">
                         <span class="badge ${b.trangThaiDon eq 'COMPLETED' ? 'bg-success' : (b.trangThaiDon eq 'CANCELLED' ? 'bg-danger' : (b.trangThaiDon eq 'READY' ? 'bg-primary' : 'bg-warning'))}">
@@ -93,8 +94,16 @@
                             <a href="${pageContext.request.contextPath}/employee/my-bills/detail?id=${b.idDonHang}"
                                class="btn btn-outline-coffee btn-sm"><i class="bi bi-eye"></i><span>Chi tiết</span></a>
                             <c:if test="${b.trangThaiDon eq 'PREPARING'}">
-                                <a href="${pageContext.request.contextPath}/employee/pos?billId=${b.idDonHang}"
-                                   class="btn btn-coffee btn-sm">Mở trên POS</a>
+                                <c:choose>
+                                    <c:when test="${b.kenhBan eq 'WEB'}">
+                                        <a href="${pageContext.request.contextPath}/employee/pos/online-orders?keyword=${b.maDonHang}"
+                                           class="btn btn-coffee btn-sm">Xem đơn Online</a>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <a href="${pageContext.request.contextPath}/employee/pos"
+                                           class="btn btn-coffee btn-sm">Mở POS</a>
+                                    </c:otherwise>
+                                </c:choose>
                             </c:if>
                         </div>
                     </td>

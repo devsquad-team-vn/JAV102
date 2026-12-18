@@ -7,6 +7,7 @@ import com.polycoffee.dao.KhachHangDAO;
 import com.polycoffee.dao.KichCoSanPhamDAO;
 import com.polycoffee.dao.NhanVienDAO;
 import com.polycoffee.dao.NhatKyHeThongDAO;
+import com.polycoffee.dao.PhienCaLamViecDAO;
 import com.polycoffee.dao.SanPhamDAO;
 import com.polycoffee.dao.ToppingDAO;
 import com.polycoffee.entity.ChiTietDonHang;
@@ -48,6 +49,7 @@ public class AuditLogServlet extends HttpServlet {
     private final SanPhamDAO sanPhamDAO = new SanPhamDAO();
     private final ToppingDAO toppingDAO = new ToppingDAO();
     private final KhachHangDAO khachHangDAO = new KhachHangDAO();
+    private final PhienCaLamViecDAO shiftDAO = new PhienCaLamViecDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -206,6 +208,7 @@ public class AuditLogServlet extends HttpServlet {
         if (bill.getIdKhachHang() != null) {
             req.setAttribute("customer", khachHangDAO.findById(bill.getIdKhachHang()));
         }
+        BillAdminServlet.populateBillAuditAttributes(req, bill, nhanVienDAO, shiftDAO, nhatKyDAO);
         req.setAttribute("backUrl", req.getContextPath() + "/employee/my-bills");
         req.setAttribute("readOnlyStaffView", !AuthUtil.isManager(req));
         req.getRequestDispatcher("/views/bills/bill-detail.jsp").forward(req, resp);

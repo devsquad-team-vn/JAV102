@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="vi_VN"/>
 <%-- @author Kiệt (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <!DOCTYPE html>
@@ -15,8 +16,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css?v=202613" rel="stylesheet">
-    <link href="${ctx}/assets/css/pos.css?v=202613" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202619" rel="stylesheet">
+    <link href="${ctx}/assets/css/pos.css?v=202619" rel="stylesheet">
 </head>
 <c:set var="posTotalCups" value="0"/>
 <c:forEach items="${billDetails}" var="ctItem">
@@ -27,7 +28,7 @@
 <!-- POS TOPBAR 62px -->
 <header class="pos-topbar">
     <div class="d-flex align-items-center gap-2 gap-sm-3">
-        <a href="${ctx}/trang-chu" class="text-white text-decoration-none d-flex align-items-center gap-2 fw-bold fs-5">
+        <a href="${ctx}/employee/pos" class="text-white text-decoration-none d-flex align-items-center gap-2 fw-bold fs-5">
             <span class="rounded-3 d-inline-flex align-items-center justify-content-center"
                   style="width:34px;height:34px;background:var(--pc-caramel);color:#fff;">
                 <i class="bi bi-cup-hot-fill"></i>
@@ -233,7 +234,9 @@
                                         <div class="fw-bold text-caramel pc-num">
                                             <fmt:formatNumber value="${spSizes[0].giaBan}" type="number"/>đ
                                         </div>
-                                        <div class="text-muted" style="font-size:0.7rem;">${spSizes.size()} size</div>
+                                        <c:if test="${spSizes.size() gt 1}">
+                                            <div class="text-muted" style="font-size:0.7rem;">${spSizes.size()} size</div>
+                                        </c:if>
                                     </div>
                                     <button type="button" class="pos-quick-add-btn"
                                             title="Thêm nhanh 1 ly mặc định"
@@ -273,7 +276,7 @@
 <div class="pos-mobile-bottom-bar">
     <div class="min-w-0">
         <div class="small opacity-75 text-truncate" id="posMobBarDraftLabel">
-            Chưa mở đơn • Chạm + để tạo đơn nháp
+            Bill 1 • 0 ly
         </div>
         <div class="fw-bold fs-5 lh-sm pc-num" id="posMobBarTotal">0đ</div>
     </div>
@@ -284,8 +287,8 @@
 
 <jsp:include page="/views/pos/pos_modals.jsp"/>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="${ctx}/assets/js/polycoffee.js?v=202613"></script>
-<script src="${ctx}/assets/js/pos-drafts.js?v=202611"></script>
+<script src="${ctx}/assets/js/polycoffee.js?v=202618"></script>
+<script src="${ctx}/assets/js/pos-drafts.js?v=202618"></script>
 <script>
 // Live Clock
 function updatePosClock() {

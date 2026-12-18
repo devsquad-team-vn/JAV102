@@ -63,15 +63,15 @@
             </div>
 
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Phạm vi áp dụng</label>
-                <select class="form-select" name="phamViApDung">
-                    <option value="ALL" ${voucher.phamViApDung eq 'ALL' or empty voucher ? 'selected' : ''}>ALL (Tất cả kênh)</option>
-                    <option value="POS" ${voucher.phamViApDung eq 'POS' ? 'selected' : ''}>POS (Tại quầy)</option>
-                    <option value="WEB" ${voucher.phamViApDung eq 'WEB' ? 'selected' : ''}>WEB (Online)</option>
-                    <option value="PUBLIC" ${voucher.phamViApDung eq 'PUBLIC' ? 'selected' : ''}>PUBLIC (Công khai)</option>
-                    <option value="PRIVATE" ${voucher.phamViApDung eq 'PRIVATE' ? 'selected' : ''}>PRIVATE (Riêng tư)</option>
-                    <option value="REDEEM_POINTS" ${voucher.phamViApDung eq 'REDEEM_POINTS' ? 'selected' : ''}>REDEEM_POINTS (Đổi điểm)</option>
-                    <option value="TIER_REWARD" ${voucher.phamViApDung eq 'TIER_REWARD' ? 'selected' : ''}>TIER_REWARD (Quà hạng)</option>
+                <label class="form-label fw-semibold">Phạm vi &amp; Cách phát hành</label>
+                <select class="form-select" name="phamViApDung" id="voucherScopeSelect" onchange="toggleVoucherScope()">
+                    <option value="ALL" ${voucher.phamViApDung eq 'ALL' or empty voucher ? 'selected' : ''}>Tất cả kênh (Công khai)</option>
+                    <option value="POS" ${voucher.phamViApDung eq 'POS' ? 'selected' : ''}>Chỉ tại quầy (POS)</option>
+                    <option value="WEB" ${voucher.phamViApDung eq 'WEB' ? 'selected' : ''}>Chỉ đặt Online (WEB)</option>
+                    <option value="PUBLIC" ${voucher.phamViApDung eq 'PUBLIC' ? 'selected' : ''}>Hiển thị công khai (Ví &amp; Trang chủ)</option>
+                    <option value="PRIVATE" ${voucher.phamViApDung eq 'PRIVATE' ? 'selected' : ''}>Mã nhập riêng tư (Không hiện công khai)</option>
+                    <option value="REDEEM_POINTS" ${voucher.phamViApDung eq 'REDEEM_POINTS' ? 'selected' : ''}>Đổi bằng điểm tích lũy</option>
+                    <option value="TIER_REWARD" ${voucher.phamViApDung eq 'TIER_REWARD' ? 'selected' : ''}>Quà ưu đãi theo hạng thành viên</option>
                 </select>
             </div>
             <div class="col-md-4">
@@ -84,9 +84,9 @@
                     <option value="Kim Cương" ${voucher.hangToiThieu eq 'Kim Cương' ? 'selected' : ''}>Kim Cương</option>
                 </select>
             </div>
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Điểm cần đổi (nếu có)</label>
-                <input type="number" class="form-control" name="diemCanDoi" min="0" value="${empty voucher ? 0 : voucher.diemCanDoi}">
+            <div class="col-md-4" id="voucherPointsCol">
+                <label class="form-label fw-semibold">Số điểm cần để đổi mã</label>
+                <input type="number" class="form-control" name="diemCanDoi" id="voucherPointsInput" min="0" value="${empty voucher ? 0 : voucher.diemCanDoi}">
             </div>
 
             <div class="col-md-3">
@@ -117,9 +117,11 @@
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Trạng thái</label>
                 <select class="form-select" name="trangThai">
-                    <option value="ACTIVE" ${voucher.trangThai eq 'ACTIVE' or empty voucher ? 'selected' : ''}>ACTIVE</option>
-                    <option value="INACTIVE" ${voucher.trangThai eq 'INACTIVE' ? 'selected' : ''}>INACTIVE</option>
-                    <option value="EXPIRED" ${voucher.trangThai eq 'EXPIRED' ? 'selected' : ''}>EXPIRED</option>
+                    <option value="ACTIVE" ${voucher.trangThai eq 'ACTIVE' or empty voucher ? 'selected' : ''}>Đang hoạt động</option>
+                    <option value="INACTIVE" ${voucher.trangThai eq 'INACTIVE' ? 'selected' : ''}>Tạm ngưng</option>
+                    <c:if test="${isEdit}">
+                        <option value="EXPIRED" ${voucher.trangThai eq 'EXPIRED' ? 'selected' : ''}>Đã hết hạn</option>
+                    </c:if>
                 </select>
             </div>
         </div>
@@ -149,7 +151,19 @@ function toggleVoucherType() {
         if (valEl) valEl.setAttribute('max', '100');
     }
 }
+function toggleVoucherScope() {
+    const scopeEl = document.getElementById('voucherScopeSelect');
+    const colEl = document.getElementById('voucherPointsCol');
+    const inpEl = document.getElementById('voucherPointsInput');
+    if (!scopeEl || !colEl) return;
+    const isRedeem = scopeEl.value === 'REDEEM_POINTS';
+    colEl.style.display = isRedeem ? '' : 'none';
+    if (!isRedeem && inpEl) {
+        inpEl.value = 0;
+    }
+}
 toggleVoucherType();
+toggleVoucherScope();
 </script>
 
 <jsp:include page="/views/layout/footer.jsp"/>

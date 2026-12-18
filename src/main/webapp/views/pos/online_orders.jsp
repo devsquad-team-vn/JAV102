@@ -1,6 +1,8 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<fmt:setLocale value="vi_VN"/>
 <%-- @author Kiệt (Nhóm PolyCoffee - JAV102) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:url var="baseFilterUrl" value="/employee/pos/online-orders">
@@ -23,8 +25,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="${ctx}/assets/css/global.css?v=202613" rel="stylesheet">
-    <link href="${ctx}/assets/css/pos.css?v=202613" rel="stylesheet">
+    <link href="${ctx}/assets/css/global.css?v=202619" rel="stylesheet">
+    <link href="${ctx}/assets/css/pos.css?v=202619" rel="stylesheet">
 </head>
 <body class="bg-cream" style="min-height:100vh;overflow-x:hidden;">
 
@@ -88,8 +90,8 @@
     </c:if>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h4 class="fw-bold text-espresso mb-0">Bảng Điều Phối Đơn Click &amp; Collect</h4>
-            <div class="small text-muted">Xử lý luồng nhận đơn Online: Chờ xác nhận &rarr; Đang pha chế &rarr; Chờ lấy hàng (READY) &rarr; Hoàn tất / NO_SHOW</div>
+            <h4 class="fw-bold text-espresso mb-0">Bảng Điều Phối Đơn Online</h4>
+            <div class="small text-muted">Quy trình xử lý đơn đặt trước: Chờ xác nhận &rarr; Đang pha chế &rarr; Chờ lấy hàng &rarr; Hoàn tất</div>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="${baseFilterUrl}&status=ALL"
@@ -112,72 +114,80 @@
             </a>
             <a href="${baseFilterUrl}&status=CANCELLED"
                class="btn btn-sm ${statusFilter eq 'CANCELLED' ? 'btn-danger' : 'btn-outline-danger'}">
-                Đã hủy / No-show (${cntCancelled})
+                Đã hủy (${cntCancelled})
             </a>
         </div>
     </div>
 
+    <c:set var="hasAdvOnlineFilter" value="${not empty fromDate or not empty toDate or not empty month or dayOfWeek gt 0 or dateField eq 'gio_hen_lay'}"/>
     <form id="onlineFilterForm" method="get" action="${ctx}/employee/pos/online-orders" class="card-poly bg-white p-3 mb-3">
         <input type="hidden" name="status" value="${statusFilter}">
-        <div class="row g-2 align-items-end">
-            <div class="col-12 col-md-4 col-xl-3">
-                <label class="form-label small fw-semibold mb-1">Tìm đơn / Khách hàng</label>
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-5 col-xl-4">
                 <input type="text" name="keyword" class="form-control form-control-sm"
-                       value="<c:out value='${keyword}'/>" placeholder="Mã đơn, mã nhận đồ, SĐT, tên...">
+                       value="<c:out value='${keyword}'/>" placeholder="Tìm nhanh mã đơn, mã nhận đồ, tên hoặc SĐT khách...">
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <label class="form-label small fw-semibold mb-1">Lọc theo mốc</label>
-                <select name="dateField" class="form-select form-select-sm">
-                    <option value="ngay_tao" ${dateField eq 'ngay_tao' ? 'selected' : ''}>Ngày đặt đơn</option>
-                    <option value="gio_hen_lay" ${dateField eq 'gio_hen_lay' ? 'selected' : ''}>Giờ hẹn lấy</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <label class="form-label small fw-semibold mb-1">Từ ngày</label>
-                <input type="date" name="fromDate" id="filterFromDate" class="form-control form-control-sm"
-                       value="<c:out value='${fromDate}'/>" onchange="clearMonthFilter()">
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <label class="form-label small fw-semibold mb-1">Đến ngày</label>
-                <input type="date" name="toDate" id="filterToDate" class="form-control form-control-sm"
-                       value="<c:out value='${toDate}'/>" onchange="clearMonthFilter()">
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <label class="form-label small fw-semibold mb-1">Theo tháng</label>
-                <input type="month" name="month" id="filterMonth" class="form-control form-control-sm"
-                       value="<c:out value='${month}'/>" onchange="clearDateRangeFilter()">
-            </div>
-            <div class="col-12 col-md-4 col-xl-1">
-                <label class="form-label small fw-semibold mb-1">Thứ</label>
-                <select name="dayOfWeek" class="form-select form-select-sm">
-                    <option value="0" ${dayOfWeek eq 0 ? 'selected' : ''}>Tất cả</option>
-                    <option value="2" ${dayOfWeek eq 2 ? 'selected' : ''}>Thứ 2</option>
-                    <option value="3" ${dayOfWeek eq 3 ? 'selected' : ''}>Thứ 3</option>
-                    <option value="4" ${dayOfWeek eq 4 ? 'selected' : ''}>Thứ 4</option>
-                    <option value="5" ${dayOfWeek eq 5 ? 'selected' : ''}>Thứ 5</option>
-                    <option value="6" ${dayOfWeek eq 6 ? 'selected' : ''}>Thứ 6</option>
-                    <option value="7" ${dayOfWeek eq 7 ? 'selected' : ''}>Thứ 7</option>
-                    <option value="1" ${dayOfWeek eq 1 ? 'selected' : ''}>Chủ nhật</option>
-                </select>
+            <div class="col-12 col-md-7 col-xl-8 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <span class="small text-muted me-1">Nhanh:</span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('today')">Hôm nay</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('7days')">7 ngày</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('month')">Tháng này</button>
+                    <span class="small text-muted ms-2 pc-num">
+                        <strong>${onlineOrders.size()}</strong> / <strong>${totalItems}</strong> đơn (Trang ${currentPage}/${totalPages})
+                    </span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#onlineAdvFilter"
+                            aria-expanded="${hasAdvOnlineFilter ? 'true' : 'false'}">
+                        <i class="bi bi-sliders me-1"></i>Lọc nâng cao
+                    </button>
+                    <a href="${ctx}/employee/pos/online-orders?status=${statusFilter}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Xóa lọc
+                    </a>
+                    <button type="submit" class="btn btn-sm btn-coffee fw-semibold px-3">
+                        <i class="bi bi-funnel me-1"></i>Lọc đơn
+                    </button>
+                </div>
             </div>
         </div>
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">
-            <div class="d-flex flex-wrap align-items-center gap-1">
-                <span class="small text-muted me-1">Nhanh:</span>
-                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('today')">Hôm nay</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('7days')">7 ngày</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickDate('month')">Tháng này</button>
-                <span class="small text-muted ms-2">
-                    Hiển thị <strong>${onlineOrders.size()}</strong> / <strong>${totalItems}</strong> đơn (Trang ${currentPage}/${totalPages})
-                </span>
-            </div>
-            <div class="d-flex gap-2">
-                <a href="${ctx}/employee/pos/online-orders?status=${statusFilter}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-x-circle me-1"></i>Xóa lọc
-                </a>
-                <button type="submit" class="btn btn-sm btn-coffee fw-semibold px-3">
-                    <i class="bi bi-funnel me-1"></i>Lọc đơn
-                </button>
+        <div class="collapse ${hasAdvOnlineFilter ? 'show' : ''}" id="onlineAdvFilter">
+            <div class="row g-2 align-items-end mt-2 pt-2 border-top">
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label small fw-semibold mb-1">Lọc theo mốc</label>
+                    <select name="dateField" class="form-select form-select-sm">
+                        <option value="ngay_tao" ${dateField eq 'ngay_tao' ? 'selected' : ''}>Ngày đặt đơn</option>
+                        <option value="gio_hen_lay" ${dateField eq 'gio_hen_lay' ? 'selected' : ''}>Giờ hẹn lấy</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-xl-3">
+                    <label class="form-label small fw-semibold mb-1">Từ ngày</label>
+                    <input type="date" name="fromDate" id="filterFromDate" class="form-control form-control-sm"
+                           value="<c:out value='${fromDate}'/>" onchange="clearMonthFilter()">
+                </div>
+                <div class="col-6 col-md-4 col-xl-3">
+                    <label class="form-label small fw-semibold mb-1">Đến ngày</label>
+                    <input type="date" name="toDate" id="filterToDate" class="form-control form-control-sm"
+                           value="<c:out value='${toDate}'/>" onchange="clearMonthFilter()">
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label small fw-semibold mb-1">Theo tháng</label>
+                    <input type="month" name="month" id="filterMonth" class="form-control form-control-sm"
+                           value="<c:out value='${month}'/>" onchange="clearDateRangeFilter()">
+                </div>
+                <div class="col-12 col-md-4 col-xl-2">
+                    <label class="form-label small fw-semibold mb-1">Thứ trong tuần</label>
+                    <select name="dayOfWeek" class="form-select form-select-sm">
+                        <option value="0" ${dayOfWeek eq 0 ? 'selected' : ''}>Tất cả</option>
+                        <option value="2" ${dayOfWeek eq 2 ? 'selected' : ''}>Thứ 2</option>
+                        <option value="3" ${dayOfWeek eq 3 ? 'selected' : ''}>Thứ 3</option>
+                        <option value="4" ${dayOfWeek eq 4 ? 'selected' : ''}>Thứ 4</option>
+                        <option value="5" ${dayOfWeek eq 5 ? 'selected' : ''}>Thứ 5</option>
+                        <option value="6" ${dayOfWeek eq 6 ? 'selected' : ''}>Thứ 6</option>
+                        <option value="7" ${dayOfWeek eq 7 ? 'selected' : ''}>Thứ 7</option>
+                        <option value="1" ${dayOfWeek eq 1 ? 'selected' : ''}>Chủ nhật</option>
+                    </select>
+                </div>
             </div>
         </div>
     </form>
@@ -207,18 +217,32 @@
                                 </div>
                             </div>
                             <span class="badge ${o.trangThaiDon eq 'PENDING_CONFIRM' ? 'text-bg-warning' : (o.trangThaiDon eq 'PREPARING' ? 'text-bg-info' : (o.trangThaiDon eq 'READY' ? 'text-bg-primary' : (o.trangThaiDon eq 'COMPLETED' ? 'text-bg-success' : 'text-bg-danger')))}">
-                                ${o.trangThaiDon eq 'READY' ? 'CHỜ LẤY HÀNG' : o.trangThaiDon}
+                                <c:choose>
+                                    <c:when test="${o.trangThaiDon eq 'PENDING_CONFIRM'}">Chờ xác nhận</c:when>
+                                    <c:when test="${o.trangThaiDon eq 'PREPARING'}">Đang pha chế</c:when>
+                                    <c:when test="${o.trangThaiDon eq 'READY'}">Chờ lấy hàng</c:when>
+                                    <c:when test="${o.trangThaiDon eq 'COMPLETED'}">Hoàn tất</c:when>
+                                    <c:when test="${o.trangThaiDon eq 'CANCELLED'}">Đã hủy</c:when>
+                                    <c:otherwise><c:out value="${o.trangThaiDon}"/></c:otherwise>
+                                </c:choose>
                             </span>
                         </div>
 
-                        <div class="p-2 rounded-3 bg-cream small mb-2 d-flex justify-content-between align-items-center gap-2">
-                            <span class="min-w-0 text-truncate">
+                        <div class="p-2 rounded-3 bg-cream small mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="min-w-0">
                                 <i class="bi bi-person"></i>
-                                <c:out value="${not empty cust ? cust.hoTen : 'Khách Online'}"/>
-                                <c:if test="${not empty cust}">(${cust.soDienThoai})</c:if>
+                                <strong><c:out value="${not empty cust ? cust.hoTen : 'Khách Online'}"/></strong>
+                                <c:if test="${not empty cust}"> <span class="text-muted pc-num">(${cust.soDienThoai})</span></c:if>
                             </span>
-                            <span class="badge align-self-center flex-shrink-0 ${o.trangThaiTt eq 'PAID' ? 'text-bg-success' : (o.trangThaiTt eq 'REFUNDED' ? 'text-bg-secondary' : 'text-bg-warning')}">
-                                ${o.phuongThucTt} • ${o.trangThaiTt}
+                            <c:set var="isOnlineRefundPending" value="${o.trangThaiDon eq 'CANCELLED' and o.trangThaiTt eq 'PAID' and o.tongThanhToan gt 0}"/>
+                            <span class="badge align-self-center flex-shrink-0 ${isOnlineRefundPending ? 'text-bg-warning' : (o.trangThaiTt eq 'PAID' ? 'text-bg-success' : (o.trangThaiTt eq 'REFUNDED' ? 'text-bg-info' : 'text-bg-warning'))}">
+                                ${o.phuongThucTt eq 'QR_TRANSFER' ? 'VietQR' : (o.phuongThucTt eq 'CASH' ? 'Tiền mặt' : o.phuongThucTt)} •
+                                <c:choose>
+                                    <c:when test="${isOnlineRefundPending}">Chờ hoàn tiền</c:when>
+                                    <c:when test="${o.trangThaiTt eq 'PAID'}">Đã thanh toán</c:when>
+                                    <c:when test="${o.trangThaiTt eq 'REFUNDED'}">Đã hoàn tiền</c:when>
+                                    <c:otherwise>Chưa thanh toán</c:otherwise>
+                                </c:choose>
                             </span>
                         </div>
 
@@ -226,16 +250,18 @@
                             <c:forEach items="${lines}" var="ct">
                                 <c:set var="kc" value="${sizeDetailMap[ct.idKichCoSp]}"/>
                                 <c:set var="tpList" value="${ctToppingMap[ct.idCtDonHang]}"/>
+                                <c:set var="allowSugarIce" value="${drinkAllowSugarIceMap[kc.idSanPham]}"/>
                                 <div class="d-flex justify-content-between small mb-1">
                                     <div>
                                         <strong>x${ct.soLuong}</strong> <c:out value="${drinkNameMap[kc.idSanPham]}"/> (${kc.tenKichCo})
-                                        <c:if test="${ct.mucDuong ne 'Không áp dụng' or not empty tpList}">
+                                        <c:set var="showSugarIceLine" value="${allowSugarIce and not empty ct.mucDuong and ct.mucDuong ne 'Không áp dụng'}"/>
+                                        <c:if test="${showSugarIceLine or not empty tpList}">
                                             <div class="text-muted" style="font-size:0.74rem;">
-                                                <c:if test="${ct.mucDuong ne 'Không áp dụng'}">
+                                                <c:if test="${showSugarIceLine}">
                                                     Đường ${ct.mucDuong} • Đá ${ct.mucDa}
                                                 </c:if>
                                                 <c:if test="${not empty tpList}">
-                                                    <c:if test="${ct.mucDuong ne 'Không áp dụng'}"> • </c:if>+<c:forEach items="${tpList}" var="tp" varStatus="st"><c:out value="${toppingNameMap[tp.idTopping]}"/><c:if test="${!st.last}">, </c:if></c:forEach>
+                                                    <c:if test="${showSugarIceLine}"> • </c:if>+<c:forEach items="${tpList}" var="tp" varStatus="st"><c:out value="${toppingNameMap[tp.idTopping]}"/><c:if test="${!st.last}">, </c:if></c:forEach>
                                                 </c:if>
                                             </div>
                                         </c:if>
@@ -251,10 +277,12 @@
                         </div>
 
                         <c:if test="${not empty o.lyDoHuy}">
+                            <c:set var="cleanReason" value="${fn:replace(o.lyDoHuy, 'NO_SHOW: ', '')}"/>
                             <div class="alert alert-danger py-1 px-2 small mb-2">
-                                <strong>Lý do:</strong> <c:out value="${o.lyDoHuy}"/>
+                                <strong>Lý do:</strong> <c:out value="${cleanReason}"/>
                                 <c:if test="${not empty o.ghiChuHoanTien}">
-                                    <div class="text-dark"><strong>Hoàn tiền:</strong> <c:out value="${o.ghiChuHoanTien}"/></div>
+                                    <c:set var="cleanRefund" value="${fn:replace(fn:replace(o.ghiChuHoanTien, 'REFUND_PENDING: ', 'Chờ hoàn tiền: '), 'NO_SHOW', 'Khách không đến')}"/>
+                                    <div class="text-dark"><strong>Hoàn tiền:</strong> <c:out value="${cleanRefund}"/></div>
                                 </c:if>
                             </div>
                         </c:if>
@@ -288,16 +316,19 @@
                         <c:if test="${o.trangThaiDon eq 'READY'}">
                             <form action="${ctx}/employee/pos/complete-online" method="post" class="flex-grow-1 d-flex gap-1 align-items-center">
                                 <input type="hidden" name="billId" value="${o.idDonHang}">
-                                <input type="text" name="maNhanDo" class="form-control form-control-sm font-monospace text-uppercase"
-                                       style="max-width:118px;" placeholder="Nhập mã PIN" required>
+                                <div class="input-group input-group-sm" style="max-width:136px;">
+                                    <span class="input-group-text font-monospace fw-bold px-2">PC-</span>
+                                    <input type="text" name="maNhanDo" class="form-control font-monospace text-uppercase"
+                                           placeholder="004" maxlength="10" required>
+                                </div>
                                 <button type="submit" class="btn btn-sm btn-success flex-grow-1 fw-bold text-nowrap">
                                     <i class="bi bi-bag-check-fill"></i> Giao hàng
                                 </button>
                             </form>
                             <form action="${ctx}/employee/pos/no-show" method="post"
-                                  onsubmit="return confirm('Xác nhận khách KHÔNG ĐẾN LẤY (NO_SHOW) cho đơn ${o.maDonHang}?');">
+                                  onsubmit="return confirm('Xác nhận khách KHÔNG ĐẾN LẤY cho đơn ${o.maDonHang}?');">
                                 <input type="hidden" name="billId" value="${o.idDonHang}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">NO_SHOW</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">Khách không đến</button>
                             </form>
                         </c:if>
                     </div>
@@ -356,7 +387,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="${ctx}/assets/js/polycoffee.js?v=202613"></script>
+<script src="${ctx}/assets/js/polycoffee.js?v=202618"></script>
 <script>
 function openOnlineCancel(id, code) {
     document.getElementById('cancelOnlineId').value = id;

@@ -38,61 +38,182 @@ public class ClientAccountService {
         this.cartService = cartService;
     }
 
-    public void activateByPin(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    public void activateByPin(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        String step = ParamUtil.getString(req, "step");
+        if ("confirm_otp".equalsIgnoreCase(step)) {
+            confirmPinActivationOtp(req, resp);
+            return;
+        }
+        requestPinActivationOtp(req, resp);
+    }
+
+    private void requestPinActivationOtp(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
         String phone = ParamUtil.getString(req, "soDienThoai");
         String pin = ParamUtil.getString(req, "maPinKichHoat");
         String email = ParamUtil.getString(req, "email");
-        String newPass = ParamUtil.getString(req, "matKhau");
+        String cleanPhone = phone != null ? phone.trim() : "";
+        String cleanPin = pin != null ? pin.trim() : "";
+        String cleanEmail = email != null ? email.trim() : "";
 
-        KhachHang kh = (phone != null && !phone.isBlank()) ? khachHangDAO.findBySoDienThoai(phone) : null;
+        KhachHang kh = !cleanPhone.isEmpty() ? khachHangDAO.findBySoDienThoai(cleanPhone) : null;
         if (kh == null) {
             resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?msg=pin_notfound");
             return;
         }
         if (Boolean.TRUE.equals(kh.getDaKichHoat())
                 || (kh.getMatKhauBam() != null && !kh.getMatKhauBam().isBlank())) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=already_activated");
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + cleanPhone + "&msg=already_activated");
             return;
         }
-        if ((email == null || email.isBlank()) && kh.getEmail() != null && !kh.getEmail().isBlank()) {
-            email = kh.getEmail().trim();
+        if (cleanEmail.isEmpty() && kh.getEmail() != null && !kh.getEmail().isBlank()) {
+            cleanEmail = kh.getEmail().trim();
         }
         Date now = new Date();
         if (kh.getKhoaDenLuc() != null && kh.getKhoaDenLuc().after(now)) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=pin_locked");
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + cleanPhone + "&msg=pin_locked");
             return;
         }
-        if (pin == null || kh.getMaPinKichHoat() == null || !kh.getMaPinKichHoat().equals(pin.trim())) {
+        if (cleanPin.isEmpty() || kh.getMaPinKichHoat() == null || !kh.getMaPinKichHoat().equalsIgnoreCase(cleanPin)) {
             int fails = (kh.getSoLanSaiMk() != null ? kh.getSoLanSaiMk() : 0) + 1;
             kh.setSoLanSaiMk(fails);
             if (fails >= 5) {
                 kh.setKhoaDenLuc(new Date(System.currentTimeMillis() + 15L * 60 * 1000));
             }
             khachHangDAO.update(kh);
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=pin_wrong");
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + cleanPhone + "&msg=pin_wrong");
             return;
         }
-        if (email == null || !email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")
-                || newPass == null || newPass.length() < 6) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=pin_invalid_input");
+        if (!cleanEmail.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")) {
+            req.setAttribute("prefillPhone", cleanPhone);
+            req.setAttribute("prefillPin", cleanPin);
+            req.setAttribute("prefillEmail", cleanEmail);
+            req.setAttribute("error", "Địa chỉ Gmail/Email không đúng định dạng. Vui lòng kiểm tra lại!");
+            req.getRequestDispatcher("/views/auth/activate.jsp").forward(req, resp);
             return;
         }
         List<KhachHang> emailDup = khachHangDAO.findBySql(
-                "SELECT * FROM dbo.KHACH_HANG WHERE email = ? AND id_khach_hang <> ?", email, kh.getIdKhachHang());
+                "SELECT * FROM dbo.KHACH_HANG WHERE LOWER(email) = LOWER(?) AND id_khach_hang <> ?",
+                cleanEmail, kh.getIdKhachHang());
         if (!emailDup.isEmpty()) {
-            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=pin_email_exists");
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + cleanPhone + "&msg=pin_email_exists");
             return;
         }
-        kh.setEmail(email);
+
+        if ((kh.getSoLanSaiMk() != null && kh.getSoLanSaiMk() > 0) || kh.getKhoaDenLuc() != null) {
+            kh.setSoLanSaiMk(0);
+            kh.setKhoaDenLuc(null);
+            khachHangDAO.update(kh);
+        }
+
+        String otp = PasswordResetTokenUtil.createOtp("ACTIVATE", kh.getIdKhachHang(), cleanEmail);
+        boolean sent = MailUtil.sendActivationOtpEmail(cleanEmail, kh.getHoTen(), otp);
+        if (!sent) {
+            req.setAttribute("prefillPhone", cleanPhone);
+            req.setAttribute("prefillPin", cleanPin);
+            req.setAttribute("prefillEmail", cleanEmail);
+            req.setAttribute("error", "Không thể gửi mã OTP tới Gmail lúc này. Vui lòng kiểm tra cấu hình Gmail SMTP hoặc kết nối mạng và thử lại!");
+            req.getRequestDispatcher("/views/auth/activate.jsp").forward(req, resp);
+            return;
+        }
+
+        HttpSession session = req.getSession(true);
+        session.setAttribute("ACTIVATE_PENDING_CUST_ID", kh.getIdKhachHang());
+        session.setAttribute("ACTIVATE_PENDING_PHONE", cleanPhone);
+        session.setAttribute("ACTIVATE_PENDING_EMAIL", cleanEmail);
+
+        req.setAttribute("otpStep", true);
+        req.setAttribute("prefillPhone", cleanPhone);
+        req.setAttribute("prefillEmail", cleanEmail);
+        req.setAttribute("customerName", kh.getHoTen());
+        req.setAttribute("message", "Mã PIN hợp lệ! Đã gửi mã OTP 6 số (hiệu lực 15 phút) tới Gmail " + cleanEmail
+                + ". Vui lòng kiểm tra hộp thư và nhập mã OTP để hoàn tất kích hoạt.");
+        req.getRequestDispatcher("/views/auth/activate.jsp").forward(req, resp);
+    }
+
+    private void confirmPinActivationOtp(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        HttpSession session = req.getSession(false);
+        Integer pendingCustId = (session != null && session.getAttribute("ACTIVATE_PENDING_CUST_ID") instanceof Integer)
+                ? (Integer) session.getAttribute("ACTIVATE_PENDING_CUST_ID") : null;
+        String pendingPhone = session != null && session.getAttribute("ACTIVATE_PENDING_PHONE") instanceof String
+                ? (String) session.getAttribute("ACTIVATE_PENDING_PHONE") : null;
+        String pendingEmail = session != null && session.getAttribute("ACTIVATE_PENDING_EMAIL") instanceof String
+                ? (String) session.getAttribute("ACTIVATE_PENDING_EMAIL") : null;
+
+        if (pendingCustId == null || pendingPhone == null || pendingEmail == null) {
+            req.setAttribute("error", "Phiên xác thực kích hoạt đã hết hạn. Vui lòng nhập lại SĐT, Mã PIN hóa đơn và Gmail để nhận OTP mới!");
+            req.getRequestDispatcher("/views/auth/activate.jsp").forward(req, resp);
+            return;
+        }
+
+        String otpCode = ParamUtil.getString(req, "otpCode");
+        String newPass = ParamUtil.getString(req, "matKhau");
+        String confirmPass = ParamUtil.getString(req, "xacNhanMatKhau");
+        String cleanOtp = otpCode != null ? otpCode.trim() : "";
+
+        if (newPass == null || newPass.length() < 6
+                || (confirmPass != null && !confirmPass.isEmpty() && !newPass.equals(confirmPass))) {
+            req.setAttribute("otpStep", true);
+            req.setAttribute("prefillPhone", pendingPhone);
+            req.setAttribute("prefillEmail", pendingEmail);
+            req.setAttribute("prefillOtp", cleanOtp);
+            req.setAttribute("error", "Mật khẩu mới phải từ 6 ký tự trở lên và khớp với phần xác nhận!");
+            req.getRequestDispatcher("/views/auth/activate.jsp").forward(req, resp);
+            return;
+        }
+
+        PasswordResetTokenUtil.OtpCheckResult otpResult = PasswordResetTokenUtil.consumeOtp("ACTIVATE", pendingEmail, cleanOtp);
+        if (!otpResult.valid()) {
+            if (!otpResult.exhausted()) {
+                req.setAttribute("otpStep", true);
+                req.setAttribute("prefillPhone", pendingPhone);
+                req.setAttribute("prefillEmail", pendingEmail);
+            } else {
+                session.removeAttribute("ACTIVATE_PENDING_CUST_ID");
+                session.removeAttribute("ACTIVATE_PENDING_PHONE");
+                session.removeAttribute("ACTIVATE_PENDING_EMAIL");
+            }
+            req.setAttribute("error", otpResult.errorMessage());
+            req.getRequestDispatcher("/views/auth/activate.jsp").forward(req, resp);
+            return;
+        }
+
+        KhachHang kh = khachHangDAO.findById(otpResult.token().accountId());
+        if (kh == null || Boolean.TRUE.equals(kh.getDaKichHoat())
+                || (kh.getMatKhauBam() != null && !kh.getMatKhauBam().isBlank())) {
+            session.removeAttribute("ACTIVATE_PENDING_CUST_ID");
+            session.removeAttribute("ACTIVATE_PENDING_PHONE");
+            session.removeAttribute("ACTIVATE_PENDING_EMAIL");
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + pendingPhone + "&msg=already_activated");
+            return;
+        }
+
+        List<KhachHang> emailDup = khachHangDAO.findBySql(
+                "SELECT * FROM dbo.KHACH_HANG WHERE LOWER(email) = LOWER(?) AND id_khach_hang <> ?",
+                pendingEmail, kh.getIdKhachHang());
+        if (!emailDup.isEmpty()) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + pendingPhone + "&msg=pin_email_exists");
+            return;
+        }
+
+        kh.setEmail(pendingEmail);
         kh.setMatKhauBam(AuthUtil.hashSha256(newPass));
         kh.setDaKichHoat(true);
+        kh.setMaPinKichHoat(null);
         kh.setSoLanSaiMk(0);
         kh.setKhoaDenLuc(null);
         khachHangDAO.update(kh);
+
+        session.removeAttribute("ACTIVATE_PENDING_CUST_ID");
+        session.removeAttribute("ACTIVATE_PENDING_PHONE");
+        session.removeAttribute("ACTIVATE_PENDING_EMAIL");
+
         req.getSession(true);
         req.changeSessionId();
         cartService.switchCartScopeOnAuthChange(req, resp, kh);
-        resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + phone + "&msg=pin_activated");
+        resp.sendRedirect(req.getContextPath() + "/khach-hang/kich-hoat-tai-khoan?soDienThoai=" + pendingPhone + "&msg=pin_activated");
     }
 
     public void customerLogin(HttpServletRequest req, HttpServletResponse resp) throws IOException {

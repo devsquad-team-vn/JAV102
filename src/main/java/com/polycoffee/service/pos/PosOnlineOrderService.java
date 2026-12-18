@@ -205,8 +205,10 @@ public class PosOnlineOrderService {
         }
 
         Map<Integer, String> drinkNameMap = new HashMap<>();
+        Map<Integer, Boolean> drinkAllowSugarIceMap = new HashMap<>();
         for (SanPham sp : sanPhamDAO.findAll()) {
             drinkNameMap.put(sp.getIdSanPham(), sp.getTenSanPham());
+            drinkAllowSugarIceMap.put(sp.getIdSanPham(), !Boolean.FALSE.equals(sp.getChoPhepDuongDa()));
         }
         Map<Integer, KichCoSanPham> sizeDetailMap = new HashMap<>();
         for (KichCoSanPham kc : kichCoDAO.findAll()) {
@@ -222,6 +224,7 @@ public class PosOnlineOrderService {
         req.setAttribute("ctToppingMap", ctToppingMap);
         req.setAttribute("customerMap", customerMap);
         req.setAttribute("drinkNameMap", drinkNameMap);
+        req.setAttribute("drinkAllowSugarIceMap", drinkAllowSugarIceMap);
         req.setAttribute("sizeDetailMap", sizeDetailMap);
         req.setAttribute("toppingNameMap", toppingNameMap);
         req.setAttribute("statusFilter", statusFilter);
@@ -396,28 +399,42 @@ public class PosOnlineOrderService {
             inputPin = ParamUtil.getString(req, "ma_nhan_do");
         }
         if (bill.getMaNhanDo() != null && !bill.getMaNhanDo().isBlank()) {
-            if (inputPin == null || !bill.getMaNhanDo().trim().equalsIgnoreCase(inputPin.trim())) {
+            String expectedPin = bill.getMaNhanDo().trim();
+            String cleanInput = inputPin != null ? inputPin.trim() : "";
+            boolean matched = expectedPin.equalsIgnoreCase(cleanInput)
+                    || (expectedPin.toUpperCase().startsWith("PC-")
+                    && !cleanInput.toUpperCase().startsWith("PC-")
+                    && expectedPin.equalsIgnoreCase("PC-" + cleanInput));
+            if (!matched) {
                 resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?status=" + bill.getTrangThaiDon() + "&msg=wrong_pin");
                 return;
             }
         }
+        PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+        boolean newlyAttachedShift = false;
+        if (bill.getIdCaLam() == null && openShift != null) {
+            bill.setIdCaLam(openShift.getIdCaLam());
+            newlyAttachedShift = true;
+        }
+        boolean wasUnpaid = "UNPAID".equals(bill.getTrangThaiTt());
         bill.setTrangThaiDon(DonHangDAO.STATUS_FINISH);
         bill.setIdNhanVien(user.getIdNhanVien());
-        if ("UNPAID".equals(bill.getTrangThaiTt())) {
+        if (wasUnpaid) {
             bill.setTrangThaiTt("PAID");
         }
         long total = bill.getTongThanhToan() != null ? bill.getTongThanhToan() : 0L;
+        if (bill.getIdCaLam() != null && total > 0L && (wasUnpaid || (newlyAttachedShift && "PAID".equals(bill.getTrangThaiTt())))) {
+            if ("CASH".equalsIgnoreCase(bill.getPhuongThucTt())) {
+                shiftDAO.addCashTotal(bill.getIdCaLam(), total);
+            } else {
+                shiftDAO.addQrTotal(bill.getIdCaLam(), total);
+            }
+        }
         if ((bill.getDiemCongThem() == null || bill.getDiemCongThem() == 0) && bill.getIdKhachHang() != null && total >= 10000L) {
             int earned = (int) (total / 10000L);
             bill.setDiemCongThem(earned);
-            KhachHang kh = khachHangDAO.findById(bill.getIdKhachHang());
-            if (kh != null && earned > 0) {
-                int newAvail = (kh.getDiemKhaDung() != null ? kh.getDiemKhaDung() : 0) + earned;
-                int newTotal = (kh.getTongDiemTichLuy() != null ? kh.getTongDiemTichLuy() : 0) + earned;
-                kh.setDiemKhaDung(newAvail);
-                kh.setTongDiemTichLuy(newTotal);
-                kh.setHangThanhVien(newTotal >= 1000 ? "Kim Cương" : (newTotal >= 400 ? "Vàng" : (newTotal >= 100 ? "Bạc" : "Đồng")));
-                khachHangDAO.update(kh);
+            if (earned > 0) {
+                khachHangDAO.creditPointsAtomic(bill.getIdKhachHang(), earned);
             }
         }
         donHangDAO.update(bill);
@@ -438,13 +455,26 @@ public class PosOnlineOrderService {
             resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?msg=invalid_status");
             return;
         }
+        PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+        Integer openShiftId = openShift != null ? openShift.getIdCaLam() : null;
+        String openShiftCode = openShift != null ? openShift.getMaCaLam() : "";
+        boolean neverAddedToShift = bill.getIdCaLam() == null;
+
         boolean hasPaidAmount = "PAID".equals(bill.getTrangThaiTt())
                 && bill.getTongThanhToan() != null && bill.getTongThanhToan() > 0L;
-        String refund = hasPaidAmount ? "REFUND_PENDING: Quá giờ hẹn lấy (NO_SHOW)" : null;
-        donHangDAO.cancelOrRefund(billId, "NO_SHOW: Khách không đến lấy đúng hẹn", refund);
-        helper.logAction(req, user, "NO_SHOW_WEB_ORDER", bill.getMaDonHang(), "{\"ly_do\":\"NO_SHOW\"}");
-        OrderNotificationSocket.broadcast("ORDER_CANCELLED", bill.getMaDonHang(),
-                DonHangDAO.STATUS_CANCEL, "Đơn " + bill.getMaDonHang() + " đánh dấu Khách không đến nhận (NO_SHOW)");
+        String refund = hasPaidAmount
+                ? ("REFUND_PENDING: Quá giờ hẹn lấy (NO_SHOW)" + (neverAddedToShift ? " (Chưa vào ca)" : ""))
+                : null;
+        String reason = "NO_SHOW: Khách không đến lấy đúng hẹn";
+        int updated = donHangDAO.cancelOrRefund(billId, reason, refund, user.getIdNhanVien(), openShiftId);
+        if (updated > 0) {
+            String actorLabel = helper.esc(user.getHoTen() + " (" + user.getMaNhanVien() + ")");
+            String oldJson = "{\"trang_thai_don\":\"READY\",\"trang_thai_tt\":\"" + bill.getTrangThaiTt() + "\",\"id_ca_lam\":" + bill.getIdCaLam() + "}";
+            String newJson = "{\"trang_thai_don\":\"CANCELLED\",\"ly_do_huy\":\"" + helper.esc(reason) + "\",\"ghi_chu_hoan_tien\":\"" + helper.esc(refund) + "\",\"nhan_vien_huy\":\"" + actorLabel + "\",\"id_ca_huy\":" + openShiftId + ",\"ma_ca_huy\":\"" + helper.esc(openShiftCode) + "\"}";
+            helper.logAction(req, user, "NO_SHOW_WEB_ORDER", bill.getMaDonHang(), oldJson, newJson);
+            OrderNotificationSocket.broadcast("ORDER_CANCELLED", bill.getMaDonHang(),
+                    DonHangDAO.STATUS_CANCEL, "Đơn " + bill.getMaDonHang() + " đánh dấu Khách không đến nhận (NO_SHOW)");
+        }
         resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?status=CANCELLED&msg=noshow");
     }
 }

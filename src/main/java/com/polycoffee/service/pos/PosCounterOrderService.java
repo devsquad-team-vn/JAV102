@@ -332,7 +332,8 @@ public class PosCounterOrderService {
             }
         }
 
-        helper.logAction(req, user, "TOGGLE_STOCK", type + "#" + id, "{\"trang_thai\":\"" + nextStatus + "\"}");
+        String tableName = "DRINK".equals(type) ? "SAN_PHAM" : ("TOPPING".equals(type) ? "TOPPING" : "KICH_CO_SAN_PHAM");
+        helper.logAction(req, user, tableName, "TOGGLE_STOCK", type + "#" + id, null, "{\"trang_thai\":\"" + nextStatus + "\"}");
         resp.sendRedirect(req.getContextPath() + "/employee/pos" + (billId > 0 ? "?billId=" + billId + "&msg=stock_ok" : "?msg=stock_ok"));
     }
 
@@ -359,24 +360,36 @@ public class PosCounterOrderService {
             resp.sendRedirect(redirectBase + "?msg=cannot_cancel");
             return;
         }
+        PhienCaLamViec openShift = shiftDAO.findLatestOpenShift();
+        Integer openShiftId = openShift != null ? openShift.getIdCaLam() : null;
+        String openShiftCode = openShift != null ? openShift.getMaCaLam() : "";
+        boolean neverAddedToShift = DonHangDAO.STATUS_PENDING.equals(existing.getTrangThaiDon()) && existing.getIdCaLam() == null;
+
         boolean hasPaidAmount = "PAID".equals(existing.getTrangThaiTt())
                 && existing.getTongThanhToan() != null && existing.getTongThanhToan() > 0L;
-        if (hasPaidAmount && (refundNote == null || refundNote.isBlank())) {
-            refundNote = "REFUND_PENDING: Hủy đơn đã thanh toán - " + reason.trim();
-        } else if (!hasPaidAmount) {
+        if (hasPaidAmount) {
+            if (refundNote == null || refundNote.isBlank()) {
+                refundNote = "REFUND_PENDING: Hủy đơn đã thanh toán" + (neverAddedToShift ? " (Chưa vào ca)" : "") + " - " + reason.trim();
+            } else {
+                refundNote = refundNote.trim();
+                if (neverAddedToShift && !refundNote.contains("Chưa vào ca")) {
+                    refundNote = refundNote + " (Chưa vào ca)";
+                }
+            }
+        } else {
             refundNote = null;
         }
-        if (refundNote != null && !refundNote.isBlank()) {
-            donHangDAO.cancelOrRefund(billId, reason.trim(), refundNote);
-        } else {
-            donHangDAO.cancelWithReason(billId, reason.trim());
+
+        int updated = donHangDAO.cancelOrRefund(billId, reason.trim(), refundNote, user.getIdNhanVien(), openShiftId);
+        if (updated > 0) {
+            String actionName = "WEB".equalsIgnoreCase(existing.getKenhBan()) ? "CANCEL_WEB_ORDER" : "CANCEL_POS_BILL";
+            String actorLabel = helper.esc(user.getHoTen() + " (" + user.getMaNhanVien() + ")");
+            String oldJson = "{\"trang_thai_don\":\"" + existing.getTrangThaiDon() + "\",\"trang_thai_tt\":\"" + existing.getTrangThaiTt() + "\",\"id_ca_lam\":" + existing.getIdCaLam() + "}";
+            String newJson = "{\"trang_thai_don\":\"CANCELLED\",\"ly_do_huy\":\"" + helper.esc(reason.trim()) + "\",\"ghi_chu_hoan_tien\":\"" + helper.esc(refundNote) + "\",\"nhan_vien_huy\":\"" + actorLabel + "\",\"id_ca_huy\":" + openShiftId + ",\"ma_ca_huy\":\"" + helper.esc(openShiftCode) + "\"}";
+            helper.logAction(req, user, actionName, existing.getMaDonHang(), oldJson, newJson);
+            OrderNotificationSocket.broadcast("ORDER_CANCELLED", existing.getMaDonHang(), DonHangDAO.STATUS_CANCEL,
+                    "Hóa đơn " + existing.getMaDonHang() + " đã hủy");
         }
-        helper.logAction(req, user, "CANCEL_POS_BILL",
-                existing.getMaDonHang(),
-                "{\"trang_thai_don\":\"" + existing.getTrangThaiDon() + "\"}",
-                "{\"trang_thai_don\":\"CANCELLED\",\"ly_do\":\"" + helper.esc(reason.trim()) + "\"}");
-        OrderNotificationSocket.broadcast("ORDER_CANCELLED", existing.getMaDonHang(), DonHangDAO.STATUS_CANCEL,
-                "Hóa đơn " + existing.getMaDonHang() + " đã hủy");
         if ("1".equals(fromOnline)) {
             resp.sendRedirect(req.getContextPath() + "/employee/pos/online-orders?status=CANCELLED&msg=cancelled");
         } else {

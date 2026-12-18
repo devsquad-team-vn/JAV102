@@ -42,6 +42,17 @@ public class MailUtil {
         return sendEmail(toEmail, subject, body);
     }
 
+    public static boolean sendActivationOtpEmail(String toEmail, String hoTen, String otpCode) {
+        String subject = "[PolyCoffee] Mã OTP kích hoạt tài khoản thành viên (Hiệu lực 15 phút)";
+        String body = "Xin chào " + (hoTen != null ? hoTen : "Quý khách") + ",\n\n"
+                + "Bạn đang thực hiện kích hoạt tài khoản thành viên PolyCoffee bằng Mã PIN in trên hóa đơn tại quầy.\n"
+                + "Mã OTP xác thực dùng một lần của bạn là: " + otpCode + "\n\n"
+                + "Mã OTP có hiệu lực trong 15 phút (tối đa 5 lần nhập). Vui lòng không chia sẻ mã này cho bất kỳ ai.\n"
+                + "(Lưu ý: Trong quy mô demo học tập, hệ thống gửi OTP qua Gmail; khi triển khai vận hành thực tế tại cửa hàng, OTP sẽ được gửi trực tiếp qua SMS tới số điện thoại khách hàng.)\n\n"
+                + "Trân trọng,\nPolyCoffee System";
+        return sendEmail(toEmail, subject, body);
+    }
+
     public static boolean sendPasswordResetLinkEmail(String toEmail, String hoTen, String resetLink) {
         String subject = "[PolyCoffee] Liên kết đặt lại mật khẩu (Hiệu lực 15 phút)";
         String body = "Xin chào " + (hoTen != null ? hoTen : "bạn") + ",\n\n"

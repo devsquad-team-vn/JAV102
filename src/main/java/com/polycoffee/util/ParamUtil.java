@@ -65,4 +65,26 @@ public class ParamUtil {
             return null;
         }
     }
+
+    /**
+     * An bot cac chu so giua cua so dien thoai khi in len hoa don giay (VD: 0912345678 -> 091****678)
+     * nham bao ve quyen rieng tu khach hang khi bo lai hoa don tai quan.
+     */
+    public static String maskPhone(String phone) {
+        if (phone == null) {
+            return "";
+        }
+        String p = phone.trim();
+        if (p.isEmpty()) {
+            return "";
+        }
+        int len = p.length();
+        if (len >= 7) {
+            return p.substring(0, 3) + "*".repeat(len - 6) + p.substring(len - 3);
+        }
+        if (len >= 4) {
+            return p.substring(0, 2) + "*".repeat(len - 4) + p.substring(len - 2);
+        }
+        return "***";
+    }
 }

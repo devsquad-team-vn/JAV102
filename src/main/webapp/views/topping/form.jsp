@@ -30,12 +30,14 @@
         <input type="hidden" name="idTopping" value="${topping.idTopping}">
 
         <div class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Mã Topping <span class="badge bg-light text-muted border fw-normal">Tự sinh</span></label>
-                <input type="text" class="form-control" name="maTopping" placeholder="Tự sinh tự động khi lưu (VD: TP0001)"
-                       value="<c:out value='${topping.maTopping}'/>" readonly>
-            </div>
-            <div class="col-md-8">
+            <c:if test="${isEdit}">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Mã Topping</label>
+                    <input type="text" class="form-control bg-light" name="maTopping"
+                           value="<c:out value='${topping.maTopping}'/>" readonly>
+                </div>
+            </c:if>
+            <div class="${isEdit ? 'col-md-8' : 'col-md-12'}">
                 <label class="form-label fw-semibold">Tên Topping <span class="text-danger">*</span></label>
                 <input type="text" class="form-control" name="tenTopping" required maxlength="100"
                        placeholder="VD: Trân châu đường đen, Kem cheese..."
@@ -55,9 +57,9 @@
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Trạng thái</label>
                 <select class="form-select" name="trangThai">
-                    <option value="AVAILABLE" ${topping.trangThai eq 'AVAILABLE' or empty topping ? 'selected' : ''}>AVAILABLE (Còn hàng)</option>
-                    <option value="OUT_OF_STOCK" ${topping.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>OUT_OF_STOCK (Tạm hết)</option>
-                    <option value="INACTIVE" ${topping.trangThai eq 'INACTIVE' ? 'selected' : ''}>INACTIVE (Ngừng kinh doanh)</option>
+                    <option value="AVAILABLE" ${topping.trangThai eq 'AVAILABLE' or empty topping ? 'selected' : ''}>Còn hàng</option>
+                    <option value="OUT_OF_STOCK" ${topping.trangThai eq 'OUT_OF_STOCK' ? 'selected' : ''}>Tạm hết</option>
+                    <option value="INACTIVE" ${topping.trangThai eq 'INACTIVE' ? 'selected' : ''}>Ngừng kinh doanh</option>
                 </select>
             </div>
         </div>

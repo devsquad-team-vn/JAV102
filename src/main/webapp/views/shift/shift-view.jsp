@@ -84,8 +84,8 @@
                             <label class="form-label fw-semibold">Tiền mặt kiểm thực tế cuối ca (VNĐ) <span class="text-danger">*</span></label>
                             <input type="number" class="form-control pc-num" id="shiftActualCashInput" name="tienMatThucTe" min="0" required
                                    data-expected="${expectedCash}"
-                                   value="${expectedCash}" oninput="updateShiftVariance()">
-                            <div class="small mt-1 fw-semibold" id="shiftVarianceText">Khớp két (0đ)</div>
+                                   value="" placeholder="Nhập tiền mặt thực đếm..." oninput="updateShiftVariance()">
+                            <div class="small mt-1 fw-semibold text-muted" id="shiftVarianceText">Nhập số tiền mặt thực đếm trong két để đối soát</div>
                         </div>
                         <div class="col-md-5">
                             <label class="form-label fw-semibold">Ghi chú chênh lệch (nếu có)</label>
@@ -208,6 +208,11 @@ function updateShiftVariance() {
     const inp = document.getElementById('shiftActualCashInput');
     const out = document.getElementById('shiftVarianceText');
     if (!inp || !out) return;
+    if (!inp.value || inp.value.trim() === '') {
+        out.className = 'small mt-1 fw-semibold text-muted';
+        out.textContent = 'Nhập số tiền mặt thực đếm trong két để đối soát';
+        return;
+    }
     const expected = Number(inp.dataset.expected || 0);
     const actual = Number(inp.value || 0);
     const diff = actual - expected;
